@@ -1,0 +1,73 @@
+# Context — verified facts
+
+Checked on 2026-12-04. These facts age fast: re-verify anything older than a few weeks before it drives a decision. If code finds a contradiction, record it in the feature report instead of quietly adapting.
+
+## Markets at risk
+- **Aave V4 Equities Hub on Base**, live since 2026-09-25.
+  - Collateral: AAPLc, AMZNc, GOOGLc, METAc, MSFTc, NVDAc, TSLAc (Coinbase-issued, on Base). USDC is the only borrowable asset; stock-against-stock borrowing is off. Eligible non-US users only.
+  - Collateral factors at launch: META 65%, TSLA 65%, NVDA 70%, AAPL 78%, MSFT 79%. Read the rest on-chain. In V4 the collateral factor is both the borrow limit and the liquidation threshold.
+  - Caps at launch (LlamaRisk): $29M combined collateral, $32M USDC supply, $21M USDC borrow.
+  - Prices: Chainlink 24/5 feeds hold their last value from Fri 20:00 to Sun 20:00 ET and on US holidays. Supply, borrow, repay, withdraw and liquidation all stay open.
+- **Aave V4 mechanics**
+  - Health factor = Σ(collateral value × CF) / debt. A position is liquidatable below 1.0.
+  - A liquidation repays only enough debt to reach a spoke-level Target Health Factor.
+  - The bonus rises as HF falls (Dutch-auction style), capped at maxLiquidationBonus.
+  - Dynamic risk configuration: parameter changes apply to new positions; existing positions keep their old parameters until they take on more risk.
+- **Aave V4 data**: the public AaveKit GraphQL API at `https://api.v4.aave.com/graphql` needs no key and covers hubs, spokes, reserves and user positions.
+- **Morpho on Robinhood Chain**: since 2026-10-22, Robinhood Stock Tokens back USDG loans. Listed LLTVs are 62.5% (NVDA, SPCX) and 77% (SPY). Feeds are 24/5, while the tokens trade 24/7.
+- **Morpho Blue mechanics**
+  - Markets are isolated, and each market's params (loan token, collateral token, oracle, IRM, LLTV) are immutable.
+  - One `price()` (scaled by 1e36) drives both borrowing and liquidation.
+  - LIF = min(1.15, 1/(0.3·LLTV + 0.7)).
+  - Bad debt is realised immediately against that market's suppliers.
+
+## Weekend signals
+- **Chainlink 24/7**, live since 2026-10-29.
+  - Joins 24/5 session data with quotes from several perpetual-futures venues while exchanges are closed, and filters stale or outlier inputs.
+  - Launch user: Aave Horizon (institutional). No confidence field is described.
+  - The Base Equities Hub is reported as still using 24/5 feeds. Verify on-chain (F01, step S6).
+- **Chainlink 24/5 Data Streams**: the schema includes a market status. Status 5 means closed (weekends, holidays, unexpected closures) and comes with stale values.
+- **Hyperliquid HIP-3**
+  - 24/7 stock perps. Trade[XYZ] runs about 99% of HIP-3 volume.
+  - Discovery bounds keep the mark within about ±1/maxLeverage of an anchor (~5% at 20x) and move the anchor in capped steps.
+  - Weekends carry only ~5.3% of HIP-3 stock volume, so they are thin.
+  - API: `POST https://api.hyperliquid.xyz/info`.
+    - `{"type":"perpDexs"}` lists the HIP-3 dexs.
+    - `{"type":"meta","dex":"xyz"}` lists that dex's coins, with prefixed names such as `xyz:NVDA`.
+    - `candleSnapshot` returns only the latest 5000 candles: 1h covers about 208 days, and 4h reaches back to launch.
+- **Coinbase c-tokens on Base** trade 24/7. Aerodrome handles 76–98% of the volume, and Uniswap most of the rest. These pools are also where liquidators would sell seized collateral. base.org/stocks lists the venues and contract addresses.
+- **Pyth**: 24/7 single-name equity indices (`Equity.Index.*`) and 24/5 equity feeds with overnight coverage. Since 2026-08-26, Hermes and Benchmarks require an API key, and the free option is a trial, so Pyth is optional here.
+- **Nasdaq 23/5**: the night session is scheduled to start Sun 2026-12-06 (Sun 21:00 ET to Fri 20:00 ET), subject to final approvals.
+- **Upcoming 3-day freezes**: Christmas (Fri 2026-12-25) and New Year's Day (Fri 2027-01-01).
+
+## Tooling
+- **Alchemy free plan**: includes full archive data (100M CU/month, about 30 req/s). Base endpoint: `https://base-mainnet.g.alchemy.com/v2/<KEY>`. Networks are enabled per app.
+- **Alchemy free-tier limit (verified 2026-12-04)** — `eth_getLogs` accepts at most a 10-block range per request. Historical event scans must therefore use an indexer or API (e.g. the Aave V4 GraphQL API), or another free RPC that allows wider ranges. Point reads (`eth_call` at a block) are unaffected, and archive access works.
+- **CRE**
+  - Install with `curl -sSL https://app.chain.link/cre/install.sh | bash`.
+  - `cre workflow simulate` dry-runs on-chain writes unless you pass `--broadcast`.
+  - Deploying to a DON needs Early Access (`cre account access`).
+  - The usable chains are tenant-specific (`cre workflow supported-chains`).
+  - Triggers: cron, HTTP, EVM log.
+- **Robinhood Chain testnet** — chain id `46630` (verified 2026-12-04 via `robinhood-testnet.g.alchemy.com`). Faucet: `faucet.testnet.chain.robinhood.com` (test ETH + Stock Tokens TSLA, AMZN, PLTR, NFLX, AMD). Contract list: docs.robinhood.com/chain/contracts. Dev wallet received 0.01 test ETH. **Testnet stock-token addresses: unresolved.** The two addresses copied from the docs (`0x12f190a9…bF54`, `0x322F0929…3b2d`) have no code on the testnet or on Arbitrum One. Re-check in F01 S7.
+- **Uniswap CCA** (Continuous Clearing Auction, a uniform-price auction run in continuous time) is live on Ethereum, Unichain, Arbitrum and Base.
+
+## Prior art
+- StockShield (ETHGlobal HackMoney 2026): a Uniswap v4 hook that protects tokenized-stock LPs from gaps and toxic flow. It covers the trading side, not lending.
+
+## Sources
+- https://theblock.co/news/defi/2026-09-25-aave-v4-on-base-adds-coinbase-tokenized-stocks-as-collateral-for-usdc-loans-416372
+- https://www.ccn.com/news/crypto/aave-tokenized-stocks-usdc-collateral-base/
+- https://en.cryptonomist.ch/2026/09/25/coinbase-tokenized-stocks-collateral/
+- https://cryptoslate.com/aave-stock-token-loans-expose-usdc-lenders-to-weekend-price-gap/
+- https://aave.com/docs/aave-v4 · https://aave.com/blog/aave-v4-risk-isolation · https://aave.com/docs/aave-v4/getting-started/graphql
+- https://www.hokanews.com/2026/10/morpho-adds-robinhood-stock-tokens-as.html · https://crypto.news/robinhood-chain-1-14b-tvl-morpho-stock-token-loans/
+- https://chain.link/blog/introducing-chainlink-24-7 · https://docs.chain.link/data-streams/rwa-streams/24-5-us-equities-user-guide
+- https://www.coinperps.com/learn/hyperliquid-hip-3-statistics · https://www.dwellir.com/docs/hyperliquid/meta-and-asset-ctxs · https://docs.chainstack.com/reference/hyperliquid-info-candle-snapshot
+- https://cryptobriefing.com/base-tokenized-stocks-5-billion-dex-volume/
+- https://docs.pyth.network/price-feeds/use-historical-price-data · https://docs.pyth.network/price-feeds/core/upgrade/preparing
+- https://governancebeat.cooley.com/24-hour-trading-nasdaqs-faqs-and-secs-roundtable/
+- https://alchemy.com/pricing · https://www.alchemy.com/rpc/base
+- https://docs.chain.link/cre/reference/cli/workflow · https://docs.chain.link/cre/getting-started/cli-installation/macos-linux
+- https://robinhood.com/us/en/support/articles/robinhood-chain-mainnet/ · https://docs.robinhood.com/chain/contracts
+- https://docs.uniswap.org/contracts/liquidity-launchpad/CCA · https://ethglobal.com/showcase/stockshield-eth-2wuvy
