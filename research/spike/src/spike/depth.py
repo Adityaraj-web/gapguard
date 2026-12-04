@@ -40,6 +40,13 @@ def discover(rpc, A, tok, quote, block) -> list[dict]:
                 break
             if p != Z and rpc.call_fn(p, "liquidity()", ["uint128"], block=block)[0] > 0:
                 pools.append(dict(venue=f"slipstream_{gen}_ts{ts}", pool=p, kind="cl", ts=ts, quoter=A[qk]))
+    for ts in CL_SPACINGS:   # Aero CLFactory (derived on-chain; quoted through the Metaquoter by pool address)
+        try:
+            (p,) = rpc.call_fn(A["aero_clfactory"], "getPool(address,address,int24)", ["address"], ["address", "address", "int24"], [tok, quote, ts], block=block)
+        except Exception:
+            break
+        if p != Z and rpc.call_fn(p, "liquidity()", ["uint128"], block=block)[0] > 0:
+            pools.append(dict(venue=f"aero_cl_ts{ts}", pool=p, kind="aero", ts=ts))
     for st in (False, True):
         (p,) = rpc.call_fn(A["aerodrome_poolfactory"], "getPool(address,address,bool)", ["address"], ["address", "address", "bool"], [tok, quote, st], block=block)
         if p != Z:
@@ -67,6 +74,9 @@ def quote(rpc, A, pool, tin, tout, amt, block) -> int | None:
         if k == "cl":
             return rpc.call_fn(pool["quoter"], "quoteExactInputSingle((address,address,uint256,int24,uint160))", QOUT,
                                ["(address,address,uint256,int24,uint160)"], [(tin, tout, amt, pool["ts"], 0)], block=block)[0]
+        if k == "aero":
+            return rpc.call_fn(A["aero_metaquoter"], "quoteExactInputSingleV3(address,address,uint256,uint160)", ["uint256", "uint160", "uint32"],
+                               ["address", "address", "uint256", "uint160"], [pool["pool"], tin, amt, 0], block=block)[0]
         if k == "classic":
             return rpc.call_fn(A["aerodrome_router"], "getAmountsOut(uint256,(address,address,bool,address)[])", ["uint256[]"],
                                ["uint256", "(address,address,bool,address)[]"], [amt, [(tin, tout, pool["stable"], A["aerodrome_poolfactory"])]], block=block)[0][-1]
