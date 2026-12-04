@@ -49,8 +49,10 @@ def ref_price(candles: list[dict], target: datetime, interval: str, now: datetim
 
 
 def merge_candles(old: list[dict], new: list[dict]) -> list[dict]:
-    by = {c["t"]: c for c in old}
-    by.update({c["t"]: c for c in new})
+    """Deduplicate by (coin, open time); newer wins; sorted."""
+    key = lambda c: (c.get("s") or "", int(c["t"]))
+    by = {key(c): c for c in old}
+    by.update({key(c): c for c in new})
     return [by[k] for k in sorted(by)]
 
 

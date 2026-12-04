@@ -58,6 +58,6 @@ def basket(gaps: pd.DataFrame, cb: dict[str, tuple[float, float]], H: float, tic
     g = g.dropna()
     gb = g.mean(axis=1)
     L = gb.apply(lambda x: loss(max(0.0, -x), H, c, b))
-    worst = L.idxmax()
-    return dict(closure_id=worst, g_basket=float(gb[worst]), loss=float(L[worst]), c=c, b=b, H=H,
+    worst = L.idxmax() if L.max() > 0 else gb.idxmin()   # no loss anywhere -> report the worst basket gap
+    return dict(closure_id=worst, worst_g_basket=float(gb.min()), d_bad_basket=d_bad(H, c, b), d_liq=d_liq(H), g_basket=float(gb[worst]), loss=float(L[worst]), c=c, b=b, H=H,
                 n_closures=int(len(g)), n_loss=int((L > 0).sum()))
