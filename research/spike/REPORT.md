@@ -1,6 +1,6 @@
 # F01 — Validation spike: REPORT
 
-Generated 2026-12-04 12:08 UTC from commit `049dfce-dirty`. Spec: `docs/specs/F01.md`; plan: `docs/specs/F01-plan.md`.
+Generated 2026-12-04 12:09 UTC from commit `b6ba4e1`. Spec: `docs/specs/F01.md`; plan: `docs/specs/F01-plan.md`.
 
 ## Executive summary
 
