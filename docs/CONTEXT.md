@@ -8,12 +8,16 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - Collateral factors at launch: META 65%, TSLA 65%, NVDA 70%, AAPL 78%, MSFT 79%. Read the rest on-chain. In V4 the collateral factor is both the borrow limit and the liquidation threshold.
   - Caps at launch (LlamaRisk): $29M combined collateral, $32M USDC supply, $21M USDC borrow.
   - Prices: Chainlink 24/5 feeds hold their last value from Fri 20:00 to Sun 20:00 ET and on US holidays. Supply, borrow, repay, withdraw and liquidation all stay open.
+  - *Verified 2026-12-04 (F01, Base block 65,944,386):* one spoke, "Coinbase Stocks" `0x17905Db0e4A3514467539956c084180616AE7B8D` (TransparentUpgradeableProxy → SpokeInstance `0x81a73c28…3b19`, Sourcify full match), hub `0xa4d5947Eb727A052bae69C593FfC84247EC9864E`, AaveOracle `0xabaf048f…2a47` (8 decimals). Nine reserves: AAPLc 0, AMZNc 1, GOOGLc 2, METAc 3, MSFTc 4, NVDAc 5, TSLAc 6, USDC 7, **SPCXc 8** (not in the launch list). On-chain CFs: AAPL 78 %, AMZN 73 %, GOOGL 76 %, META 65 %, MSFT 79 %, NVDA 70 %, TSLA 65 %, SPCX 55 %; maxLiquidationBonus 5.5 % (SPCX 6.5 %), liquidationFee 10 % of the bonus; all reserves on dynamic config key 0. Spoke liquidation config: target HF 1.24, HF for max bonus 0.90, bonus factor 90 %. Source: spoke view calls + Aave V4 API; see `research/spike/config/addresses.json`.
+  - *Verified 2026-12-04 (F01):* each c-token's price source is an AggregatorV3 proxy described as "Coinbase <TICKER>" (version 6, 8 decimals, `latestRoundData` works); the USDC source "Capped USDC/USD" exposes only `latestAnswer`. CONTEXT's "Chainlink 24/5 feeds" label is not what the contracts call themselves; freeze timing is in F01 REPORT S6.
+  - *Verified 2026-12-04:* `UserAccountData` on-chain fields are `totalDebtValueRay` (USD × 1e26 × 1e27) and `borrowCount`; `totalCollateralValue` is USD × 1e26 (aave/aave-v4@c1856d5 `ISpoke.sol`).
 - **Aave V4 mechanics**
   - Health factor = Σ(collateral value × CF) / debt. A position is liquidatable below 1.0.
   - A liquidation repays only enough debt to reach a spoke-level Target Health Factor.
   - The bonus rises as HF falls (Dutch-auction style), capped at maxLiquidationBonus.
   - Dynamic risk configuration: parameter changes apply to new positions; existing positions keep their old parameters until they take on more risk.
 - **Aave V4 data**: the public AaveKit GraphQL API at `https://api.v4.aave.com/graphql` needs no key and covers hubs, spokes, reserves and user positions.
+  - *Verified 2026-12-04 (introspection):* root type `V4Query`; `activities` requires `types` (14 ActivityType values) and pages 50 items, newest first; `reserveHolders` items carry `address` and require `orderBy`; `userSupplies`/`userBorrows` select by `userSpoke {spoke: SpokeId, user}`. Paging the full activity history takes ~3 s per page.
 - **Morpho on Robinhood Chain**: since 2026-10-22, Robinhood Stock Tokens back USDG loans. Listed LLTVs are 62.5% (NVDA, SPCX) and 77% (SPY). Feeds are 24/5, while the tokens trade 24/7.
 - **Morpho Blue mechanics**
   - Markets are isolated, and each market's params (loan token, collateral token, oracle, IRM, LLTV) are immutable.
@@ -35,6 +39,7 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
     - `{"type":"perpDexs"}` lists the HIP-3 dexs.
     - `{"type":"meta","dex":"xyz"}` lists that dex's coins, with prefixed names such as `xyz:NVDA`.
     - `candleSnapshot` returns only the latest 5000 candles: 1h covers about 208 days, and 4h reaches back to launch.
+    - *Verified 2026-12-04:* all seven tickers are on dex `xyz` as `xyz:<TICKER>` (also partly on flx, km, cash, mkts, io). 4h history starts 2025-11-12 (NVDA) to 2025-11-21 (AAPL). A candle's close is valid at `t + interval` (`T = t + interval − 1 ms`). `l2Book` returns 20 levels per side.
 - **Coinbase c-tokens on Base** trade 24/7. Aerodrome handles 76–98% of the volume, and Uniswap most of the rest. These pools are also where liquidators would sell seized collateral. base.org/stocks lists the venues and contract addresses.
 - **Pyth**: 24/7 single-name equity indices (`Equity.Index.*`) and 24/5 equity feeds with overnight coverage. Since 2026-08-26, Hermes and Benchmarks require an API key, and the free option is a trial, so Pyth is optional here.
 - **Nasdaq 23/5**: the night session is scheduled to start Sun 2026-12-06 (Sun 21:00 ET to Fri 20:00 ET), subject to final approvals.
@@ -42,14 +47,18 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
 
 ## Tooling
 - **Alchemy free plan**: includes full archive data (100M CU/month, about 30 req/s). Base endpoint: `https://base-mainnet.g.alchemy.com/v2/<KEY>`. Networks are enabled per app.
+- **Base block time (verified 2026-12-04):** 2 s blocks until block 53,556,127 (2026-11-05 18:00:01 UTC, Denim); after it ~5 blocks share each whole-second timestamp. Head on 2026-12-04 10:13 UTC: 65,944,029.
+- **Keyless Base RPCs (verified 2026-12-04):** `mainnet.base.org`, `base.drpc.org`, `1rpc.io/base` serve archive `eth_call`; `base-rpc.publicnode.com` refuses archive calls without a token; `base.llamarpc.com` returned HTTP 525. `base.blockscout.com/api/v2` and `stooq.com` CSV downloads sit behind browser challenges (not usable from scripts). Log-range caps: see F01 REPORT S7.
 - **Alchemy free-tier limit (verified 2026-12-04)** — `eth_getLogs` accepts at most a 10-block range per request. Historical event scans must therefore use an indexer or API (e.g. the Aave V4 GraphQL API), or another free RPC that allows wider ranges. Point reads (`eth_call` at a block) are unaffected, and archive access works.
 - **CRE**
   - Install with `curl -sSL https://app.chain.link/cre/install.sh | bash`.
   - `cre workflow simulate` dry-runs on-chain writes unless you pass `--broadcast`.
   - Deploying to a DON needs Early Access (`cre account access`).
   - The usable chains are tenant-specific (`cre workflow supported-chains`).
+  - *Verified 2026-12-04:* CLI v1.42.0; this tenant lists 58 chains including `robinhood-testnet`, `ethereum-testnet-sepolia-base-1`, `ethereum-testnet-sepolia-arbitrum-1` and `ethereum-testnet-sepolia`. `cre whoami`: Deploy Access "Not enabled"; access requested, pending (owner, 2026-12-04).
   - Triggers: cron, HTTP, EVM log.
-- **Robinhood Chain testnet** — chain id `46630` (verified 2026-12-04 via `robinhood-testnet.g.alchemy.com`). Faucet: `faucet.testnet.chain.robinhood.com` (test ETH + Stock Tokens TSLA, AMZN, PLTR, NFLX, AMD). Contract list: docs.robinhood.com/chain/contracts. Dev wallet received 0.01 test ETH. **Testnet stock-token addresses: unresolved.** The two addresses copied from the docs (`0x12f190a9…bF54`, `0x322F0929…3b2d`) have no code on the testnet or on Arbitrum One. Re-check in F01 S7.
+- **Robinhood Chain testnet** — chain id `46630` (verified 2026-12-04 via `robinhood-testnet.g.alchemy.com`). Faucet: `faucet.testnet.chain.robinhood.com` (test ETH + Stock Tokens TSLA, AMZN, PLTR, NFLX, AMD). Contract list: docs.robinhood.com/chain/contracts. Dev wallet received 0.01 test ETH. ~~**Testnet stock-token addresses: unresolved.**~~ *superseded 2026-12-04: resolved in F01 S7.* The two addresses copied from the docs (`0x12f190a9…bF54`, `0x322F0929…3b2d`) have no code on the testnet or on Arbitrum One.
+  - *Verified 2026-12-04 (F01 S7, testnet block 160,912,205):* faucet stock tokens (minted from 0x0 to the dev wallet, 5 each, 18 decimals, same deployer `0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da`): TSLA `0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E`, AMZN `0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02`, AMD `0x71178BAc73cBeb415514eB542a8995b82669778d`, PLTR `0x1FBE1a0e43594b3455993B5dE5Fd0A7A266298d0`, NFLX `0x3b8262A63d25f0477c4DDE23F83cfe22Cb768C93`. The explorer also lists "Aave Stock …" and "Edel …" lending tokens (unverified).
 - **Uniswap CCA** (Continuous Clearing Auction, a uniform-price auction run in continuous time) is live on Ethereum, Unichain, Arbitrum and Base.
 
 ## Prior art
@@ -70,4 +79,6 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
 - https://alchemy.com/pricing · https://www.alchemy.com/rpc/base
 - https://docs.chain.link/cre/reference/cli/workflow · https://docs.chain.link/cre/getting-started/cli-installation/macos-linux
 - https://robinhood.com/us/en/support/articles/robinhood-chain-mainnet/ · https://docs.robinhood.com/chain/contracts
+- F01 diagnostics and REPORT: `research/spike/scripts/diag_*.py`, `research/spike/REPORT.md` (2026-12-04)
+- https://github.com/aave/aave-v4 (commit c1856d5, `src/spoke/interfaces/ISpoke.sol`) · https://sourcify.dev (SpokeInstance, chain 8453)
 - https://docs.uniswap.org/contracts/liquidity-launchpad/CCA · https://ethglobal.com/showcase/stockshield-eth-2wuvy
