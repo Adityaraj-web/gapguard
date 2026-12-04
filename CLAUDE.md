@@ -40,13 +40,31 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     ├── CLAUDE.md            this file
     ├── README.md            public-facing; leads with the problem
     ├── .env.example         required env vars (copy to .env)
-    └── docs/
-        ├── CONTEXT.md       verified facts (dated, sourced)
-        ├── DECISIONS.md     decision log and draft roadmap
-        └── specs/           F0X.md specs and F0X-plan.md plans
+    ├── docs/
+    │   ├── CONTEXT.md       verified facts (dated, sourced)
+    │   ├── DECISIONS.md     decision log and draft roadmap
+    │   └── specs/           F0X.md specs and F0X-plan.md plans
+    └── research/spike/      F01 validation spike (uv project "gapguard-spike")
+        ├── REPORT.md        F01 results and the D-003 verdict
+        ├── config/          addresses.json (every address with source/status), abi/
+        ├── scripts/         diag_*.py ground-truth diagnostics, one per external dependency
+        ├── src/spike/       timeutil, gaps, thresholds, decision, hl, aave_api, aave_chain, census,
+        │                    chain/{rpc,multicall,blocks}, depth, oracle, rh_testnet, logprobe (only
+        │                    eth_getLogs user), infra, snapshot, charts, report, steps, cli
+        ├── tests/           unit tests + fixtures (no network)
+        ├── data/            derived CSV/JSON (committed); data/raw/ (gitignored cache, per-address data)
+        ├── data/snapshots/  S8 position snapshots, HIP-3 candles/books, Aave API views (committed)
+        └── charts/          four PNGs
 
 ## Commands (keep updated)
-- (none yet)
+All from `research/spike/` (env vars come from the repo-root `.env`):
+- `uv sync` — install
+- `uv run pytest` — unit tests (offline)
+- `uv run spike all` — full F01 run (S1–S8, charts, REPORT.md); `uv run spike all --offline` reproduces S1, S2, S5 + report from cache
+- `uv run spike <s1..s8|report>` — one step
+- `uv run spike snapshot [--dry-run | --backfill-only | --collect-only] [--out DIR]` — S8 position snapshots; idempotent. Re-run after each closure (ideally within 3 days) and commit `data/snapshots/`
+- `uv run python scripts/diag_<name>.py` — diagnostics (output in `data/raw/diag/`)
 
 ## Status (keep updated)
 - 2026-12-04 — F00: repo created (github.com/Adityaraj-web/gapguard), context files being added. Next: F01 spec.
+- 2026-12-04 — F01 built on `f01-validation-spike` (plan `docs/specs/F01-plan.md` + owner amendments). Full run done; REPORT verdict **DISCUSS** (pooled Pearson 0.617, n = 59 closures, 408 pairs; A(i), A(ii) false). 114 S8 snapshots committed. Awaiting owner review and merge. Open: CRE deploy access (requested, pending); re-run `uv run spike snapshot` within 3 days after each closure (next: 2026-12-04 → 12-07).

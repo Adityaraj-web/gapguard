@@ -1,0 +1,135 @@
+{
+ "spoke": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+ "spoke_name": "Coinbase Stocks",
+ "hub": [
+  "0xa4d5947Eb727A052bae69C593FfC84247EC9864E"
+ ],
+ "oracle": "0xabaf048fd7675ea34a84332371ffd5d55e322a47",
+ "n_spokes_base": 1,
+ "activities_n": 24790,
+ "activities_earliest": "2026-09-25T12:48:51Z",
+ "activities_latest": "2026-12-04T10:34:32Z",
+ "activities_by_type": {
+  "SupplyActivity": 8773,
+  "BorrowActivity": 4488,
+  "RepayActivity": 3236,
+  "WithdrawActivity": 4173,
+  "UpdatedRiskPremiumActivity": 197,
+  "UsingAsCollateralActivity": 1962,
+  "UpdatedDynamicConfigActivity": 1901,
+  "SupplySwapActivity": 2,
+  "LiquidatedActivity": 51,
+  "LeverageActivity": 1
+ },
+ "holder_counts": {
+  "GOOGLc_SUPPLIED": 298,
+  "AMZNc_SUPPLIED": 132,
+  "AAPLc_SUPPLIED": 178,
+  "METAc_SUPPLIED": 127,
+  "MSFTc_SUPPLIED": 96,
+  "NVDAc_SUPPLIED": 406,
+  "TSLAc_SUPPLIED": 117,
+  "USDC_BORROWED": 379
+ },
+ "n_A": 1568,
+ "n_H": 698,
+ "n_H_minus_A": 1,
+ "n_U": 1569,
+ "crosscheck": {
+  "hf": {
+   "n": 376,
+   "median": 1.5550235370412752e-06,
+   "p95": 0.006768176669281062,
+   "max": 0.0067726741214940486,
+   "n_gt_1pct": 0
+  },
+  "debt_usd": {
+   "n": 376,
+   "median": 1.840477852376832e-06,
+   "p95": 0.00015451991782492526,
+   "max": 48.74506574040328,
+   "n_gt_1pct": 2
+  },
+  "collateral_usd": {
+   "n": 583,
+   "median": 3.39223356949755e-07,
+   "p95": 0.006768644221328087,
+   "max": 23.025178386949523,
+   "n_gt_1pct": 6
+  },
+  "n_moved_during_read": 4
+ },
+ "summary": {
+  "block_b0": 65953217,
+  "ts_b0": "2026-12-04T10:43:39+00:00",
+  "block_b1": 65965204,
+  "ts_b1": "2026-12-04T11:23:36+00:00",
+  "n_users_U": 1569,
+  "n_positions": 586,
+  "n_borrowing_positions": 379,
+  "total_debt_usd": 8764692.346035754,
+  "usdc_reserve_debt": 8768661.217478,
+  "collateral_usd_AAPLc": 857546.3811988749,
+  "collateral_usd_AMZNc": 585645.17206458,
+  "collateral_usd_GOOGLc": 6463675.516010708,
+  "collateral_usd_METAc": 3845798.198151969,
+  "collateral_usd_MSFTc": 363622.73595772195,
+  "collateral_usd_NVDAc": 5075725.773890759,
+  "collateral_usd_TSLAc": 1183086.6186550292,
+  "collateral_usd_SPCXc": 1703819.9435471687,
+  "hf_bucket_<1.05": 2,
+  "hf_bucket_1.05-1.10": 8,
+  "hf_bucket_1.10-1.25": 43,
+  "hf_bucket_1.25-1.50": 91,
+  "hf_bucket_>1.50": 235,
+  "debt_usd_hf_<1.05": 1.0204841273085123,
+  "debt_usd_hf_1.05-1.10": 24325.761386363185,
+  "debt_usd_hf_1.10-1.25": 942939.5665255173,
+  "debt_usd_hf_1.25-1.50": 3630386.8527436964,
+  "debt_usd_hf_>1.50": 4167039.144896061
+ },
+ "liquidations": 51,
+ "liq_by_session": [
+  {
+   "session": "closure",
+   "count": 1,
+   "debt_usd": 20.9456,
+   "hours": 505.0,
+   "count_per_hour": 0.0019801980198019802,
+   "debt_usd_per_hour": 0.041476435643564354
+  },
+  {
+   "session": "post_resume",
+   "count": 1,
+   "debt_usd": 693.0615,
+   "hours": 33.0,
+   "count_per_hour": 0.030303030303030304,
+   "debt_usd_per_hour": 21.001863636363638
+  },
+  {
+   "session": "post_open",
+   "count": 1,
+   "debt_usd": 7.6883,
+   "hours": 33.0,
+   "count_per_hour": 0.030303030303030304,
+   "debt_usd_per_hour": 0.23297878787878787
+  },
+  {
+   "session": "weekday",
+   "count": 48,
+   "debt_usd": 13536.597700000004,
+   "hours": 1107.5791666666667,
+   "count_per_hour": 0.04333775990429578,
+   "debt_usd_per_hour": 12.221787938409221
+  }
+ ],
+ "user_dynamic_config_updates": 1901,
+ "cu": 2662,
+ "liquidation_config": {
+  "targetHealthFactor": "1.240000000000000000",
+  "healthFactorForMaxBonus": "0.900000000000000000",
+  "liquidationBonusFactor": {
+   "value": "0.9"
+  }
+ }
+}

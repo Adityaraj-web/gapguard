@@ -1,0 +1,22 @@
+{
+ "kind": "freeze",
+ "closure_id": "2026-10-30_2026-11-02",
+ "target_time": "2026-10-31T00:00:00+00:00",
+ "block": 53307727,
+ "source": "archive-eth_call",
+ "git_commit": "049dfce-dirty",
+ "n_rows": 426,
+ "block_ts": "2026-10-31T00:00:01+00:00",
+ "oracle_prices": {
+  "AAPLc": 344.808,
+  "AMZNc": 240.27125,
+  "GOOGLc": 281.45595228,
+  "METAc": 612.19204088,
+  "MSFTc": 521.924425,
+  "NVDAc": 204.4574266,
+  "TSLAc": 399.4517,
+  "USDC": 0.99975468,
+  "SPCXc": null
+ },
+ "n_U": 1570
+}

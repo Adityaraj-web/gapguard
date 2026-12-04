@@ -1,0 +1,10 @@
+source,cap_from_deploy,cap_to_head,exact,error,correct_10_block,requests_full_scan
+alchemy,10,10,True,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range ",True,1449763.0
+mainnet.base.org,0,0,False,"HTTP 429: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32011,""message"":""request limit reached""}}",,
+base-rpc.publicnode.com,0,50001,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",True,
+base.drpc.org,101,101,True,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",True,143541.0
+base.llamarpc.com,0,0,False,"HTTP 525: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html ",,
+1rpc.io,0,43,False,"{""code"": -32602, ""message"": ""eth_getLogs is limited to 0 - 50 blocks range""}",True,

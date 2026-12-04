@@ -1,0 +1,39 @@
+{
+ "verdict": "DISCUSS",
+ "A": false,
+ "B": false,
+ "A_i": false,
+ "A_ii": false,
+ "corr": 0.6170675103495719,
+ "n": 59,
+ "A_i_detail": {
+  "holds": false,
+  "tickers_by_H": {
+   "1.05": [],
+   "1.1": []
+  }
+ },
+ "A_ii_detail": {
+  "holds": false,
+  "tokens": []
+ },
+ "n_pairs": 408,
+ "share_liq_105": {
+  "AAPL": 0.01228878648233487,
+  "AMZN": 0.009216589861751152,
+  "GOOGL": 0.006144393241167435,
+  "META": 0.006144393241167435,
+  "MSFT": 0.006144393241167435,
+  "NVDA": 0.019969278033794162,
+  "TSLA": 0.016897081413210446
+ },
+ "stalled": {
+  "AAPL": false,
+  "AMZN": false,
+  "GOOGL": false,
+  "META": false,
+  "MSFT": true,
+  "NVDA": false,
+  "TSLA": false
+ }
+}
