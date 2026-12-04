@@ -67,3 +67,4 @@ All from `research/spike/` (env vars come from the repo-root `.env`):
 
 ## Status (keep updated)
 - 2026-12-04 — F00: repo created (github.com/Adityaraj-web/gapguard), context files being added. Next: F01 spec.
+- 2026-12-04 — F01 built on `f01-validation-spike` (plan `docs/specs/F01-plan.md` + owner amendments). Full run done; REPORT verdict **DISCUSS** (pooled Pearson 0.617, n = 59 closures, 408 pairs; A(i), A(ii) false). 114 S8 snapshots committed. Awaiting owner review and merge. Open: CRE deploy access (requested, pending); re-run `uv run spike snapshot` within 3 days after each closure (next: 2026-12-04 → 12-07).
