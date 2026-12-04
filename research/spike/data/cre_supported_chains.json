@@ -1,0 +1,350 @@
+[
+ {
+  "chainName": "gnosis_chain-mainnet",
+  "chainSelector": 465200170687744372,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "jovay-testnet",
+  "chainSelector": 945045181441419236,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "celo-mainnet",
+  "chainSelector": 1346049177634351622,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "jovay-mainnet",
+  "chainSelector": 1523760397290643893,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x2B3068C4B288A2CD1f8B3613b8f33ef7cEecadC4"
+ },
+ {
+  "chainName": "ethereum-mainnet-mantle-1",
+  "chainSelector": 1556008542357238666,
+  "address": "0xB9F79d863261869B234c481D1f9A7af84AeAd192",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-mainnet-zksync-1",
+  "chainSelector": 1562403441176082196,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "sonic-mainnet",
+  "chainSelector": 1673871237479749969,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "sonic-testnet",
+  "chainSelector": 1763698235108410440,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "robinhood-testnet",
+  "chainSelector": 2032988798112970440,
+  "address": "0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19",
+  "mockAddress": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885"
+ },
+ {
+  "chainName": "ethereum-mainnet-worldchain-1",
+  "chainSelector": 2049429975587534727,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "monad-testnet",
+  "chainSelector": 2183018362218727504,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0xB9F79d863261869B234c481D1f9A7af84AeAd192"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-scroll-1",
+  "chainSelector": 2279865765895943307,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "hyperliquid-mainnet",
+  "chainSelector": 2442541497099098535,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "cronos-testnet",
+  "chainSelector": 2995292832068775165,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-mainnet-xlayer-1",
+  "chainSelector": 3016212468291539606,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x2B3068C4B288A2CD1f8B3613b8f33ef7cEecadC4"
+ },
+ {
+  "chainName": "arc-testnet",
+  "chainSelector": 3034092155422581607,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-mainnet-ink-1",
+  "chainSelector": 3461204551265785888,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-arbitrum-1",
+  "chainSelector": 3478487238524512106,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xd41263567ddfead91504199b8c6c87371e83ca5d"
+ },
+ {
+  "chainName": "ethereum-mainnet-optimism-1",
+  "chainSelector": 3734403246176062136,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0x9119a1501550ed94a3f2794038ed9258337afa18"
+ },
+ {
+  "chainName": "celo-sepolia",
+  "chainSelector": 3761762704474186180,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "plasma-testnet",
+  "chainSelector": 3967220077692964309,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "polygon-mainnet",
+  "chainSelector": 4051577828743386545,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xf458d621885e29a5003ea9bbba5280d54e19b1ce"
+ },
+ {
+  "chainName": "adi-mainnet",
+  "chainSelector": 4059281736450291836,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6Aa382fb8762E1232936478DD9DbC04F637028f1"
+ },
+ {
+  "chainName": "hyperliquid-testnet",
+  "chainSelector": 4286062357653186312,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xB27fA1c28288c50542527F64BCda22C9FbAc24CB"
+ },
+ {
+  "chainName": "ethereum-mainnet-linea-1",
+  "chainSelector": 4627098889531055414,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-mainnet-arbitrum-1",
+  "chainSelector": 4949039107694359620,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0xd770499057619c9a76205fd4168161cf94abc532"
+ },
+ {
+  "chainName": "ethereum-mainnet",
+  "chainSelector": 5009297550715157269,
+  "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885",
+  "mockAddress": "0xa3d1ad4ac559a6575a114998affb2fb2ec97a7d9"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-optimism-1",
+  "chainSelector": 5224473277236331295,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xa2888380dff3704a8ab6d1cd1a8f69c15fea5ee3"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-worldchain-1",
+  "chainSelector": 5299555114858065850,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-linea-1",
+  "chainSelector": 5719461335882077547,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "megaeth-mainnet",
+  "chainSelector": 6093540873831549674,
+  "address": "0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "avalanche-mainnet",
+  "chainSelector": 6433500567565415381,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xdc21e279934ff6721cadfdd112dafb3261f09a2c"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-zksync-1",
+  "chainSelector": 6898391096552792247,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "pharos-mainnet",
+  "chainSelector": 7801139999541420232,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x2B3068C4B288A2CD1f8B3613b8f33ef7cEecadC4"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-mantle-1",
+  "chainSelector": 8236463271206331221,
+  "address": "0xB9F79d863261869B234c481D1f9A7af84AeAd192",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "tempo-testnet-moderato",
+  "chainSelector": 8457817439310187923,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x9eF6468C5f37b976E57d52054c693269479A784d"
+ },
+ {
+  "chainName": "monad-mainnet",
+  "chainSelector": 8481857512324358265,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x9eF6468C5f37b976E57d52054c693269479A784d"
+ },
+ {
+  "chainName": "gnosis_chain-testnet-chiado",
+  "chainSelector": 8871595565390010547,
+  "address": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "plasma-mainnet",
+  "chainSelector": 9335212494177455608,
+  "address": "0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "adi-testnet",
+  "chainSelector": 9418205736192840573,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x9eF6468C5f37b976E57d52054c693269479A784d"
+ },
+ {
+  "chainName": "tac-testnet",
+  "chainSelector": 9488606126177218005,
+  "address": "0x7BCcaFBD064cB3658476066Cc33ceE3F3414c04c",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ink-testnet-sepolia",
+  "chainSelector": 9763904284804119144,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "apechain-testnet-curtis",
+  "chainSelector": 9900119385908781505,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "xlayer-testnet",
+  "chainSelector": 10212741611335999305,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-base-1",
+  "chainSelector": 10344971235874465080,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0x82300bd7c3958625581cc2f77bc6464dcecdf3e5"
+ },
+ {
+  "chainName": "ethereum-testnet-hoodi",
+  "chainSelector": 10380998176179737091,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x9eF6468C5f37b976E57d52054c693269479A784d"
+ },
+ {
+  "chainName": "binance_smart_chain-mainnet",
+  "chainSelector": 11344663589394136015,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6f3239bbb26e98961e1115aba83f8a282e5508c8"
+ },
+ {
+  "chainName": "stable-testnet",
+  "chainSelector": 11793402411494852765,
+  "address": "0x701d026D1c85BA1DCbc3EEbe3636D646D88a0Aae",
+  "mockAddress": "0x9081624a30231767C3093A5F2Ae1C57A4457C88F"
+ },
+ {
+  "chainName": "ethereum-mainnet-scroll-1",
+  "chainSelector": 13204309965629103672,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "binance_smart_chain-testnet",
+  "chainSelector": 13264668187771770619,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0xa238e42cb8782808dbb2f37e19859244ec4779b0"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia-unichain-1",
+  "chainSelector": 14135854469784514356,
+  "address": "0x98B8335d29Aca40840Ed8426dA1A0aAa8677d8D1",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "avalanche-testnet-fuji",
+  "chainSelector": 14767482510784806043,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x2e7371a5d032489e4f60216d8d898a4c10805963"
+ },
+ {
+  "chainName": "ethereum-mainnet-base-1",
+  "chainSelector": 15971525489660198786,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0x5e342a8438b4f5d39e72875fcee6f76b39cce548"
+ },
+ {
+  "chainName": "ethereum-testnet-sepolia",
+  "chainSelector": 16015286601757825753,
+  "address": "0xF8344CFd5c43616a4366C34E3EEE75af79a74482",
+  "mockAddress": "0x15fC6ae953E024d975e77382eEeC56A9101f9F88"
+ },
+ {
+  "chainName": "pharos-atlantic-testnet",
+  "chainSelector": 16098325658947243212,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ },
+ {
+  "chainName": "polygon-testnet-amoy",
+  "chainSelector": 16281711391670634445,
+  "address": "0x76c9cf548b4179F8901cda1f8623568b58215E62",
+  "mockAddress": "0x3675a5eb2286a3f87e8278fc66edf458a2e3bb74"
+ },
+ {
+  "chainName": "t-rex-testnet",
+  "chainSelector": 17611928792452358269,
+  "address": "0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19",
+  "mockAddress": "0x53bC8B33F9Fd9cf5323b260CC078967cC3f30297"
+ },
+ {
+  "chainName": "megaeth-testnet-2",
+  "chainSelector": 18241817625092392675,
+  "address": "0x9eF6468C5f37b976E57d52054c693269479A784d",
+  "mockAddress": "0x6E9EE680ef59ef64Aa8C7371279c27E496b5eDc1"
+ }
+]

@@ -1,0 +1,37 @@
+{
+ "runs": [
+  {
+   "run_at": "2026-12-04T11:33:02.984014+00:00",
+   "points_written": 114,
+   "files_written": 232,
+   "n_points_total": 114,
+   "n_points_pending": 114,
+   "n_U": 1570,
+   "cu_estimate": 264708,
+   "launch": "2026-09-25",
+   "cu_used": 296046
+  },
+  {
+   "run_at": "2026-12-04T12:06:58.128128+00:00",
+   "points_written": 0,
+   "files_written": 0,
+   "n_points_total": 114,
+   "n_points_pending": 0,
+   "n_U": 1572,
+   "cu_estimate": 0,
+   "launch": "2026-09-25",
+   "cu_used": 26
+  },
+  {
+   "run_at": "2026-12-04T12:07:24.110476+00:00",
+   "points_written": 0,
+   "files_written": 0,
+   "n_points_total": 114,
+   "n_points_pending": 0,
+   "n_U": 1572,
+   "cu_estimate": 0,
+   "launch": "2026-09-25",
+   "cu_used": 26
+  }
+ ]
+}

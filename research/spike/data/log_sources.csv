@@ -1,0 +1,108 @@
+source,mode,size,ok,err,latency_ms,n_logs,correct
+alchemy,from_deploy,10,True,,79.1,6,True
+alchemy,from_deploy,100,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",74.5,0,True
+alchemy,from_deploy,100,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",74.6,0,True
+alchemy,from_deploy,55,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",73.9,0,True
+alchemy,from_deploy,32,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",75.6,0,True
+alchemy,from_deploy,21,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",71.3,0,True
+alchemy,from_deploy,15,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",74.2,0,True
+alchemy,from_deploy,12,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",77.6,0,True
+alchemy,from_deploy,11,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x311812e, 0x3118137]. Upgrade to PAYG for expanded block range.""}}",74.9,0,True
+alchemy,to_head,10,True,,74.4,1,True
+alchemy,to_head,100,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb811, 0x3eeb81a]. Upgrade to PAYG for expanded block range.""}}",72.4,0,True
+alchemy,to_head,100,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb811, 0x3eeb81a]. Upgrade to PAYG for expanded block range.""}}",73.5,0,True
+alchemy,to_head,55,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb83e, 0x3eeb847]. Upgrade to PAYG for expanded block range.""}}",76.8,0,True
+alchemy,to_head,32,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb855, 0x3eeb85e]. Upgrade to PAYG for expanded block range.""}}",73.6,0,True
+alchemy,to_head,21,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb860, 0x3eeb869]. Upgrade to PAYG for expanded block range.""}}",73.9,0,True
+alchemy,to_head,15,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb866, 0x3eeb86f]. Upgrade to PAYG for expanded block range.""}}",74.2,0,True
+alchemy,to_head,12,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb869, 0x3eeb872]. Upgrade to PAYG for expanded block range.""}}",72.7,0,True
+alchemy,to_head,11,False,"HTTP 400: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32600,""message"":""Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x3eeb86a, 0x3eeb873]. Upgrade to PAYG for expanded block range.""}}",74.0,0,True
+mainnet.base.org,from_deploy,10,False,"HTTP 429: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32011,""message"":""request limit reached""}}",1531.1,0,
+mainnet.base.org,from_deploy,10,False,"HTTP 429: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32011,""message"":""request limit reached""}}",1472.4,0,
+mainnet.base.org,to_head,10,False,"HTTP 429: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32011,""message"":""request limit reached""}}",1482.2,0,
+mainnet.base.org,to_head,10,False,"HTTP 429: {""jsonrpc"":""2.0"",""id"":1,""error"":{""code"":-32011,""message"":""request limit reached""}}",1701.4,0,
+base-rpc.publicnode.com,from_deploy,10,False,"HTTP 403: {""jsonrpc"":""2.0"",""error"":{""code"":-32602,""message"":""Archive requests require a personal token. Get one at: https://www.allnodes.com/publicnode""},""id"":1}
+",1260.9,0,True
+base-rpc.publicnode.com,from_deploy,10,False,"HTTP 403: {""jsonrpc"":""2.0"",""error"":{""code"":-32602,""message"":""Archive requests require a personal token. Get one at: https://www.allnodes.com/publicnode""},""id"":1}
+",549.1,0,True
+base-rpc.publicnode.com,to_head,10,True,,201.1,1,True
+base-rpc.publicnode.com,to_head,100,True,,194.9,1,True
+base-rpc.publicnode.com,to_head,1000,True,,204.8,1,True
+base-rpc.publicnode.com,to_head,10000,True,,199.2,11,True
+base-rpc.publicnode.com,to_head,100000,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",189.8,0,True
+base-rpc.publicnode.com,to_head,100000,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",738.9,0,True
+base-rpc.publicnode.com,to_head,55000,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",191.8,0,True
+base-rpc.publicnode.com,to_head,32500,True,,243.6,23,True
+base-rpc.publicnode.com,to_head,43750,True,,231.5,23,True
+base-rpc.publicnode.com,to_head,49375,True,,460.4,24,True
+base-rpc.publicnode.com,to_head,52187,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",1119.3,0,True
+base-rpc.publicnode.com,to_head,50781,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",184.1,0,True
+base-rpc.publicnode.com,to_head,50078,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",965.6,0,True
+base-rpc.publicnode.com,to_head,49726,True,,427.8,24,True
+base-rpc.publicnode.com,to_head,49902,True,,876.4,24,True
+base-rpc.publicnode.com,to_head,49990,True,,599.7,24,True
+base-rpc.publicnode.com,to_head,50034,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",181.1,0,True
+base-rpc.publicnode.com,to_head,50012,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",184.8,0,True
+base-rpc.publicnode.com,to_head,50001,True,,1339.4,24,True
+base-rpc.publicnode.com,to_head,50006,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",189.4,0,True
+base-rpc.publicnode.com,to_head,50003,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",184.4,0,True
+base-rpc.publicnode.com,to_head,50002,False,"{""code"": -32701, ""message"": ""exceed maximum block range: 50000""}",207.5,0,True
+base.drpc.org,from_deploy,10,True,,837.0,6,True
+base.drpc.org,from_deploy,100,True,,814.9,6,True
+base.drpc.org,from_deploy,1000,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",276.3,0,True
+base.drpc.org,from_deploy,1000,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",186.2,0,True
+base.drpc.org,from_deploy,550,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",184.1,0,True
+base.drpc.org,from_deploy,325,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",193.2,0,True
+base.drpc.org,from_deploy,212,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",373.0,0,True
+base.drpc.org,from_deploy,156,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",392.3,0,True
+base.drpc.org,from_deploy,128,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",771.0,0,True
+base.drpc.org,from_deploy,114,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",388.8,0,True
+base.drpc.org,from_deploy,107,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",177.1,0,True
+base.drpc.org,from_deploy,103,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",382.4,0,True
+base.drpc.org,from_deploy,101,True,,740.5,6,True
+base.drpc.org,from_deploy,102,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",694.9,0,True
+base.drpc.org,to_head,10,True,,203.7,1,True
+base.drpc.org,to_head,100,True,,234.7,1,True
+base.drpc.org,to_head,1000,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",179.0,0,True
+base.drpc.org,to_head,1000,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",175.4,0,True
+base.drpc.org,to_head,550,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",692.1,0,True
+base.drpc.org,to_head,325,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",202.5,0,True
+base.drpc.org,to_head,212,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",186.6,0,True
+base.drpc.org,to_head,156,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",179.3,0,True
+base.drpc.org,to_head,128,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",175.6,0,True
+base.drpc.org,to_head,114,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",345.9,0,True
+base.drpc.org,to_head,107,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",190.8,0,True
+base.drpc.org,to_head,103,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",210.5,0,True
+base.drpc.org,to_head,101,True,,208.9,1,True
+base.drpc.org,to_head,102,False,"HTTP 400: {""id"":1,""jsonrpc"":""2.0"",""error"":{""message"":""ranges over 100 blocks are not supported on free plan"",""code"":35}}",184.6,0,True
+base.llamarpc.com,from_deploy,10,False,"HTTP 525: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!--> <html class=""no-js"" lang=""",1352.2,0,
+base.llamarpc.com,from_deploy,10,False,"HTTP 525: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!--> <html class=""no-js"" lang=""",1406.6,0,
+base.llamarpc.com,to_head,10,False,"HTTP 525: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!--> <html class=""no-js"" lang=""",1603.1,0,
+base.llamarpc.com,to_head,10,False,"HTTP 525: <!DOCTYPE html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!--> <html class=""no-js"" lang=""",1414.4,0,
+1rpc.io,from_deploy,10,False,"HTTP 410: {""error"":""This endpoint has been discontinued."",""message"":""For an up to date list of available endpoints, visit https://gateway.lavanet.xyz""}",7038.8,0,True
+1rpc.io,from_deploy,10,False,"{""code"": 4444, ""message"": ""pruned history unavailable: requested 51478830, earliest available 52500000""}",6412.3,0,True
+1rpc.io,to_head,10,True,,403.8,1,True
+1rpc.io,to_head,100,False,"{""code"": -32602, ""message"": ""eth_getLogs is limited to 0 - 50 blocks range""}",377.0,0,True
+1rpc.io,to_head,100,False,"{""code"": -32602, ""message"": ""eth_getLogs is limited to 0 - 50 blocks range""}",5569.5,0,True
+1rpc.io,to_head,55,False,"{""code"": -32602, ""message"": ""eth_getLogs is limited to 0 - 50 blocks range""}",4968.7,0,True
+1rpc.io,to_head,32,True,,383.7,1,True
+1rpc.io,to_head,43,True,,4926.5,1,True
+1rpc.io,to_head,49,False,"HTTP 429: {""jsonrpc"": ""2.0"", ""id"": null, ""error"": {""code"": -32005, ""message"": ""Rate limit exceeded on Nodies public endpoints. For higher limits, create a free account at https://nodies.app and use a private endpoint. Enterprise: sales@nodies.org""}}",11391.0,0,True
+1rpc.io,to_head,46,False,"HTTP 410: {""error"":""This endpoint has been discontinued."",""message"":""For an up to date list of available endpoints, visit https://gateway.lavanet.xyz""}",13497.5,0,True
+1rpc.io,to_head,44,False,"HTTP 429: {""jsonrpc"": ""2.0"", ""id"": null, ""error"": {""code"": -32005, ""message"": ""Rate limit exceeded on Nodies public endpoints. For higher limits, create a free account at https://nodies.app and use a private endpoint. Enterprise: sales@nodies.org""}}",8648.7,0,True

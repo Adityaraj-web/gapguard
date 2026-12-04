@@ -1,0 +1,22 @@
+{
+ "kind": "post_open",
+ "closure_id": "2026-10-30_2026-11-02",
+ "target_time": "2026-11-02T15:30:00+00:00",
+ "block": 53422027,
+ "source": "archive-eth_call",
+ "git_commit": "049dfce-dirty",
+ "n_rows": 446,
+ "block_ts": "2026-11-02T15:30:01+00:00",
+ "oracle_prices": {
+  "AAPLc": 341.45465,
+  "AMZNc": 253.175,
+  "GOOGLc": 286.37920823,
+  "METAc": 618.67697516,
+  "MSFTc": 528.69955,
+  "NVDAc": 209.38024835,
+  "TSLAc": 408.6635,
+  "USDC": 0.99969581,
+  "SPCXc": 141.99
+ },
+ "n_U": 1570
+}

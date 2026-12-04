@@ -1,0 +1,627 @@
+{
+ "archive": {
+  "block": 53457148,
+  "block_ts": "2026-11-03T11:00:43+00:00",
+  "ok": true,
+  "age_days": 31.041655092592592
+ },
+ "fork": {
+  "ok": true,
+  "fork_block": 62646122,
+  "answer_direct": 15153047041,
+  "answer_fork": 15153047041,
+  "updated_direct": 1795652276,
+  "updated_fork": 1795652276,
+  "source": "0x04689a41629776563e6822f76f2e57d148d28513"
+ },
+ "cre": {
+  "version": "CRE CLI version v1.42.0",
+  "whoami_exit": 0,
+  "logged_in": true,
+  "whoami_deploy_access": "Not enabled",
+  "supported_chains_exit": 0,
+  "n_chains": 58,
+  "chains_present": {
+   "robinhood_testnet_46630": true,
+   "base_sepolia": true,
+   "arbitrum_sepolia": true,
+   "ethereum_sepolia": true
+  },
+  "deploy_access": "requested, pending (owner, 2026-12-04)",
+  "account_access_note": "`cre account access` checks *or requests* access, so it was not run (amendment 4)."
+ },
+ "rh_testnet": {
+  "chain_id": 46630,
+  "head": 160934417,
+  "dev_wallet_eth": 0.01,
+  "n_faucet_transfers": 5,
+  "faucet_sender_is_mint": true,
+  "tokens": [
+   {
+    "ticker": "TSLA",
+    "address": "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E",
+    "chain": 46630,
+    "block": 160934417,
+    "code_bytes": 283,
+    "name": "Tesla",
+    "symbol": "TSLA",
+    "decimals": 18,
+    "total_supply": 6715925.0,
+    "dev_balance": 5.0,
+    "deployer": "0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da",
+    "creation_tx": "0xee0cc8e1be9ccccd5576141a949f6d85a42802724129bcf5549b6496023382eb",
+    "in_faucet_transfers": true,
+    "status": "verified-faucet"
+   },
+   {
+    "ticker": "AMZN",
+    "address": "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02",
+    "chain": 46630,
+    "block": 160934417,
+    "code_bytes": 283,
+    "name": "Amazon",
+    "symbol": "AMZN",
+    "decimals": 18,
+    "total_supply": 6715925.0,
+    "dev_balance": 5.0,
+    "deployer": "0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da",
+    "creation_tx": "0x5ad73954e3ad4216d360eeb6ca24ad74bc72a2d41299673c8046fd099faa295c",
+    "in_faucet_transfers": true,
+    "status": "verified-faucet"
+   },
+   {
+    "ticker": "AMD",
+    "address": "0x71178BAc73cBeb415514eB542a8995b82669778d",
+    "chain": 46630,
+    "block": 160934417,
+    "code_bytes": 283,
+    "name": "AMD",
+    "symbol": "AMD",
+    "decimals": 18,
+    "total_supply": 6715925.0,
+    "dev_balance": 5.0,
+    "deployer": "0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da",
+    "creation_tx": "0x809273a21771b188b1952cdfe31a228f88e245d976229b4965206cd999022ba3",
+    "in_faucet_transfers": true,
+    "status": "verified-faucet"
+   },
+   {
+    "ticker": "PLTR",
+    "address": "0x1FBE1a0e43594b3455993B5dE5Fd0A7A266298d0",
+    "chain": 46630,
+    "block": 160934417,
+    "code_bytes": 283,
+    "name": "Palantir Technologies",
+    "symbol": "PLTR",
+    "decimals": 18,
+    "total_supply": 6715925.0,
+    "dev_balance": 5.0,
+    "deployer": "0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da",
+    "creation_tx": "0x88a7d74bee10f6903ec636be98a5ec3ebc3615fd0c3bce943252197f754a446a",
+    "in_faucet_transfers": true,
+    "status": "verified-faucet"
+   },
+   {
+    "ticker": "NFLX",
+    "address": "0x3b8262A63d25f0477c4DDE23F83cfe22Cb768C93",
+    "chain": 46630,
+    "block": 160934417,
+    "code_bytes": 283,
+    "name": "Netflix",
+    "symbol": "NFLX",
+    "decimals": 18,
+    "total_supply": 6715925.0,
+    "dev_balance": 5.0,
+    "deployer": "0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da",
+    "creation_tx": "0x99b281dc869f6bdd2bac85cadc6197995d0415cb5fe5b9b80dfc7d6110886af8",
+    "in_faucet_transfers": true,
+    "status": "verified-faucet"
+   }
+  ],
+  "other_deployments": [
+   {
+    "query": "Aave",
+    "name": "Aave Stock USDC",
+    "symbol": "aStkUSDC",
+    "type": "token",
+    "address": "0xf15177fe843E02293f61fd92AD948B66434a6cCc"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock NFLX",
+    "symbol": "aStkNFLX",
+    "type": "token",
+    "address": "0x27636Fc45EDfD13015d8Cc7859dF979f27894161"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock AMD",
+    "symbol": "aStkAMD",
+    "type": "token",
+    "address": "0xA01Ae455d3F044BaDD3342Cef53F042f53Acc2c4"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock TSLA",
+    "symbol": "aStkTSLA",
+    "type": "token",
+    "address": "0x5f145b9A53ac6331d2d8680C62c86d3349495139"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock PLTR",
+    "symbol": "aStkPLTR",
+    "type": "token",
+    "address": "0x43942893BC87F93fDE1D225620FB7178B6a44ab8"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock AMZN",
+    "symbol": "aStkAMZN",
+    "type": "token",
+    "address": "0x5ddB2A6E6501F5FcEC6E32db961107ca9d0a9DB0"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock WETH",
+    "symbol": "aStkWETH",
+    "type": "token",
+    "address": "0xD6bBaB469C588D259C8620f9356804f39826d859"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt USDC",
+    "symbol": "variableDebtStkUSDC",
+    "type": "token",
+    "address": "0x2025E08C99222835D3033E18411587eD8eFcFcD6"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt NFLX",
+    "symbol": "variableDebtStkNFLX",
+    "type": "token",
+    "address": "0x983753e5507C68eabf89F45F770De85f86c8bb7f"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt TSLA",
+    "symbol": "variableDebtStkTSLA",
+    "type": "token",
+    "address": "0x81d6C0abdea454D28CB44d5FC36178bD45960DfC"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt AMD",
+    "symbol": "variableDebtStkAMD",
+    "type": "token",
+    "address": "0xE4b6c4D6F18269ac793eF1c4728df92F616C8656"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt PLTR",
+    "symbol": "variableDebtStkPLTR",
+    "type": "token",
+    "address": "0x16764B4764Ae57BBA5e24BdBA72A3a50DC9B4946"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt AMZN",
+    "symbol": "variableDebtStkAMZN",
+    "type": "token",
+    "address": "0xB4E28687C757B134a649fa25E1F94919848913C7"
+   },
+   {
+    "query": "Aave",
+    "name": "Aave Stock Variable Debt WETH",
+    "symbol": "variableDebtStkWETH",
+    "type": "token",
+    "address": "0xBe131E000f9B73027d0072EA2dDe1D0532eaf447"
+   },
+   {
+    "query": "Aave",
+    "name": "Aavegotchi",
+    "symbol": "GHST",
+    "type": "token",
+    "address": "0x825c00174673d74B20bF4a64401d61546fE832B5"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel TSLA",
+    "symbol": "eTSLA",
+    "type": "token",
+    "address": "0xdCa54Ba552dc8F7dD4296b8d2dF304d9918032Cd"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel PLTR",
+    "symbol": "ePLTR",
+    "type": "token",
+    "address": "0x48927DADd2a7928F90f9B147a2a1294a14526DE5"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt PLTR",
+    "symbol": "variableDebtPLTR",
+    "type": "token",
+    "address": "0x86A7c42a663181f43B80B96da249A4ce56906D97"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel AMZN",
+    "symbol": "eAMZN",
+    "type": "token",
+    "address": "0xDc21815a25Df02c1040dAD8E1B7d1fFe86bCdd12"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt AMZN",
+    "symbol": "variableDebtAMZN",
+    "type": "token",
+    "address": "0x48ee8852ab99DdA23Cd2Ff870bEc8c0151573DB2"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt AMD",
+    "symbol": "variableDebtAMD",
+    "type": "token",
+    "address": "0xaA68D64a7aCa535Ce2DECc70f39D6e33738054B5"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt NFLX",
+    "symbol": "variableDebtNFLX",
+    "type": "token",
+    "address": "0x54a088624aCc3236966207B43a4e4f22f03cD191"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt TSLA",
+    "symbol": "variableDebtTSLA",
+    "type": "token",
+    "address": "0x1F29BB87028c757E354403928E86c91F92cC8CD6"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel AMD",
+    "symbol": "eAMD",
+    "type": "token",
+    "address": "0x2ddA8e6FbC63B4BE0291C9FCfC62A8AbC12Cf16D"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel NFLX",
+    "symbol": "eNFLX",
+    "type": "token",
+    "address": "0xC0D80AEDCA91682CBDd257DdE7D17bCEb766671b"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel WETH",
+    "symbol": "eWETH",
+    "type": "token",
+    "address": "0xB1fbaEdd6DA934AFAAb1f27795002fe631C3791b"
+   },
+   {
+    "query": "Edel",
+    "name": "edel",
+    "symbol": "EDEL",
+    "type": "token",
+    "address": "0xa9b978D80F41F6f988534F81a75006f83311A66E"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Variable Debt WETH",
+    "symbol": "variableDebtWETH",
+    "type": "token",
+    "address": "0xAF5df5d374ec357aDe9D940b7d3F51F57C6775f9"
+   },
+   {
+    "query": "Edel",
+    "name": "Edel Finance",
+    "symbol": "EDEL",
+    "type": "token",
+    "address": "0x8d8b2415669E4D0097e812129097458239b80347"
+   },
+   {
+    "query": "Edel",
+    "name": "E2E DELTA",
+    "symbol": "EDELTA",
+    "type": "token",
+    "address": "0x8c0CFdFa8Db25B5fBf79eDB53B58F01d6A6BECdb"
+   },
+   {
+    "query": "Morpho",
+    "name": "Monarch",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0x1B36F4e092689DF2f3DeFE0440A87de36c0e1f2E"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0x7ba0e46c254a2014189f368e35e143C220835464"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MPH",
+    "type": "token",
+    "address": "0x8b48daf335d73397C12E8B867A4FfcfC4C987803"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0xb3b4C2f99Ec2303BC1352B35a2C6cf47913f7aFB"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0x679B3da881d1ACe04C8BAF3466c1E4eC2D559D04"
+   },
+   {
+    "query": "Morpho",
+    "name": "Mock Morpho USDG",
+    "symbol": "mmUSDG",
+    "type": "token",
+    "address": "0x44785ccA2218d9f2e785123363411F51DCfDDD32"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0x5dd382a8a0cd9905c084987f08E4B43ee8651007"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho USDG Vault",
+    "symbol": "mvUSDG",
+    "type": "token",
+    "address": "0xE3B0cF0A8Db25E65306bc749140900e2A4D2ff4a"
+   },
+   {
+    "query": "Morpho",
+    "name": "Mock Morpho USDG",
+    "symbol": "mmUSDG",
+    "type": "token",
+    "address": "0x1431e1e84660B8DebE02e526AA6641B6A658Ee8f"
+   },
+   {
+    "query": "Morpho",
+    "name": "Mock Morpho USDG",
+    "symbol": "mmUSDG",
+    "type": "token",
+    "address": "0x29245E1E21df1AACaE5F21134c2Ef1666D9D316E"
+   },
+   {
+    "query": "Morpho",
+    "name": "Mock Morpho USDG",
+    "symbol": "mmUSDG",
+    "type": "token",
+    "address": "0x4190Efba7348eE7F203e374E158b0c94c0da1092"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho",
+    "symbol": "MORPHO",
+    "type": "token",
+    "address": "0x99Bc8fadB092eed403b26feB22235a26ebf77995"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho USDG Vault",
+    "symbol": "mvUSDG",
+    "type": "token",
+    "address": "0xf8a80d93EEe1Cdb7a1CCDfd762F9083410B2d586"
+   },
+   {
+    "query": "Morpho",
+    "name": "Morpho USDG Vault",
+    "symbol": "mvUSDG",
+    "type": "token",
+    "address": "0xcd9887Cf015520E98C9EbB7BF5D2c2D4cEB4dA59"
+   },
+   {
+    "query": "Morpho",
+    "name": "Mock Morpho TSLA",
+    "symbol": "mmTSLA",
+    "type": "token",
+    "address": "0x26771A7dAbD479B5d67AC4003B8f6e3167cA4744"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Tesla Stock Token",
+    "symbol": "mTSLA",
+    "type": "token",
+    "address": "0x761AbC9e6Fd8464337BB6A21D56f83b4Ad66cEBA"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Robinhood Stock Token",
+    "symbol": "mHOOD",
+    "type": "token",
+    "address": "0xD2011A3b80F5297Ca2C4a1b4569D240a0140dCC4"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Apple Stock Token",
+    "symbol": "mAAPL",
+    "type": "token",
+    "address": "0x49a6d7470694FB1D9621cA4A5215704588A8A7BB"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock NVIDIA Stock Token",
+    "symbol": "mNVDA",
+    "type": "token",
+    "address": "0x5358C97891fB27C0Cd0c000398D9213B9E1299b0"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Coinbase Stock Token",
+    "symbol": "mCOIN",
+    "type": "token",
+    "address": "0x5f107f870e634bbE77a45f9e7cE12B36Abe43d25"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Amazon Stock Token",
+    "symbol": "mAMZN",
+    "type": "token",
+    "address": "0x9989F639CEBE120e3077D9401E112E1390F87278"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Meta Stock Token",
+    "symbol": "mMETA",
+    "type": "token",
+    "address": "0xe3a8c9b60713a8259cAC6d0f7C68b673f456E565"
+   },
+   {
+    "query": "Stock",
+    "name": "Mock Microsoft Stock Token",
+    "symbol": "mMSFT",
+    "type": "token",
+    "address": "0x38d035444832a5AaaFd4d66E79857210eF9fBB49"
+   },
+   {
+    "query": "Stock",
+    "name": "Seedify Mock Stock SPCX",
+    "symbol": "SPCX",
+    "type": "token",
+    "address": "0x5a5398155d98374C0e26265eA3cb9818169C2739"
+   },
+   {
+    "query": "Stock",
+    "name": "NVIDIA (vibe/vibe test stock, no value)",
+    "symbol": "NVDA",
+    "type": "token",
+    "address": "0x3ab049897b0697BdA766D8730fe1F955c9c103F0"
+   },
+   {
+    "query": "Stock",
+    "name": "SpaceX (vibe/vibe test stock, no value)",
+    "symbol": "SPCX",
+    "type": "token",
+    "address": "0xba163e9887d54A854323B41fcA9cf64a1c275Ac9"
+   },
+   {
+    "query": "Stock",
+    "name": "Apple (vibe/vibe test stock, no value)",
+    "symbol": "AAPL",
+    "type": "token",
+    "address": "0x438820DcfE62A21e306614A4B54383Cd8a36AcF2"
+   },
+   {
+    "query": "Stock",
+    "name": "AI Stock Basket",
+    "symbol": "BSKT",
+    "type": "token",
+    "address": "0x2b4a8AC5A9D72d910846dae0Aebcb871F11bF873"
+   },
+   {
+    "query": "Stock",
+    "name": "Viber Stocks",
+    "symbol": "VBS",
+    "type": "token",
+    "address": "0x6b86D2Af369CAA19a7BB9e5ACd6c3114FAfB5CA7"
+   },
+   {
+    "query": "Stock",
+    "name": "Composite Stock Price Index",
+    "symbol": "IHSG",
+    "type": "token",
+    "address": "0x17DbcC7B05307B68885539BEcdf2b2Fff3F86C41"
+   }
+  ],
+  "f00_rejected_note": "F00 rejected addresses exist only in truncated form in CONTEXT.md (0x12f190a9\u2026bF54, 0x322F0929\u20263b2d); not recorded."
+ },
+ "logs": {
+  "spoke": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+  "deploy_block": 51478830,
+  "deploy_ts": "2026-09-18T15:56:47+00:00",
+  "head": 65976456,
+  "blocks": 14497626,
+  "ref_block": 65960879,
+  "summary": [
+   {
+    "source": "alchemy",
+    "cap_from_deploy": 10,
+    "cap_to_head": 10,
+    "exact": true,
+    "error": "HTTP 400: {\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32600,\"message\":\"Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range ",
+    "correct_10_block": true,
+    "requests_full_scan": 1449763
+   },
+   {
+    "source": "mainnet.base.org",
+    "cap_from_deploy": 0,
+    "cap_to_head": 0,
+    "exact": false,
+    "error": "HTTP 429: {\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32011,\"message\":\"request limit reached\"}}",
+    "correct_10_block": null,
+    "requests_full_scan": null
+   },
+   {
+    "source": "base-rpc.publicnode.com",
+    "cap_from_deploy": 0,
+    "cap_to_head": 50001,
+    "exact": false,
+    "error": "{\"code\": -32701, \"message\": \"exceed maximum block range: 50000\"}",
+    "correct_10_block": true,
+    "requests_full_scan": null
+   },
+   {
+    "source": "base.drpc.org",
+    "cap_from_deploy": 101,
+    "cap_to_head": 101,
+    "exact": true,
+    "error": "HTTP 400: {\"id\":1,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"ranges over 100 blocks are not supported on free plan\",\"code\":35}}",
+    "correct_10_block": true,
+    "requests_full_scan": 143541
+   },
+   {
+    "source": "base.llamarpc.com",
+    "cap_from_deploy": 0,
+    "cap_to_head": 0,
+    "exact": false,
+    "error": "HTTP 525: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html ",
+    "correct_10_block": null,
+    "requests_full_scan": null
+   },
+   {
+    "source": "1rpc.io",
+    "cap_from_deploy": 0,
+    "cap_to_head": 43,
+    "exact": false,
+    "error": "{\"code\": -32602, \"message\": \"eth_getLogs is limited to 0 - 50 blocks range\"}",
+    "correct_10_block": true,
+    "requests_full_scan": null
+   }
+  ],
+  "blockscout": {
+   "ok": false,
+   "error": "HTTP 403: <!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=Edge\""
+  },
+  "asset_transfers": {
+   "token": "NVDAc",
+   "pages": 200,
+   "transfers": 200000,
+   "complete": false,
+   "first_block": 51478830,
+   "last_block": 51791927,
+   "coverage": 0.021596432409002688,
+   "est_pages_full": 9261,
+   "page_cap": 200
+  },
+  "subgraph": "No Aave V4 subgraph in aave/protocol-subgraphs as of 2026-12-04 (Base lists V3 only). No Graph account created.",
+  "cu": 30858
+ },
+ "pyth": "skipped (D-005)"
+}
