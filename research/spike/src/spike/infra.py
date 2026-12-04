@@ -156,8 +156,8 @@ def log_sources(spoke: str, ref_tx: str | None) -> dict:
     # alchemy_getAssetTransfers from deployment for one c-token
     A = json.loads((config.CONFIG / "addresses.json").read_text())
     tok = A["NVDAc"]["address"]
-    pages, n, first_block, key = 0, 0, None, None
-    while pages < 50:
+    pages, n, first_block, last_block, key = 0, 0, None, None, None
+    while pages < 200:
         p = {"fromBlock": hex(deploy), "toBlock": hex(head), "contractAddresses": [tok], "category": ["erc20"],
              "maxCount": "0x3e8", "order": "asc", "withMetadata": False}
         if key:
@@ -165,12 +165,16 @@ def log_sources(spoke: str, ref_tx: str | None) -> dict:
         res = alch.call("alchemy_getAssetTransfers", [p], cache=False)
         pages += 1
         n += len(res["transfers"])
-        if first_block is None and res["transfers"]:
-            first_block = int(res["transfers"][0]["blockNum"], 16)
+        if res["transfers"]:
+            if first_block is None:
+                first_block = int(res["transfers"][0]["blockNum"], 16)
+            last_block = int(res["transfers"][-1]["blockNum"], 16)
         key = res.get("pageKey")
         if not key:
             break
-    at = dict(token="NVDAc", pages=pages, transfers=n, complete=key is None, first_block=first_block)
+    frac = (last_block - deploy) / (head - deploy) if last_block and head > deploy else None
+    at = dict(token="NVDAc", pages=pages, transfers=n, complete=key is None, first_block=first_block, last_block=last_block,
+              coverage=frac, est_pages_full=(round(pages / frac) if frac and key else pages), page_cap=200)
     pd.DataFrame(rows).to_csv(config.DATA / "log_sources.csv", index=False)
     pd.DataFrame(summary).to_csv(config.DATA / "log_sources_summary.csv", index=False)
     return dict(spoke=spoke, deploy_block=deploy, deploy_ts=deploy_ts, head=head, blocks=head - deploy,

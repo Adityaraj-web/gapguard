@@ -34,3 +34,11 @@ def deviation(step: str, text: str):
     if not any(x["step"] == step and x["text"] == text for x in d):
         d.append({"step": step, "text": text})
         p.write_text(json.dumps(d, indent=1))
+
+
+def clear_deviations(step: str):
+    """Drop a step's auto-deviations before it re-runs, so a stale finding cannot outlive the data it described."""
+    p = config.DATA / "deviations_auto.json"
+    if p.exists():
+        d = [x for x in json.loads(p.read_text()) if x["step"] != step]
+        p.write_text(json.dumps(d, indent=1))

@@ -9,6 +9,10 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+from spike import config as _config
+
+_config.CU.setdefault("eth_getLogs", 75)   # Alchemy CU for the only getLogs caller
+
 LADDER = (10, 100, 1_000, 10_000, 100_000, 1_000_000)
 
 

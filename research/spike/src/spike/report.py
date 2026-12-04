@@ -67,7 +67,7 @@ def write():
         st = [t for t, x in s4.get("stalled_250k_sunday", {}).items() if x]
         w(f"- Exit depth at Sunday 19:55 ET: the $250k sale is stalled (slippage > b − κ) for {len(st)} of 7 tokens{(' (' + ', '.join(st) + ')') if st else ''}.")
     if s6:
-        w(f"- Oracle freeze: median observed start {num(s6.get('median_start_offset_min'), 0)} min and end {num(s6.get('median_end_offset_min'), 0)} min from the expected 20:00 ET times.")
+        w(f"- Oracle freeze: {s6.get('n_consistent')}/{s6.get('n_token_closures')} token-closures match the Fri 20:00 → Sun 20:00 ET window (no update inside; first update ≤ {num(s6.get('max_first_update_after_resume_min'), 0)} min after resume).")
     if s8:
         r = s8.get("runs", [{}])[0]
         w(f"- Snapshots: {r.get('points_written', 0)} position snapshots back to {r.get('launch')} at zero cost (~{num(r.get('cu_used'))} Alchemy CU).")
@@ -224,10 +224,13 @@ def write():
         w(f"Closures: {', '.join(s6['closures'])}; {s6['n_samples']} hourly samples (18:00 ET d_prev → 10:00 ET d_next) of `latestRoundData()` on each reserve's "
           "price source, cross-checked against `AaveOracle.getReservePrice`.")
         w("")
-        rows = [dict(c=r["closure_id"], t=r["token"], os=(r["observed_start"] or "")[:16], es=r["expected_start"][:16], so=num(r["start_offset_min"], 0),
+        w("The sources are deviation-triggered, so \"last update\" is the last price change before the freeze, not the freeze start itself. "
+          "The window test is: no update strictly inside the expected window, and the first update after the expected resume.")
+        w("")
+        rows = [dict(ok="✅" if r.get("consistent") else "❌", ins=r.get("updates_inside_expected_window"), c=r["closure_id"], t=r["token"], os=(r["observed_start"] or "")[:16], es=r["expected_start"][:16], so=num(r["start_offset_min"], 0),
                      oe=(r["observed_end"] or "")[:16], ee=r["expected_end"][:16], eo=num(r["end_offset_min"], 0), j=pct(r["reopen_jump"]),
                      m="yes" if r["aave_matches_source"] else "NO") for r in s6["summary"]]
-        w(md_table(rows, [("c", "closure"), ("t", "token"), ("os", "observed start (UTC)"), ("es", "expected start"), ("so", "Δ min"),
+        w(md_table(rows, [("ok", "consistent"), ("ins", "updates inside"), ("c", "closure"), ("t", "token"), ("os", "last update before (UTC)"), ("es", "expected start"), ("so", "Δ min"),
                           ("oe", "observed end"), ("ee", "expected end"), ("eo", "Δ min"), ("j", "reopen jump"), ("m", "Aave = source")]))
         w("")
         w("![Chart 4](charts/04_oracle_freeze.png)")
@@ -277,7 +280,8 @@ def write():
         w("")
         at = lg["asset_transfers"]
         w(f"Non-RPC: Blockscout Base logs API: {'ok, ' + str(lg['blockscout'].get('items_per_page')) + ' items/page' if lg['blockscout'].get('ok') else 'blocked — ' + lg['blockscout'].get('error', '')[:120]}. "
-          f"`alchemy_getAssetTransfers` for {at['token']} from deployment: {at['transfers']:,} transfers in {at['pages']} pages, complete = {at['complete']}, first block {at['first_block']}. "
+          f"`alchemy_getAssetTransfers` for {at['token']} from deployment: {at['transfers']:,} transfers in {at['pages']} pages (cap {at.get('page_cap')}), complete = {at['complete']}, "
+          f"blocks {at['first_block']}–{at.get('last_block')} ({pct(at.get('coverage'), 0)} of deploy→head); estimated pages for full coverage ≈ {num(at.get('est_pages_full'))}. "
           f"{lg['subgraph']}")
         w("")
     # ---------------- S8 ----------------

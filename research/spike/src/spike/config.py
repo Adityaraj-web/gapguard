@@ -35,7 +35,7 @@ ILLUSTRATIVE_B = 0.05
 # Alchemy CU per method (assumed; see alchemy.com/docs/reference/compute-unit-costs)
 CU = {
     "eth_call": 26, "eth_getBlockByNumber": 16, "eth_blockNumber": 10, "eth_getCode": 26,
-    "eth_chainId": 0, "alchemy_getAssetTransfers": 150, "eth_getLogs": 75,
+    "eth_chainId": 0, "alchemy_getAssetTransfers": 150,
     "eth_getTransactionReceipt": 20, "eth_getBalance": 20,
 }
 CU_STOP = 2_000_000

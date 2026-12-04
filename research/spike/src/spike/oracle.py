@@ -77,7 +77,12 @@ def run(now: datetime | None = None) -> dict:
         fr = detect_freeze(sorted(s))
         st = datetime.fromtimestamp(fr["start"], UTC) if fr.get("start") else None
         en = datetime.fromtimestamp(fr["end"], UTC) if fr.get("end") else None
-        summ.append(dict(closure_id=cid, token=tok, expected_start=e0.isoformat(), expected_end=e1.isoformat(),
+        ups = sorted({int(x.updatedAt_unix) for x in d.itertuples() if x.answer is not None})
+        inside = [u for u in ups if e0.timestamp() < u < e1.timestamp()]
+        first_after = next((u for u in ups if u >= e1.timestamp()), None)
+        summ.append(dict(closure_id=cid, token=tok, updates_inside_expected_window=len(inside),
+                         first_update_after_resume_min=((first_after - e1.timestamp()) / 60) if first_after else None,
+                         consistent=(len(inside) == 0 and first_after is not None and first_after - e1.timestamp() <= 90 * 60), expected_start=e0.isoformat(), expected_end=e1.isoformat(),
                          observed_start=st.isoformat() if st else None, observed_end=en.isoformat() if en else None,
                          start_offset_min=((st - e0).total_seconds() / 60) if st else None,
                          end_offset_min=((en - e1).total_seconds() / 60) if en else None,
@@ -86,12 +91,16 @@ def run(now: datetime | None = None) -> dict:
                          aave_matches_source=bool((d.answer.round(8) == d.aave_price.round(8)).all())))
     sm = pd.DataFrame(summ)
     sm.to_csv(config.DATA / "oracle_freeze_summary.csv", index=False)
-    big = sm[(sm.start_offset_min.abs() > 90) | (sm.end_offset_min.abs() > 90)]
-    if len(big):
-        results.deviation("S6", f"{len(big)} of {len(sm)} token-closures freeze more than 90 min away from the expected 20:00 ET times "
-                                "(see oracle_freeze_summary.csv).")
+    # The feeds are deviation-triggered: "observed start" is the last update before the freeze, which can be well
+    # before 20:00 ET (e.g. the Black Friday half day). The test of the reported window is: no update strictly inside
+    # the expected window, and a first update within 90 min after the expected resume.
+    bad = sm[~sm.consistent]
+    if len(bad):
+        results.deviation("S6", f"{len(bad)} of {len(sm)} token-closures are inconsistent with the expected freeze window "
+                                "(update inside it, or no update within 90 min after 20:00 ET resume); see oracle_freeze_summary.csv.")
     fork_block = int(df.block.iloc[len(df) // 2])
-    out = dict(closures=[c.id for c in picks], n_samples=len(df), summary=sm.to_dict("records"), fork_block=fork_block,
+    out = dict(closures=[c.id for c in picks], n_samples=len(df), n_consistent=int(sm.consistent.sum()), n_token_closures=len(sm),
+               max_first_update_after_resume_min=float(sm.first_update_after_resume_min.max()), summary=sm.to_dict("records"), fork_block=fork_block,
                median_start_offset_min=float(sm.start_offset_min.median()), median_end_offset_min=float(sm.end_offset_min.median()),
                cu=rpc.cu)
     results.save("s6", out)

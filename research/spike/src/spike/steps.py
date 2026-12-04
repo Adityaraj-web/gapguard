@@ -175,6 +175,8 @@ def run(args) -> int:
         t = time.time()
         print(f"== {n}")
         try:
+            if n != "report":
+                results.clear_deviations(n.upper())
             STEPS[n](args)
             print(f"   {n} ok ({time.time() - t:.0f}s)")
         except Exception as e:
