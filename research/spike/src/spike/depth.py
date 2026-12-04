@@ -36,8 +36,8 @@ def discover(rpc, A, tok, quote, block) -> list[dict]:
         for ts in CL_SPACINGS:
             try:
                 (p,) = rpc.call_fn(fac, "getPool(address,address,int24)", ["address"], ["address", "address", "int24"], [tok, quote, ts], block=block)
-            except R.RPCError:
-                break      # factory not yet deployed at this block
+            except Exception:   # factory not deployed at this block (empty return) or revert
+                break
             if p != Z and rpc.call_fn(p, "liquidity()", ["uint128"], block=block)[0] > 0:
                 pools.append(dict(venue=f"slipstream_{gen}_ts{ts}", pool=p, kind="cl", ts=ts, quoter=A[qk]))
     for st in (False, True):
@@ -51,7 +51,7 @@ def discover(rpc, A, tok, quote, block) -> list[dict]:
         pid = keccak(encode(["address", "address", "uint24", "int24", "address"], [c0, c1, fee, ts, Z]))
         try:
             L = rpc.call_fn(A["uniswap_v4_stateview"], "getLiquidity(bytes32)", ["uint128"], ["bytes32"], [pid], block=block)[0]
-        except R.RPCError:
+        except Exception:
             break
         if L > 0:
             pools.append(dict(venue=f"uniswap_v4_{fee}_{ts}", pool="0x" + pid.hex(), kind="v4", key=(c0, c1, fee, ts, Z)))
@@ -75,7 +75,7 @@ def quote(rpc, A, pool, tin, tout, amt, block) -> int | None:
             return rpc.call_fn(A["uniswap_v4_quoter"], "quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes))",
                                ["uint256", "uint256"], ["((address,address,uint24,int24,address),bool,uint128,bytes)"],
                                [(pool["key"], zf, amt, b"")], block=block)[0]
-    except R.RPCError:
+    except Exception:
         return None
     return None
 

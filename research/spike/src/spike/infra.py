@@ -83,9 +83,15 @@ def cre() -> dict:
         out["supported_chains_raw"] = raw[:1500]
         (config.DATA / "cre_supported_chains.json").write_text(json.dumps({"exit": code, "output": raw[:4000]}, indent=1))
         flat = raw.lower()
-    want = {"robinhood_testnet_46630": ["46630", "robinhood"], "base_sepolia": ["base-sepolia", "base sepolia", "84532"],
-            "arbitrum_sepolia": ["arbitrum-sepolia", "arbitrum sepolia", "421614"], "ethereum_sepolia": ["ethereum-testnet-sepolia\"", "11155111", "\"ethereum-sepolia"]}
-    out["chains_present"] = {k: any(s in flat for s in v) for k, v in want.items()}
+    # exact chain-selector names (github.com/smartcontractkit/chain-selectors)
+    want = {"robinhood_testnet_46630": "robinhood-testnet", "base_sepolia": "ethereum-testnet-sepolia-base-1",
+            "arbitrum_sepolia": "ethereum-testnet-sepolia-arbitrum-1", "ethereum_sepolia": "ethereum-testnet-sepolia"}
+    try:
+        names = {x["chainName"] for x in data}
+    except Exception:
+        names = set()
+    out["n_chains"] = len(names)
+    out["chains_present"] = {k: (v in names) if names else (f'"{v}"' in flat) for k, v in want.items()}
     out["deploy_access"] = "requested, pending (owner, 2026-12-04)"
     out["account_access_note"] = "`cre account access` checks *or requests* access, so it was not run (amendment 4)."
     return out
