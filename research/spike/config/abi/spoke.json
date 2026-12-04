@@ -1,0 +1,380 @@
+{
+ "_source": "Sourcify full match, chain 8453, SpokeInstance implementation 0x81a73c282faa932de3b2541cee19549f4bf13b19 behind proxy 0x17905Db0e4A3514467539956c084180616AE7B8D (https://sourcify.dev/server/v2/contract/8453/0x81a73c282faa932de3b2541cee19549f4bf13b19); identical to aave/aave-v4@c1856d5 src/spoke/interfaces/ISpoke.sol",
+ "abi": [
+  {
+   "name": "ORACLE",
+   "type": "function",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getDynamicReserveConfig",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "dynamicConfigKey",
+     "type": "uint32",
+     "internalType": "uint32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "tuple",
+     "components": [
+      {
+       "name": "collateralFactor",
+       "type": "uint16",
+       "internalType": "uint16"
+      },
+      {
+       "name": "maxLiquidationBonus",
+       "type": "uint32",
+       "internalType": "uint32"
+      },
+      {
+       "name": "liquidationFee",
+       "type": "uint16",
+       "internalType": "uint16"
+      }
+     ],
+     "internalType": "struct ISpoke.DynamicReserveConfig"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getLiquidationConfig",
+   "type": "function",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "",
+     "type": "tuple",
+     "components": [
+      {
+       "name": "targetHealthFactor",
+       "type": "uint128",
+       "internalType": "uint128"
+      },
+      {
+       "name": "healthFactorForMaxBonus",
+       "type": "uint64",
+       "internalType": "uint64"
+      },
+      {
+       "name": "liquidationBonusFactor",
+       "type": "uint16",
+       "internalType": "uint16"
+      }
+     ],
+     "internalType": "struct ISpoke.LiquidationConfig"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getReserve",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "tuple",
+     "components": [
+      {
+       "name": "underlying",
+       "type": "address",
+       "internalType": "address"
+      },
+      {
+       "name": "hub",
+       "type": "address",
+       "internalType": "contract IHubBase"
+      },
+      {
+       "name": "assetId",
+       "type": "uint16",
+       "internalType": "uint16"
+      },
+      {
+       "name": "decimals",
+       "type": "uint8",
+       "internalType": "uint8"
+      },
+      {
+       "name": "collateralRisk",
+       "type": "uint24",
+       "internalType": "uint24"
+      },
+      {
+       "name": "flags",
+       "type": "uint8",
+       "internalType": "ReserveFlags"
+      },
+      {
+       "name": "dynamicConfigKey",
+       "type": "uint32",
+       "internalType": "uint32"
+      }
+     ],
+     "internalType": "struct ISpoke.Reserve"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getReserveCount",
+   "type": "function",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getReserveSuppliedAssets",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getReserveTotalDebt",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getUserAccountData",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "user",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "tuple",
+     "components": [
+      {
+       "name": "riskPremium",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "avgCollateralFactor",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "healthFactor",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "totalCollateralValue",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "totalDebtValueRay",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "activeCollateralCount",
+       "type": "uint256",
+       "internalType": "uint256"
+      },
+      {
+       "name": "borrowCount",
+       "type": "uint256",
+       "internalType": "uint256"
+      }
+     ],
+     "internalType": "struct ISpoke.UserAccountData"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getUserDebt",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "user",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getUserPosition",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "user",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "tuple",
+     "components": [
+      {
+       "name": "drawnShares",
+       "type": "uint120",
+       "internalType": "uint120"
+      },
+      {
+       "name": "premiumShares",
+       "type": "uint120",
+       "internalType": "uint120"
+      },
+      {
+       "name": "premiumOffsetRay",
+       "type": "int200",
+       "internalType": "int200"
+      },
+      {
+       "name": "suppliedShares",
+       "type": "uint120",
+       "internalType": "uint120"
+      },
+      {
+       "name": "dynamicConfigKey",
+       "type": "uint32",
+       "internalType": "uint32"
+      }
+     ],
+     "internalType": "struct ISpoke.UserPosition"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getUserSuppliedAssets",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "user",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getUserTotalDebt",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "reserveId",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "user",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "uint256",
+     "internalType": "uint256"
+    }
+   ],
+   "stateMutability": "view"
+  }
+ ]
+}
