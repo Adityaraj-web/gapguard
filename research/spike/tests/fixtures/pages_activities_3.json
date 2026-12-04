@@ -1,0 +1,5 @@
+[
+  {"items": [{"user": "0xA"}, {"user": "0xB"}], "pageInfo": {"next": "c1", "prev": null}},
+  {"items": [{"user": "0xC"}], "pageInfo": {"next": "c2", "prev": "c0"}},
+  {"items": [{"user": "0xA"}], "pageInfo": {"next": null, "prev": "c1"}}
+]
