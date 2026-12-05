@@ -28,9 +28,19 @@ def first_block(lo: int, hi: int, pred: Callable[[int], bool]) -> tuple[int | No
     return hi, probes
 
 
+def split_closures(closures, launch, now: datetime) -> tuple[list, list[str]]:
+    """Closures since launch whose boundaries (freeze .. post_open, which is after resume + 12 h) have all passed,
+    and the ids of the others (pending, A3)."""
+    from spike.timeutil import boundaries
+    since = [c for c in closures if c.d_prev >= launch]
+    done = [c for c in since if max(boundaries(c).values()) <= now]
+    return done, [c.id for c in since if c not in done]
+
+
 def reopen_values(pre_answer, pre_updated, at_resume_updated, post_answer, post_updated, post_block_ts,
-                  freeze_ts, resume_ts) -> dict:
-    return {"j": (post_answer / pre_answer - 1) if post_answer is not None else None,
+                  freeze_ts, resume_ts, at_resume_round=None, post_round=None) -> dict:
+    return {"round_delta": (post_round - at_resume_round) if None not in (post_round, at_resume_round) else None,
+            "j": (post_answer / pre_answer - 1) if post_answer is not None else None,
             "min_after_resume": (post_updated - resume_ts) / 60 if post_updated is not None else None,
             "update_inside_freeze": bool(at_resume_updated > freeze_ts),
             "ts_matches": (post_block_ts == post_updated) if post_updated is not None else None}
@@ -115,16 +125,43 @@ def closure_rows(rpc, finder, c, toks, oracle, now: datetime, on_probe=None) -> 
         post = lrd_one(rpc, src, found) if found is not None else None
         post_ts = rpc.block_ts(found) if found is not None else None
         v = reopen_values(pre[sym][1] / dec, pre[sym][3], at_res[sym][3], post[1] / dec if post else None,
-                          post[3] if post else None, post_ts, fts, rts)
+                          post[3] if post else None, post_ts, fts, rts,
+                          at_res[sym][0], post[0] if post else None)
         rows.append(dict(closure_id=c.id, type=c.type, token=sym, source=src, source_description=meta[sym]["description"],
                          decimals=meta[sym]["decimals"], freeze_utc=iso(fts), resume_utc=iso(rts),
                          pre_block=b_pre, pre_block_ts=iso(rpc.block_ts(b_pre)), pre_round_id=pre[sym][0],
                          pre_updated_at=iso(pre[sym][3]), pre_answer=pre[sym][1] / dec,
                          pre_hours_before_freeze=(fts - pre[sym][3]) / 3600,
                          at_resume_block=b_res, at_resume_block_ts=iso(rpc.block_ts(b_res)),
-                         at_resume_updated_at=iso(at_res[sym][3]), update_inside_freeze=v["update_inside_freeze"],
+                         at_resume_round_id=at_res[sym][0], at_resume_updated_at=iso(at_res[sym][3]), update_inside_freeze=v["update_inside_freeze"],
                          post_block=found, post_block_ts=iso(post_ts) if post_ts else None,
                          post_round_id=post[0] if post else None, post_updated_at=iso(post[3]) if post else None,
                          post_answer=post[1] / dec if post else None, min_after_resume=v["min_after_resume"],
-                         j=v["j"], ts_matches=v["ts_matches"], probes=probes, note=note))
+                         j=v["j"], round_delta=v["round_delta"], ts_matches=v["ts_matches"], probes=probes, note=note))
     return rows
+
+
+def build(ctx) -> dict:
+    """Write data/oracle_reopen.csv for every complete closure since launch. Archive reads go through the layered
+    cache, so a rebuild costs CU only for closures it has not seen."""
+    import pandas as pd
+
+    from gapguard import io
+    done, pend = split_closures(ctx.closures_upto_now, ctx.launch, ctx.now)
+    ctx.pending["P4"] = pend
+    rpc = io.base_rpc()
+    finder = io.finder(rpc)
+    toks, oracle = tokens(), oracle_address()
+    rows = []
+    for c in done:
+        rows += closure_rows(rpc, finder, c, toks, oracle, ctx.now)
+    finder.save(); rpc.save_headers()
+    df = pd.DataFrame(rows).sort_values(["closure_id", "token"]).reset_index(drop=True)
+    ctx.write_csv("oracle_reopen.csv", df)
+    m = df.min_after_resume.dropna()
+    return {"closures": len(done), "rows": len(df), "pending": pend,
+            "min_after_resume": {"min": float(m.min()), "median": float(m.median()), "max": float(m.max())},
+            "updates_inside_freeze": int(df.update_inside_freeze.sum()),
+            "round_delta_not_1": int((df.round_delta != 1).sum()), "ts_mismatch": int((df.ts_matches != True).sum()),
+            "notes": df.note[df.note.fillna("") != ""].value_counts().to_dict(),
+            "cu_live": rpc.cu_live, "live_methods": dict(rpc.live_methods)}

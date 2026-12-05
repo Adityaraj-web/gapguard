@@ -48,3 +48,25 @@ def test_reopen_flags_update_inside_freeze():
     r = O.reopen_values(pre_answer=100.0, pre_updated=500, at_resume_updated=700, post_answer=101.0,
                         post_updated=1060, post_block_ts=1062, freeze_ts=600, resume_ts=1000)
     assert r["update_inside_freeze"] is True and r["ts_matches"] is False
+
+
+def test_split_closures_since_launch_and_pending():
+    from datetime import date, datetime, timezone
+
+    from spike.timeutil import Closure
+    cl = [Closure.from_id(i) for i in ("2026-09-18_2026-09-21", "2026-09-25_2026-09-28",
+                                       "2026-11-27_2026-11-30", "2026-12-04_2026-12-07")]
+    now = datetime(2026, 12, 5, 22, 0, tzinfo=timezone.utc)
+    done, pend = O.split_closures(cl, date(2026, 9, 25), now)
+    assert [c.id for c in done] == ["2026-09-25_2026-09-28", "2026-11-27_2026-11-30"]
+    assert pend == ["2026-12-04_2026-12-07"]
+    # complete only once every boundary (post_open 10:30 ET d_next, after resume + 12 h) has passed
+    edge = datetime(2026, 11, 30, 15, 29, tzinfo=timezone.utc)      # 10:29 ET Mon
+    assert O.split_closures(cl[2:3], date(2026, 9, 25), edge)[1] == ["2026-11-27_2026-11-30"]
+
+
+def test_round_delta_reported():
+    r = O.reopen_values(pre_answer=100.0, pre_updated=500, at_resume_updated=500, post_answer=101.0,
+                        post_updated=1060, post_block_ts=1060, freeze_ts=600, resume_ts=1000,
+                        at_resume_round=7, post_round=8)
+    assert r["round_delta"] == 1
