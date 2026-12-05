@@ -46,6 +46,16 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── CONTEXT.md       verified facts (dated, sourced)
     │   ├── DECISIONS.md     decision log and draft roadmap
     │   └── specs/           F0X.md specs and F0X-plan.md plans
+    ├── py/                  F02 data pipeline (uv project "gapguard", CLI `gg`; path dependency on research/spike)
+    │   ├── README.md        build, tables, path-independence note, Deviations
+    │   ├── config/          holidays.json (NYSE, by hand), params.json, addresses.json (derived on-chain)
+    │   ├── src/gapguard/    paths, io (layered cache over the spike), util, build (Ctx), cli,
+    │   │                    data/{closures, prices, signals, oracle_reopen, dex, depth, positions, manifest}
+    │   ├── scripts/         diag_*.py and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only)
+    │   ├── tests/           unit tests + fixtures (no network)
+    │   ├── data/            closures, signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
+    │   │                    (committed); data/raw/ (gitignored cache, diag output)
+    │   └── schedule/        closures_upcoming.json (2026-12-01 → 2027-12-31)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
         ├── config/          addresses.json (every address with source/status), abi/
@@ -59,7 +69,14 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
         └── charts/          four PNGs
 
 ## Commands (keep updated)
-All from `research/spike/` (env vars come from the repo-root `.env`):
+From `py/` (env vars come from the repo-root `.env`):
+- `uv sync` · `uv run pytest` (offline)
+- `uv run gg data build [--offline] [--only P2,P4,P3,P5,P6,P7,P8]` — idempotent; CU only on cache misses
+- `uv run gg data check` — schemas, manifest hashes, on-chain block/ts, P2 agreement, P3 F01 regression, addresses
+- `uv run gg schedule [--now ISO] [-n 5]` — next closures in UTC and ET
+- `uv run python scripts/diag_<name>.py`, `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
+
+From `research/spike/`:
 - `uv sync` — install
 - `uv run pytest` — unit tests (offline)
 - `uv run spike all` — full F01 run (S1–S8, charts, REPORT.md); `uv run spike all --offline` reproduces S1, S2, S5 + report from cache
@@ -70,3 +87,4 @@ All from `research/spike/` (env vars come from the repo-root `.env`):
 ## Status (keep updated)
 - 2026-12-04 — F00: repo created (github.com/Adityaraj-web/gapguard), context files being added. Next: F01 spec.
 - 2026-12-04 — F01 built on `f01-validation-spike` (plan `docs/specs/F01-plan.md` + owner amendments). Full run done; REPORT verdict **DISCUSS** (pooled Pearson 0.617, n = 59 closures, 408 pairs; A(i), A(ii) false). 114 S8 snapshots committed. Awaiting owner review and merge. Open: CRE deploy access (requested, pending); re-run `uv run spike snapshot` within 3 days after each closure (next: 2026-12-04 → 12-07).
+- 2026-12-06 — F02 built on `f02-data-pipeline` (plan `docs/specs/F02-plan.md` + amendments A1–A4). P1–P8 done: 651 closures, signals (1,604 rows, F01 regression 408/408), oracle reopen (11 closures; first update 0.30–0.92 min after resume, which supersedes F01 S6's 0–47 min), DEX weekend prices, depth panel (32 points × 7 tokens × 8 sizes), path independence PASS on Anvil. Awaiting owner review. Pending: closure 2026-12-04_07 (first Nasdaq 23/5 weekend). After Mon 2026-12-07 10:30 ET, run `uv run spike snapshot` (spike) and then `uv run gg data build` (py), and record the 23/5 resume time in CONTEXT.
