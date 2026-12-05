@@ -3,22 +3,23 @@
 ## What this project is
 Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk layer for lending markets that accept tokenized US stocks as collateral (Aave V4 Equities Hub on Base, Morpho on Robinhood Chain). The equity oracles freeze from Friday 20:00 to Sunday 20:00 ET while lending stays open. Gapguard turns 24/7 weekend signals into an honest uncertainty band, a risk policy for new borrowing, and an orderly way to handle the liquidations that all trigger at reopen.
 
-## Current phase: Phase 0 — Foundation
-- F00 (repo setup) is done by hand. F01 (validation spike, `docs/specs/F01.md`) is the only feature approved for implementation.
-- Architecture, chains, contracts, model, CRE workflows, frontend, and any repo layout outside `research/spike/` are NOT decided. Do not scaffold them.
-- The feature roadmap beyond F01 is a draft; it is locked after the discussion phase. See `docs/DECISIONS.md`.
+## Current phase: Phase 1 — Build (F02–F11)
+- F00 and F01 are done (F01 verdict DISCUSS, settled by D-008 to D-019 on 2026-12-05).
+- The roadmap and every open decision are locked in `docs/DECISIONS.md`. Specs F02–F11 are in `docs/specs/`.
+- Build one feature at a time, in order. Only the feature whose branch is checked out is approved for implementation. Do not scaffold folders or code that belong to a later feature.
 
 ## Read before any task
 1. `docs/CONTEXT.md` — verified, dated facts about the markets, oracles, signals and tooling.
-2. `docs/DECISIONS.md` — locked decisions, open questions, draft roadmap.
+2. `docs/DECISIONS.md` — locked decisions and the locked roadmap.
 3. The feature spec `docs/specs/F0X.md`.
 
 ## Feature workflow
-- The owner creates the branch `f0X-<name>` and starts the session.
-- Plan mode: read the spec, write the plan to `docs/specs/F0X-plan.md`, then stop for approval.
+- The owner creates the branch named in the spec (`f0X-<name>` or `f1X-<name>`) and starts the session.
+- Plan mode: read the spec, write the plan to `docs/specs/F0X-plan.md` (or `F1X-plan.md`), then stop for approval.
 - Build mode: implement the approved plan tests-first.
 - Update this file as part of every feature (Repo map, Commands, Status).
 - Commit on the feature branch in small steps with clear messages and the default Co-Authored-By trailer.
+- When the owner confirms the build, write the PR description to `/tmp/pr-f0X.md` (or `/tmp/pr-f1X.md`). Do not commit it.
 - Never push, merge, rebase or switch to `main`. The owner reviews, merges with `--no-ff` and pushes.
 
 ## Engineering rules
@@ -33,6 +34,7 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
 - Zero cost: free tiers only. Stop and report before using anything that needs payment. Pyth is trial-only, so it is optional.
 - Machine: WSL Ubuntu 26.04, about 7.4 GB RAM available to WSL, no GPU.
 - Secrets live only in `.env` (gitignored). Never print, log or commit keys. Never send mainnet transactions.
+- Testnet (D-019): run tests, Anvil and dry-run simulations only. Never broadcast to a testnet yourself; list the commands for the owner to run.
 - Be polite to free APIs: rate-limit, retry with backoff, cache to disk.
 
 ## Repo map (keep updated)
