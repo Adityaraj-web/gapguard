@@ -199,7 +199,7 @@ These go under "Deviations" in `py/README.md` and in the PR text.
 | `diag_signal_coverage.py` | P3 | Per ticker and resolution: first and last candle, closures lacking 5m/1h/4h at each checkpoint, and what would be fetched (offline). |
 | `diag_oracle_reopen.py` | P4 | For 2026-11-27_30 (in S6) and 2026-10-02_05 (early): `getReserveSource` per token, `latestRoundData` at freeze−1, resume−1 and +3 h; every bisection probe (block, ts, `updatedAt`) for AAPLc; the result vs S6's `first_update_after_resume_min` and `reopen_jump`; CU used. |
 | `diag_pool_slot0.py` | P5 | NVDAc and AAPLc at block 64,048,622 and at an early block (before the CLFactory): discovered pools, `token0/1`, on-chain decimals, raw `slot0` length (checks that the partial ABI decode works), `sqrtPriceX96`, derived price vs oracle price vs the $100-quote price. |
-| `diag_path_independence.sh` | P6 | A1: Anvil fork at 64,048,622, NVDAc chosen venue: `out(x1+x2)`, `out(x1) + out(x2 | after x1)`, relative difference; pass < 0.01 %. |
+| `diag_path_independence.sh` | P6 | A1: Anvil fork at 64,048,622, NVDAc chosen venue: `out(x1+x2)`, `out(x1) + out(x2 \| after x1)`, relative difference; pass < 0.01 %. |
 | `diag_depth_grid.py` | P6 | `eth_getCode` of every quoter at the earliest point and at launch. The 8-size grid for one token at block 64,048,622, compared with F01 `exit_depth_best.csv` at 50k/250k/1M (the same calls, so it should match exactly). Requests and CU. |
 
 ## Alchemy CU estimate for P4–P6 (cold caches)
