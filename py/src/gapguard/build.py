@@ -48,6 +48,19 @@ class Ctx:
         return closures_from_days(gaps.calendar(self.prices))
 
     @cached_property
+    def closures_upto_now(self):
+        """Calendar closures, plus holiday-derived closures since launch whose freeze has passed (the calendar only
+        knows a closure once d_next has a price). Steps decide which of these are complete or pending (A3)."""
+        from gapguard.data import closures as C
+        from spike.timeutil import et, to_et
+        by = {c.id: c for c in self.calendar_closures}
+        today = to_et(self.now).date()
+        for c in C.holiday_closures(self.launch, today + timedelta(days=10), self.holidays):
+            if c.d_prev >= self.launch and et(c.d_prev, 20) <= self.now:
+                by.setdefault(c.id, c)
+        return sorted(by.values(), key=lambda c: c.d_prev)
+
+    @cached_property
     def launch(self) -> date:
         return date.fromisoformat(self.params["launch"])
 
