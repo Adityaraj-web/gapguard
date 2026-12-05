@@ -1,0 +1,10 @@
+{
+ "launch": "2026-09-25",
+ "history_start": "2015-01-02",
+ "schedule_start": "2026-12-01",
+ "schedule_end": "2027-12-31",
+ "agree_start": "2026-01-01",
+ "cross_window_min": 60,
+ "depth_sizes_usd": [10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2000000],
+ "cu_stop": 2000000
+}
