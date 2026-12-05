@@ -1,6 +1,39 @@
 # gapguard (`py/`)
 
-F02 data pipeline. Build instructions, table descriptions and the path-independence note are completed in P8.
+F02 data pipeline. A uv project that reuses `research/spike` through an editable path dependency (no copied
+modules). It builds one versioned dataset for F03 and F08, and the upcoming-closure schedule for F07 and F09.
+
+## Build
+All commands run from `py/`. Env vars come from the repo-root `.env`: `BASE_RPC_URL` (Alchemy, archive).
+
+- `uv sync`: install.
+- `uv run pytest`: unit tests. They are offline; the conftest blocks the network.
+- `uv run gg data build [--offline] [--only P2,P4,...]`: builds in dependency order P2 → P4 → P3 → P5 → P6 → P7 → P8.
+  - Files are written only when their bytes change, so a second build changes nothing.
+  - Archive reads go through a layered cache. The spike's `data/raw` is read-only, and the cache is written to `py/data/raw` (gitignored). Only cache misses cost Alchemy CU.
+  - A cold run cost about 263k CU (P4 29k, P5 112k, P6 122k). A warm run costs about 30 CU.
+- `uv run gg data check`: offline. Checks schemas, manifest hashes, block and timestamp on every on-chain row, the P2 calendar/holiday agreement, the P3 F01 regression (408/408), and that every address used is recorded.
+- `uv run gg schedule [--now ISO] [-n 5]`: the next closures, with UTC and ET times.
+- Diagnostics, one per new external read, written to `data/raw/diag/`:
+  - `uv run python scripts/diag_{calendar,signal_coverage,oracle_reopen,pool_slot0,depth_grid}.py`
+  - `scripts/diag_path_independence.sh`, which runs on a local Anvil fork only.
+
+Closures with a boundary still in the future (through `post_open`, 10:30 ET on `d_next`) are skipped by P3–P6 and
+listed under `pending` in `data/manifest.json` (owner amendment A3). A later rebuild adds them with no code change.
+
+## Tables (`data/`, committed; `data/manifest.json` has rows, columns, sha256, time range, sources and commit for each)
+| File | One row per | Key columns |
+|---|---|---|
+| `closures.csv` | closure 2015-01-02 → last completed session (from the price calendar) | `freeze_utc` (20:00 ET d_prev), `resume_utc` (20:00 ET, oracle), `open_utc` (09:30 ET d_next), kept and dropped `checkpoints` |
+| `signals.csv` | ticker × closure × checkpoint since the HIP-3 listing | `HL_close`, `HL_k`, `r_k = HL_k/HL_close − 1`, `res` (5m > 1h > 4h, completed candles only), `err_min`, `g` (daily gap), `j` (oracle reopen jump, since launch) |
+| `oracle_reopen.csv` | closure since launch × c-token | price `source`, last update before freeze (block, ts, round, answer), first update at or after 20:00 ET resume (binary search on block), `min_after_resume`, `j`, `round_delta`, `update_inside_freeze` |
+| `dex_weekend.csv` | closure since launch × c-token × checkpoint | venue chosen at `pre_resume` (lowest $250k slippage; `choice_reason` lists all), `dex_price` (slot0 / StateView / reserves, on-chain decimals), `oracle_frozen`, `r_dex = dex/oracle_frozen − 1` |
+| `depth.csv` | point × c-token × size (10k … 2M USD) | points: `pre_resume` and `post_open` of each closure since launch, and Wednesdays 12:00 ET. `ref_price` ($100 quote), `amount_in`, `out_usdc`, `slippage`, `stalled` (slippage > bonus − 0.5 %), `quoter_ok`, `note` |
+| `depth_summary.csv` | c-token × curve × size | curves `latest_pre_resume`, `median` (per size across points), `worst_250k` |
+
+Also: `schedule/closures_upcoming.json` (2026-12-01 → 2027-12-31, from `config/holidays.json`, which was entered
+by hand) and `config/addresses.json` (price sources and pools derived on-chain, with the derivation).
+`gapguard.data.positions` loads the spike's S8 snapshots, and `latest("freeze")` gives today's positions. It writes no file.
 
 ## Path independence (F08 relies on this)
 Selling `x1` and then `x2` into the same pool at the same block yields `out(x1 + x2)` in total. Pool code says so:
@@ -44,3 +77,14 @@ Measured on a local Anvil fork (`scripts/diag_path_independence.sh`, owner amend
 | TSLA | +0.373 | −0.097 | +0.125 |
 
 - The F01 regression (same inputs, same rule) still matches 408/408 to 1e-12. Full values: `data/raw/diag/signal_coverage.txt`.
+
+### D3 · Other spec/code differences (from the approved plan, `docs/specs/F02-plan.md`)
+- **Caches**: the spike fixes its cache to `research/spike/data/raw`. `gapguard.io` wraps the spike's HTTP client and RPC so that the spike cache is read-only and new data goes to `py/data/raw`. This relies on the private attributes `_hdr_path`, `_headers` and `_key`: a wrapper, not a change to the spike.
+- **Schedule idempotence**: the schedule starts at the fixed `schedule_start` (2026-12-01, in `config/params.json`), not at "today". Its `generated_at` and `git_commit` change only when its content changes. Consumers filter by time.
+- **Two resume times**: the oracle resume (P4, `resume_utc`) is 20:00 ET. The signal checkpoint `resume` is 19:59 ET, as F01's `HL_resume`.
+- **Build order**: P4 feeds `j` into P3 and the frozen price into P5, so the build runs P2 → P4 → P3 → P5 → P6 → P7 → P8.
+- **Missing quoters**: a quoter with no code at a block gives `out_usdc = NaN` with `note = quoter_unavailable`, not stalled. F01 counted a revert as full slippage. In this build no point needed this, because the venues chosen before the Metaquoter existed are Slipstream pools.
+- **Depth columns and venues**: `depth.csv` adds `oracle_price`, `amount_in`, `quoter_ok`, `note`, `b` and `stalled`. Each point uses one venue per (closure, token): P5's choice at `pre_resume` is reused for `post_open`, and Wednesdays choose at their own block. There is no split routing, as in F01.
+- **Price tail**: the spike's Yahoo cache ends 2026-12-03. The missing tail is fetched once into `py/data/raw/prices`; overlapping values from the spike cache win.
+- **5m candles for 2026-12-04_07**: they exist only if `uv run spike snapshot` runs after Mon 2026-12-07 10:30 ET. P3 fetches missing 1h/4h candles but never 5m.
+- **Nasdaq 23/5 (spec P4)**: the first 23/5 weekend, 2026-12-04_07, is still pending. Whether its resume time changed is to be recorded after a rebuild following Mon 2026-12-07 10:30 ET.
