@@ -2,6 +2,25 @@
 
 F02 data pipeline. Build instructions, table descriptions and the path-independence note are completed in P8.
 
+## Path independence (F08 relies on this)
+Selling `x1` and then `x2` into the same pool at the same block yields `out(x1 + x2)` in total. Pool code says so:
+CL pools accrue fees outside the active liquidity, and Aerodrome classic sends fees to `PoolFees`. So
+`gapguard.data.depth.sequential_out` prices step `i` of a sequence as `out(Σ≤i) − out(Σ<i)` on the depth curve.
+
+Measured on a local Anvil fork (`scripts/diag_path_independence.sh`, owner amendment A1, run 2026-12-06):
+- Setup: Base block 64,048,622 forked locally as chain id 31337, with nothing broadcast. Token NVDAc on its P5 venue `aero_cl_ts10` (`0xf668e219…c8ec`).
+- Sizes, at the $100 reference price $151.5755: x1 = $100k (659.737 NVDAc) and x2 = $150k (989.606 NVDAc).
+- Results:
+
+| Quantity | USDC |
+|---|---|
+| out(x1+x2), quoted | 248,205.343825 |
+| out(x1) quoted / executed | 99,823.717923 / 99,823.717923 |
+| out(x2 \| after x1), quoted | 148,381.625901 |
+| out(x1) + out(x2 \| after x1) | 248,205.343824 |
+
+- Relative difference: −4.0e-12, a single raw USDC unit of rounding. **PASS** (threshold 0.01 %).
+
 ## Deviations
 
 ### D1 · Oracle reopen timing (P4 diagnostic, 2026-12-06): contradicts F01 S6 / `docs/CONTEXT.md`

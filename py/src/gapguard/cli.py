@@ -9,8 +9,8 @@ ORDER = ["P2", "P4", "P3", "P5", "P6", "P7", "P8"]   # dependency order (plan §
 
 
 def steps():
-    from gapguard.data import closures, dex, oracle_reopen, signals
-    return {"P2": closures.build, "P4": oracle_reopen.build, "P3": signals.build, "P5": dex.build}
+    from gapguard.data import closures, depth, dex, oracle_reopen, signals
+    return {"P2": closures.build, "P4": oracle_reopen.build, "P3": signals.build, "P5": dex.build, "P6": depth.build}
 
 
 def cmd_build(args) -> int:
