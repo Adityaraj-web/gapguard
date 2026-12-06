@@ -50,10 +50,14 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── README.md        build, tables, path-independence note, Deviations
     │   ├── config/          holidays.json (NYSE, by hand), params.json, addresses.json (derived on-chain)
     │   ├── src/gapguard/    paths, io (layered cache over the spike), util, build (Ctx), cli,
-    │   │                    data/{closures, prices, signals, oracle_reopen, dex, depth, positions, manifest}
+    │   │                    data/{closures, prices, signals, oracle_reopen, dex, depth, positions, manifest},
+    │   │                    model/{dataset, conformal, band (compute: the single band implementation), fit,
+    │   │                    evaluate (LOCO + M3 rules), analysis (report-only A/A2/B), vectors, report}  (F03)
     │   ├── scripts/         diag_*.py and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only)
     │   ├── tests/           unit tests + fixtures (no network)
-    │   ├── data/            closures, signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
+    │   ├── params/          band_params.json, band_vectors.json (F03, committed; F07/F04 consume)
+    │   ├── results/f03/     REPORT.md, charts/, metrics.csv, loco_pairs.csv, fallback_all.csv, fit/decisions/analysis.json
+    │   ├── data/            closures, gaps (F03 M0), signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
     │   │                    (committed); data/raw/ (gitignored cache, diag output)
     │   └── schedule/        closures_upcoming.json (2026-12-01 → 2027-12-31)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
@@ -74,6 +78,8 @@ From `py/` (env vars come from the repo-root `.env`):
 - `uv run gg data build [--offline] [--only P2,P4,P3,P5,P6,P7,P8]` — idempotent; CU only on cache misses
 - `uv run gg data check` — schemas, manifest hashes, on-chain block/ts, P2 agreement, P3 F01 regression, addresses
 - `uv run gg schedule [--now ISO] [-n 5]` — next closures in UTC and ET
+- `uv run gg model fit && uv run gg model eval && uv run gg model vectors && uv run gg model report` — F03, offline,
+  deterministic (a rerun changes no byte); each refuses if `data/manifest.json` hashes don't match
 - `uv run python scripts/diag_<name>.py`, `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
 
 From `research/spike/`:
@@ -88,3 +94,4 @@ From `research/spike/`:
 - 2026-12-04 — F00: repo created (github.com/Adityaraj-web/gapguard), context files being added. Next: F01 spec.
 - 2026-12-04 — F01 built on `f01-validation-spike` (plan `docs/specs/F01-plan.md` + owner amendments). Full run done; REPORT verdict **DISCUSS** (pooled Pearson 0.617, n = 59 closures, 408 pairs; A(i), A(ii) false). 114 S8 snapshots committed. Awaiting owner review and merge. Open: CRE deploy access (requested, pending); re-run `uv run spike snapshot` within 3 days after each closure (next: 2026-12-04 → 12-07).
 - 2026-12-06 — F02 built on `f02-data-pipeline` (plan `docs/specs/F02-plan.md` + amendments A1–A4). P1–P8 done: 651 closures, signals (1,604 rows, F01 regression 408/408), oracle reopen (11 closures; first update 0.30–0.92 min after resume, which supersedes F01 S6's 0–47 min), DEX weekend prices, depth panel (32 points × 7 tokens × 8 sizes), path independence PASS on Anvil. Awaiting owner review. Pending: closure 2026-12-04_07 (first Nasdaq 23/5 weekend). After Mon 2026-12-07 10:30 ET, run `uv run spike snapshot` (spike) and then `uv run gg data build` (py), and record the 23/5 resume time in CONTEXT.
+- 2026-12-06 — F03 built on `f03-band-model` (plan `docs/specs/F03-plan.md` + amendments A1–A3). M0 adds `py/data/gaps.csv` (all closures). M3 rules applied as written: rule 4 keeps pooled β; rule 1 fails at every checkpoint (signal band covers ≥ 93% of g but is not ≥ 10% narrower than the fallback), so the **fallback band ships everywhere** with w = 1.052 (mid 1.022); fallback LOCO 95.0% over 651 closures. Analysis A: the g-calibrated band covers 98.7% of j at 2.15× j's 95% range (input to O-11, no recommendation). 85 vectors + 28 selection cases. Awaiting owner review. Pending: after Mon 2026-12-07 10:30 ET, `uv run spike snapshot` + `uv run gg data build` (separate data commits), then rerun the four `gg model` commands and commit "chore(f03): refit on data manifest <sha8>".

@@ -25,6 +25,7 @@ listed under `pending` in `data/manifest.json` (owner amendment A3). A later reb
 | File | One row per | Key columns |
 |---|---|---|
 | `closures.csv` | closure 2015-01-02 → last completed session (from the price calendar) | `freeze_utc` (20:00 ET d_prev), `resume_utc` (20:00 ET, oracle), `open_utc` (09:30 ET d_next), kept and dropped `checkpoints` |
+| `gaps.csv` | ticker × closure, 2015-01-02 → last completed session (added by F03 M0, written by P3) | `g = open(d_next)/close(d_prev) − 1` (spike `gaps.compute_gaps`), `close_prev`, `open_next`, `type` |
 | `signals.csv` | ticker × closure × checkpoint since the HIP-3 listing | `HL_close`, `HL_k`, `r_k = HL_k/HL_close − 1`, `res` (5m > 1h > 4h, completed candles only), `err_min`, `g` (daily gap), `j` (oracle reopen jump, since launch) |
 | `oracle_reopen.csv` | closure since launch × c-token | price `source`, last update before freeze (block, ts, round, answer), first update at or after 20:00 ET resume (binary search on block), `min_after_resume`, `j`, `round_delta`, `update_inside_freeze` |
 | `dex_weekend.csv` | closure since launch × c-token × checkpoint | venue chosen at `pre_resume` (lowest $250k slippage; `choice_reason` lists all), `dex_price` (slot0 / StateView / reserves, on-chain decimals), `oracle_frozen`, `r_dex = dex/oracle_frozen − 1` |
@@ -34,6 +35,15 @@ listed under `pending` in `data/manifest.json` (owner amendment A3). A later reb
 Also: `schedule/closures_upcoming.json` (2026-12-01 → 2027-12-31, from `config/holidays.json`, which was entered
 by hand) and `config/addresses.json` (price sources and pools derived on-chain, with the derivation).
 `gapguard.data.positions` loads the spike's S8 snapshots, and `latest("freeze")` gives today's positions. It writes no file.
+
+## Band model (F03, `gapguard.model`)
+- `uv run gg model fit && uv run gg model eval && uv run gg model vectors && uv run gg model report`, all offline.
+  - Output: `params/band_params.json`, `params/band_vectors.json` and `results/f03/` (REPORT, charts, metrics).
+  - Each command checks `data/manifest.json` first. Params, vectors and REPORT record its sha256 (`data_manifest_sha256`).
+  - A rerun on the same data changes no byte.
+- `gapguard.model.band.compute(params, P=…, ticker=…, checkpoint=…, mode=…, r=…, signal_age_min=…, D=…)` is the single band
+  implementation (F08 imports it). `band_vectors.json` carries the float64 operation order (`formula`) for the TypeScript port.
+- `scripts/diag_band_width.py` explains the M3 outcome: in the HIP-3 era, std(g/σ_t) is 1.19, against 1.00 over all closures.
 
 ## Path independence (F08 relies on this)
 Selling `x1` and then `x2` into the same pool at the same block yields `out(x1 + x2)` in total. Pool code says so:
@@ -88,3 +98,8 @@ Measured on a local Anvil fork (`scripts/diag_path_independence.sh`, owner amend
 - **Price tail**: the spike's Yahoo cache ends 2026-12-03. The missing tail is fetched once into `py/data/raw/prices`; overlapping values from the spike cache win.
 - **5m candles for 2026-12-04_07**: they exist only if `uv run spike snapshot` runs after Mon 2026-12-07 10:30 ET. P3 fetches missing 1h/4h candles but never 5m.
 - **Nasdaq 23/5 (spec P4)**: the first 23/5 weekend, 2026-12-04_07, is still pending. Whether its resume time changed is to be recorded after a rebuild following Mon 2026-12-07 10:30 ET.
+
+### D4 · `gaps.csv` added in F03 (M0, owner decision 2026-12-06)
+- F03 needs g for every closure (σ_t and the fallback band). Before this, only the gitignored price caches had it.
+- P3 already computed it with `spike.gaps.compute_gaps`, and now also writes it to `data/gaps.csv` (4,557 rows, 651 closures), which is in `manifest.SPEC`.
+- `signals.csv` is byte-identical (sha `a361fe30…`); the manifest sha changed.
