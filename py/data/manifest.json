@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-05T23:02:21Z",
- "git_commit": "367f6c8-dirty",
+ "generated_at": "2026-12-06T20:45:23Z",
+ "git_commit": "f80145d-dirty",
  "files": {
   "closures.csv": {
    "rows": 651,
@@ -24,6 +24,28 @@
     "spike Yahoo daily cache + yfinance tail (py/data/raw/prices)"
    ],
    "commit": "367f6c8-dirty"
+  },
+  "gaps.csv": {
+   "rows": 4557,
+   "columns": [
+    "ticker",
+    "closure_id",
+    "type",
+    "d_prev",
+    "d_next",
+    "close_prev",
+    "open_next",
+    "g"
+   ],
+   "sha256": "443f92e647765e233510aec2a89f2963649b088db0946830387c1486b2b85c40",
+   "range": {
+    "from": "2015-01-02",
+    "to": "2026-11-30"
+   },
+   "sources": [
+    "spike gaps.compute_gaps over spike Yahoo daily cache + yfinance tail"
+   ],
+   "commit": "f80145d-dirty"
   },
   "signals.csv": {
    "rows": 1604,

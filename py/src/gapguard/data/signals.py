@@ -34,6 +34,17 @@ def select_ref(by_res: dict, target: datetime, prefer=PREFER, now: datetime | No
     return None
 
 
+GAP_COLS = ["ticker", "closure_id", "type", "d_prev", "d_next", "close_prev", "open_next", "g"]
+
+
+def gap_rows(g: pd.DataFrame) -> pd.DataFrame:
+    """All-closure daily gaps (spike.gaps.compute_gaps) as the committed gaps.csv table (F03 M0)."""
+    out = g[GAP_COLS].copy()
+    for c in ("d_prev", "d_next"):
+        out[c] = out[c].astype(str)
+    return out.sort_values(["closure_id", "ticker"]).reset_index(drop=True)
+
+
 def r_k(hl_k: float, hl_close: float) -> float:
     return hl_k / hl_close - 1
 
@@ -144,6 +155,7 @@ def build(ctx) -> dict:
     ctx.pending["P3"] = pend
     need = max(checkpoints(c)[0]["resume"] for c in done)
     g = gaps.compute_gaps(ctx.prices)
+    ctx.write_csv("gaps.csv", gap_rows(g))
     gmap = {(r.ticker, r.closure_id): r.g for r in g.itertuples()}
     rows, fetched, listing = [], {}, {}
     for tk, coin in sorted(coins().items()):
