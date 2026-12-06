@@ -59,6 +59,15 @@ def cmd_schedule(args) -> int:
     return 0
 
 
+def cmd_model(args) -> int:
+    from gapguard import io
+    io.set_offline(True)
+    import importlib
+    mod = {"fit": "fit", "eval": "evaluate", "vectors": "vectors", "report": "report"}[args.sub]
+    print(importlib.import_module(f"gapguard.model.{mod}").run())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="gg")
     sub = ap.add_subparsers(dest="cmd")
@@ -70,7 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     sc = sub.add_parser("schedule")
     sc.add_argument("--now", default="", help="ISO time (default: now)")
     sc.add_argument("-n", type=int, default=5)
+    m = sub.add_parser("model").add_subparsers(dest="sub")
+    for name in ("fit", "eval", "vectors", "report"):
+        m.add_parser(name)
     args = ap.parse_args(argv)
+    if args.cmd == "model" and args.sub:
+        return cmd_model(args)
     if args.cmd == "data" and args.sub == "build":
         return cmd_build(args)
     if args.cmd == "data" and args.sub == "check":
