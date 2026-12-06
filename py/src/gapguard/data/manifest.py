@@ -12,6 +12,8 @@ from gapguard.util import iso_z, sha256_file, write_if_changed
 SPEC = {
     "closures.csv": dict(range=("freeze_utc", "open_utc"), sources=["spike Yahoo daily cache + yfinance tail (py/data/raw/prices)"],
                          schema=["closure_id", "type", "d_prev", "d_next", "freeze_utc", "resume_utc", "open_utc", "checkpoints"], onchain=[]),
+    "gaps.csv": dict(range=("d_prev", "d_next"), sources=["spike gaps.compute_gaps over spike Yahoo daily cache + yfinance tail"],
+                     schema=["ticker", "closure_id", "type", "d_prev", "d_next", "close_prev", "open_next", "g"], onchain=[]),
     "signals.csv": dict(range=("t_utc", "t_utc"), sources=["HIP-3 candles: spike raw/hl caches, snapshots/hip3 5m", "g: spike Yahoo",
                                                            "j: data/oracle_reopen.csv"],
                         schema=["ticker", "closure_id", "checkpoint", "t_utc", "HL_close", "HL_k", "r_k", "res", "err_min", "g", "j"], onchain=[]),

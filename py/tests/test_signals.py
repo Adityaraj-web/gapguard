@@ -69,3 +69,17 @@ def test_f01_regression_all_pairs_local_files():
         pytest.skip("spike data not present")
     res = S.regression_f01()
     assert res["n"] == 408 and res["n_fail"] == 0 and res["max_abs_diff"] <= 1e-12
+
+
+def test_gap_rows_schema_and_order():
+    import pandas as pd
+    g = pd.DataFrame([dict(ticker="TSLA", d_prev="2026-01-09", d_next="2026-01-12", type="WEEKEND", close_prev=2.0, open_next=1.0, g=-0.5,
+                           closure_id="2026-01-09_2026-01-12"),
+                      dict(ticker="AAPL", d_prev="2026-01-09", d_next="2026-01-12", type="WEEKEND", close_prev=1.0, open_next=1.1, g=0.1,
+                           closure_id="2026-01-09_2026-01-12"),
+                      dict(ticker="AAPL", d_prev="2026-01-02", d_next="2026-01-05", type="WEEKEND", close_prev=1.0, open_next=1.0, g=0.0,
+                           closure_id="2026-01-02_2026-01-05")])
+    out = S.gap_rows(g)
+    assert list(out.columns) == ["ticker", "closure_id", "type", "d_prev", "d_next", "close_prev", "open_next", "g"]
+    assert list(zip(out.closure_id, out.ticker)) == [("2026-01-02_2026-01-05", "AAPL"), ("2026-01-09_2026-01-12", "AAPL"),
+                                                     ("2026-01-09_2026-01-12", "TSLA")]

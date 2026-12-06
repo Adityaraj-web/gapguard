@@ -12,5 +12,7 @@ RAW = DATA / "raw"
 CONFIG = PY / "config"
 SCHEDULE = PY / "schedule"
 SPIKE = REPO / "research" / "spike"
+PARAMS = PY / "params"
+RESULTS = PY / "results" / "f03"
 
 load_dotenv(REPO / ".env")

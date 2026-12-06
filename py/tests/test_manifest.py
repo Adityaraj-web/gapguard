@@ -55,3 +55,8 @@ def test_next_closures_text():
     assert [c["closure_id"] for c in out] == ["B"]
     txt = M.format_closures(out)
     assert "2026-12-24 20:00 EST" in txt and "2026-12-27 20:00 EST" in txt and "2026-12-25T01:00:00Z" in txt
+
+
+def test_gaps_table_in_spec():
+    s = M.SPEC["gaps.csv"]
+    assert {"ticker", "closure_id", "type", "g"} <= set(s["schema"]) and s["onchain"] == []

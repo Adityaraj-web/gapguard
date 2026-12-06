@@ -1,0 +1,115 @@
+{
+ "checkpoints": {
+  "freeze": {
+   "beta": 2.037188842090422,
+   "clamped": {
+    "normal": false,
+    "stress": false
+   },
+   "n_closures": 59,
+   "n_pairs": 408,
+   "normal": {
+    "q_hi": 2.607763810961131,
+    "q_lo": -1.7080700380475486
+   },
+   "stress": {
+    "q_hi": 3.289339771048912,
+    "q_lo": -3.738647434785659
+   },
+   "use_signal": false,
+   "widen_w": 1.051827979893665
+  },
+  "late": {
+   "beta": 1.3585823486564232,
+   "clamped": {
+    "normal": false,
+    "stress": false
+   },
+   "n_closures": 59,
+   "n_pairs": 408,
+   "normal": {
+    "q_hi": 2.097613253231544,
+    "q_lo": -1.6487131307586766
+   },
+   "stress": {
+    "q_hi": 2.8770173219313557,
+    "q_lo": -3.0328130489616676
+   },
+   "use_signal": false,
+   "widen_w": 1.051827979893665
+  },
+  "mid": {
+   "beta": 1.2831973835592607,
+   "clamped": {
+    "normal": false,
+    "stress": false
+   },
+   "n_closures": 55,
+   "n_pairs": 380,
+   "normal": {
+    "q_hi": 2.574857992889152,
+    "q_lo": -1.6103408295901012
+   },
+   "stress": {
+    "q_hi": 12.063177540895152,
+    "q_lo": -3.173542891643175
+   },
+   "use_signal": false,
+   "widen_w": 1.0220045079270563
+  },
+  "resume": {
+   "beta": 1.3559151093522774,
+   "clamped": {
+    "normal": false,
+    "stress": false
+   },
+   "n_closures": 59,
+   "n_pairs": 408,
+   "normal": {
+    "q_hi": 1.900130234939816,
+    "q_lo": -1.6130105713647467
+   },
+   "stress": {
+    "q_hi": 3.250865461384849,
+    "q_lo": -2.5027814731703826
+   },
+   "use_signal": false,
+   "widen_w": 1.051827979893665
+  }
+ },
+ "data_manifest_sha256": "b8a3c188df766de777f42c4fe691d5b08cf8c5bc273e30880d0fc92ad64bd8b1",
+ "dex_pad": 0.005,
+ "fallback": {
+  "clamped": {
+   "normal": false,
+   "stress": false
+  },
+  "n": 4557,
+  "n_closures": 651,
+  "normal": {
+   "q_hi": 1.6598621422737139,
+   "q_lo": -1.8975407687167227
+  },
+  "stress": {
+   "q_hi": 3.1440006983798012,
+   "q_lo": -5.482077181633826
+  },
+  "widen_w": 1.0
+ },
+ "generated_at": "2026-12-06T20:53:05Z",
+ "git_commit": "78ca8b4",
+ "max_signal_age_min": 90,
+ "min_width": 0.01,
+ "price_decimals": 8,
+ "sigma": {
+  "AAPL": 0.013904193448609565,
+  "AMZN": 0.012739415374531611,
+  "GOOGL": 0.012114193050967373,
+  "META": 0.013099425025000595,
+  "MSFT": 0.011051587544890332,
+  "NVDA": 0.02353838128742689,
+  "TSLA": 0.025305779480082044,
+  "default": 0.025305779480082044
+ },
+ "version": "f03-1"
+}
