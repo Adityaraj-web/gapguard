@@ -1,0 +1,29 @@
+# Gapguard contracts (F04). Values and sources: contracts/README.md "Diagnostics".
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.39"   # latestRelease, binaries.soliditylang.org, 2026-12-07
+evm_version = "prague"    # D2: 46630 accepts cancun, prague, osaka; prague chosen for portability (owner, 2026-12-07)
+optimizer = true
+optimizer_runs = 200
+no_match_path = "test/fork/**"   # plain `forge test` never forks
+fs_permissions = [
+  { access = "read", path = "../py/schedule" },
+  { access = "read", path = "./test/fixtures" },
+]
+
+[profile.default.fuzz]
+runs = 1024
+
+# Fork tests only: set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv
+[profile.fork]
+match_path = "test/fork/**"
+no_match_path = ""
+fs_permissions = [
+  { access = "read", path = "../py/config" },
+  { access = "read", path = "../research/spike/config" },
+  { access = "read", path = "../py/schedule" },
+  { access = "read", path = "./test/fixtures" },
+]
