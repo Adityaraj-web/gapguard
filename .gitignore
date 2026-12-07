@@ -8,6 +8,7 @@ __pycache__/
 .ruff_cache/
 research/spike/data/raw/
 py/data/raw/
-.DS_Storecontracts/out/
+.DS_Store
+contracts/out/
 contracts/cache/
 contracts/broadcast/
