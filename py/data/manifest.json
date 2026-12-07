@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-06T20:45:23Z",
- "git_commit": "f80145d-dirty",
+ "generated_at": "2026-12-07T21:38:33Z",
+ "git_commit": "e81303f-dirty",
  "files": {
   "closures.csv": {
-   "rows": 651,
+   "rows": 652,
    "columns": [
     "closure_id",
     "type",
@@ -15,18 +15,18 @@
     "checkpoints",
     "dropped"
    ],
-   "sha256": "69e7543a3b9b1c4b13c95502b2888d1c71e802fafec48deacb504c3b967e3688",
+   "sha256": "35f259d0c285ad0558ed8850776798ab1bd2a96a36b8d182cbb3b70f263f995d",
    "range": {
     "from": "2015-01-03T01:00:00Z",
-    "to": "2026-11-30T14:30:00Z"
+    "to": "2026-12-07T14:30:00Z"
    },
    "sources": [
     "spike Yahoo daily cache + yfinance tail (py/data/raw/prices)"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "gaps.csv": {
-   "rows": 4557,
+   "rows": 4564,
    "columns": [
     "ticker",
     "closure_id",
@@ -37,18 +37,18 @@
     "open_next",
     "g"
    ],
-   "sha256": "443f92e647765e233510aec2a89f2963649b088db0946830387c1486b2b85c40",
+   "sha256": "576f343bc6ce69430bfbb99ef3124195ffa0c6d72d4a2f17704b3699b3b60542",
    "range": {
     "from": "2015-01-02",
-    "to": "2026-11-30"
+    "to": "2026-12-07"
    },
    "sources": [
     "spike gaps.compute_gaps over spike Yahoo daily cache + yfinance tail"
    ],
-   "commit": "f80145d-dirty"
+   "commit": "e81303f-dirty"
   },
   "signals.csv": {
-   "rows": 1604,
+   "rows": 1632,
    "columns": [
     "ticker",
     "coin",
@@ -66,20 +66,20 @@
     "g",
     "j"
    ],
-   "sha256": "a361fe3001bbb76b2389a7b062c5bfd9743b3b61791262f15d6138e5c0848088",
+   "sha256": "57857f6ec85079fe475f5905fdab502de13ead4c3776b193400f6b4ff5711524",
    "range": {
     "from": "2025-11-15T01:00:00Z",
-    "to": "2026-11-30T00:59:00Z"
+    "to": "2026-12-07T00:59:00Z"
    },
    "sources": [
     "HIP-3 candles: spike raw/hl caches, snapshots/hip3 5m",
     "g: spike Yahoo",
     "j: data/oracle_reopen.csv"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "oracle_reopen.csv": {
-   "rows": 77,
+   "rows": 84,
    "columns": [
     "closure_id",
     "type",
@@ -112,18 +112,18 @@
     "probes",
     "note"
    ],
-   "sha256": "cd790f31ed676560a1546cc0c3d2c4015386d2bca1ce3059801c3c547f3119ce",
+   "sha256": "31ec528c566378411ae42ad537aa7bf2563b2af788cacbbc74eee6602c1a11f5",
    "range": {
     "from": "2026-09-26T00:00:00Z",
-    "to": "2026-11-30T01:00:45Z"
+    "to": "2026-12-07T01:01:34Z"
    },
    "sources": [
     "Base archive eth_call: AaveOracle.getReserveSource, latestRoundData"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "dex_weekend.csv": {
-   "rows": 301,
+   "rows": 329,
    "columns": [
     "closure_id",
     "token",
@@ -143,19 +143,19 @@
     "r_dex",
     "note"
    ],
-   "sha256": "53784396a8228a98d09de9ef4dead11ea257e238b03c373682145e36a466c308",
+   "sha256": "12eb189329e31dd3aba4c4dd789949289a30a0bd4ebd906b4e19ad37d56212cd",
    "range": {
     "from": "2026-09-26T00:00:00Z",
-    "to": "2026-11-30T00:59:00Z"
+    "to": "2026-12-07T00:59:00Z"
    },
    "sources": [
     "Base archive eth_call: pool slot0 / StateView.getSlot0 / getReserves",
     "venue choice: spike depth.discover + quote"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "depth.csv": {
-   "rows": 1792,
+   "rows": 1904,
    "columns": [
     "point",
     "closure_id",
@@ -175,15 +175,15 @@
     "b",
     "stalled"
    ],
-   "sha256": "3a5776e249c4a4e6c30ff9182d5914c4b721b5bcf589b7819e90fbe6b64568ef",
+   "sha256": "5edc9280a38775948a0e3f9b1ea1a655a54950159871cfce3b476a2dfac9d772",
    "range": {
     "from": "2026-09-27T23:55:01Z",
-    "to": "2026-12-02T17:00:00Z"
+    "to": "2026-12-07T15:30:00Z"
    },
    "sources": [
     "Base archive eth_call: spike depth.quote (exact-in quoters)"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "depth_summary.csv": {
    "rows": 168,
@@ -208,15 +208,15 @@
     "stalled",
     "n_points"
    ],
-   "sha256": "d42f01ed05533edb01f5fd6dbee5ed4c15eb30da21f7ee674d016ee1f9950bb8",
+   "sha256": "dd66196c5210be7fbceb40ab57646b60b3190d3f4aa8a79a798127824f537b38",
    "range": {
-    "from": "2026-10-25T23:55:01Z",
-    "to": "2026-11-30T00:55:00Z"
+    "from": "2026-10-26T14:30:01Z",
+    "to": "2026-12-07T15:30:00Z"
    },
    "sources": [
     "data/depth.csv"
    ],
-   "commit": "367f6c8-dirty"
+   "commit": "e81303f-dirty"
   },
   "closures_upcoming.json": {
    "rows": 58,
@@ -246,11 +246,8 @@
   }
  },
  "pending": {
-  "P3": [
-   "2026-12-04_2026-12-07"
-  ],
-  "P4-P6": [
-   "2026-12-04_2026-12-07"
-  ]
+  "P3": [],
+  "P4-P6": [],
+  "awaiting_g": []
  }
 }

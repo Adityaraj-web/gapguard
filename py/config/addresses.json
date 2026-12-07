@@ -3,7 +3,7 @@
   "address": "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_AAPLc_slipstream_gaugesv3_ts10": {
   "address": "0xa3b1e3f9747065e2073722ff4c9027d3ea4994f0",
@@ -15,7 +15,7 @@
   "address": "0x532e0f46d1e528507fc9454d5847c231f23bddf6",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_AMZNc_slipstream_gaugesv3_ts10": {
   "address": "0xd03bc8c7f2faedce2aac81bf0444aea08ea06e9b",
@@ -27,7 +27,7 @@
   "address": "0x16c70f04c3080a127486cdf5a4c33c066bbf47c3",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_GOOGLc_slipstream_gaugesv3_ts10": {
   "address": "0xb1987cad1682841b4b641d50e520777ec5ab5542",
@@ -39,7 +39,7 @@
   "address": "0xd072410fa13d242e1d53721bcf7af02e3455dc96",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_METAc_slipstream_gaugesv3_ts10": {
   "address": "0xeaf57753bc382e0324a1d43f72e7027705a2273e",
@@ -51,7 +51,7 @@
   "address": "0x2740c0faab738f6e346e545fde02aef9b1a01ee7",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_MSFTc_slipstream_gaugesv3_ts10": {
   "address": "0x7103eb3c9590d1281f7dc03b2a9ee27c39df5d54",
@@ -63,7 +63,7 @@
   "address": "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_NVDAc_slipstream_gaugesv3_ts10": {
   "address": "0x853f5f1b92b16714fe6cda67caad0856b83c7ab9",
@@ -75,7 +75,7 @@
   "address": "0x7a33000372f3f028f074182ccb9d16cbeefbf920",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201365202122"
+  "source": "spike depth.discover: factory getPool(token, USDC, fee/tickSpacing), non-zero liquidity; used at blocks 53005327\u201367335122"
  },
  "pool_TSLAc_slipstream_gaugesv3_ts10": {
   "address": "0x469337fdcc5e8f38e2e4b670b04f57865d13a7bb",
@@ -87,42 +87,42 @@
   "address": "0x787f13dea48db0897cbcdd985de77809d837f988",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase AAPL'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase AAPL'"
  },
  "price_source_AMZNc": {
   "address": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase AMZN'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase AMZN'"
  },
  "price_source_GOOGLc": {
   "address": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase GOOGL'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase GOOGL'"
  },
  "price_source_METAc": {
   "address": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase META'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase META'"
  },
  "price_source_MSFTc": {
   "address": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase MSFT'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase MSFT'"
  },
  "price_source_NVDAc": {
   "address": "0x04689a41629776563e6822f76f2e57d148d28513",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase NVDA'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase NVDA'"
  },
  "price_source_TSLAc": {
   "address": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
   "chain": 8453,
   "status": "derived-onchain",
-  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201364050121; description() = 'Coinbase TSLA'"
+  "source": "AaveOracle.getReserveSource(reserve id) at blocks 51882126\u201367074121; description() = 'Coinbase TSLA'"
  }
 }
