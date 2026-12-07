@@ -89,6 +89,12 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 - Only throwaway testnet-only wallets. Foundry uses an encrypted keystore; the CRE simulator's key lives in `cre/.env` (gitignored).
 - Claude Code runs tests, Anvil and dry-run simulations only. The owner runs every testnet broadcast. Scripts refuse every chain except 31337 and 46630.
 
+### D-020 · 2026-12-08 · Band target stays g (was O-11)
+- The shipped band stays calibrated on the daily gap g. D-011 is unchanged: the DEX price only widens the band.
+- Evidence (`py/results/f03/REPORT.md`, "Input to O-11", data manifest `dae3353b…`, 12 closures / 84 token-closures since launch): at `freeze` the g band covers 98.8% of the oracle reopen jump j with a mean borrow haircut of 3.32% (P95 5.32%). The j-calibrated LOCO band covers 91.7%, below the 93% bar, at a 1.79% haircut; its stress level is not estimable (min training n 77 < 199).
+- Pre-registered switch rule: when j has ≥ 40 closures, rerun F03. Switch the normal level to j (and/or DEX centring at freeze) only if that band reaches ≥ 93% LOCO coverage and is ≥ 10% narrower than the g band on the same pairs. The 99% (stress) level stays on g until j has ≥ 200 closures.
+- O-11 was named in `docs/specs/F03-plan.md` (amendment A3) and REPORT; it was never listed under Open here.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -97,9 +103,9 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 |---|---|---|---|
 | 0. Foundation | F00 Repo setup | Repo, CLAUDE.md, docs, tooling, accounts | done |
 | | F01 Validation spike | Weekend-gap data and the pre-registered verdict (DISCUSS) | merged (PR #1) |
-| 1. Data and model | F02 Data pipeline | `py/` project, one versioned dataset, the closure schedule | spec |
-| | F03 Gap band model | Conformal band, calibration report, params and vectors | spec |
-| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | spec |
+| 1. Data and model | F02 Data pipeline | `py/` project, one versioned dataset, the closure schedule | merged (PR #2); fix `fix-pending-closure` merged (PR #4) |
+| | F03 Gap band model | Conformal band, calibration report, params and vectors | merged (PR #3) |
+| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | in build |
 | | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
 | | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | spec |
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | spec |
