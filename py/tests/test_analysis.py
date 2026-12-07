@@ -22,3 +22,9 @@ def test_impact():
 def test_stats():
     s = A.stats(np.arange(1, 101, dtype=float))
     assert s["n"] == 100 and s["mean"] == 50.5 and s["median"] == 50.5 and math.isclose(s["p95"], np.percentile(np.arange(1, 101), 95))
+
+
+def test_corr_never_nan():
+    from gapguard.model.analysis import corr
+    assert corr([], []) is None and corr([1, 2], [1, 2]) is None and corr([1, 1, 1], [1, 2, 3]) is None
+    assert abs(corr([1, 2, 3], [2, 4, 6]) - 1) < 1e-12

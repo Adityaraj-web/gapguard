@@ -144,6 +144,34 @@ def regression_f01() -> dict:
 
 
 # ---------------- builder ----------------
+def assemble(closures, now: datetime, g: pd.DataFrame, tickers, row_fn) -> tuple[list[dict], list[str], list[str]]:
+    """P3 rows with g for each closure whose resume has passed and whose g exists (gaps.csv). Returns
+    (rows, pending: resume in the future, awaiting_g: resume passed but d_next session not complete). No row is
+    written without a finite g. `row_fn(c, ticker)` gives that closure's rows without g."""
+    from gapguard.data.closures import checkpoints
+    gmap = {(r.ticker, r.closure_id): float(r.g) for r in g.itertuples() if pd.notna(r.g)}
+    gids = {cid for _, cid in gmap}
+    pend = [c.id for c in closures if checkpoints(c)[0]["resume"] > now]
+    done = [c for c in closures if checkpoints(c)[0]["resume"] <= now]
+    awaiting = [c.id for c in done if c.id not in gids]
+    rows = []
+    for tk in tickers:
+        for c in done:
+            if c.id in gids and (tk, c.id) in gmap:
+                for r in row_fn(c, tk):
+                    rows.append({**r, "g": gmap[(tk, c.id)]})
+    return rows, pend, awaiting
+
+
+def awaiting_g(ctx) -> list[str]:
+    """Closures whose resume has passed but whose g is not in the price calendar yet (manifest: awaiting g)."""
+    from spike import gaps
+
+    from gapguard.data.closures import checkpoints
+    gids = set(gaps.compute_gaps(ctx.prices).closure_id)
+    return [c.id for c in ctx.closures_upto_now if checkpoints(c)[0]["resume"] <= ctx.now and c.id not in gids]
+
+
 def build(ctx) -> dict:
     from spike import gaps
 
@@ -151,30 +179,31 @@ def build(ctx) -> dict:
     now = ctx.now
     cl = ctx.closures_upto_now
     done = [c for c in cl if checkpoints(c)[0]["resume"] <= now]
-    pend = [c.id for c in cl if checkpoints(c)[0]["resume"] > now]
-    ctx.pending["P3"] = pend
     need = max(checkpoints(c)[0]["resume"] for c in done)
     g = gaps.compute_gaps(ctx.prices)
     ctx.write_csv("gaps.csv", gap_rows(g))
-    gmap = {(r.ticker, r.closure_id): r.g for r in g.itertuples()}
-    rows, fetched, listing = [], {}, {}
+    fetched, listing, cands = {}, {}, {}
     for tk, coin in sorted(coins().items()):
         by = all_candles(coin)
         fetched[tk] = fetch_missing(coin, by, need, now)
         first = datetime.fromtimestamp(by["4h"][0]["t"] / 1000, UTC)
         listing[tk] = first.isoformat()
-        for c in done:
-            if hl_reference_times(c)["HL_close"] < first:
-                continue
-            for r in rows_for(c, tk, coin, by, now=now):
-                r["g"] = gmap.get((tk, c.id))
-                rows.append(r)
+        cands[tk] = (coin, by, first)
+
+    def row_fn(c, tk):
+        coin, by, first = cands[tk]
+        return [] if hl_reference_times(c)["HL_close"] < first else rows_for(c, tk, coin, by, now=now)
+
+    rows, pend, awaiting = assemble(cl, now, g, sorted(cands), row_fn)
+    ctx.pending["P3"] = pend
+    ctx.pending["awaiting_g"] = awaiting
     df = pd.DataFrame(rows).sort_values(["closure_id", "ticker", "t_utc"]).reset_index(drop=True)
+    assert df.g.notna().all(), "P3: a row without g"
     df = join_j(df, ctx)
     ctx.write_csv("signals.csv", df)
     reg = regression_f01()
     return {"rows": len(df), "closures": int(df.closure_id.nunique()), "res_counts": df.res.value_counts().to_dict(),
-            "fetched": {k: v for k, v in fetched.items() if v}, "pending": pend,
+            "fetched": {k: v for k, v in fetched.items() if v}, "pending": pend, "awaiting_g": awaiting,
             "f01_regression": {k: reg[k] for k in ("n", "n_fail", "max_abs_diff")}}
 
 

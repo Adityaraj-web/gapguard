@@ -22,7 +22,7 @@ def tiny_ds(n_cl=6):
                     sig.append(dict(ticker=t, closure_id=c, type="WEEKEND", checkpoint=k, res="1h",
                                     r_k=g * 0.8 + float(rng.normal(0, 0.005)), g=g, j=np.nan))
     e = pd.DataFrame()
-    return Dataset(signals=pd.DataFrame(sig), closures=e, gaps=pd.DataFrame(gaps), oracle_reopen=e, dex_weekend=e, manifest_sha256="x")
+    return Dataset(signals=pd.DataFrame(sig), signals_gj=pd.DataFrame(sig), dropped={}, closures=e, gaps=pd.DataFrame(gaps), oracle_reopen=e, dex_weekend=e, manifest_sha256="x")
 
 
 def test_loco_no_leak(monkeypatch):
