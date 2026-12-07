@@ -140,7 +140,9 @@ def pending(ctx) -> dict:
     from gapguard.data.closures import checkpoints
     from gapguard.data.oracle_reopen import split_closures
     p3 = [c.id for c in ctx.closures_upto_now if checkpoints(c)[0]["resume"] > ctx.now]
-    return {"P3": p3, "P4-P6": split_closures(ctx.closures_upto_now, ctx.launch, ctx.now)[1]}
+    from gapguard.data.signals import awaiting_g
+    return {"P3": p3, "P4-P6": split_closures(ctx.closures_upto_now, ctx.launch, ctx.now)[1],
+            "awaiting_g": awaiting_g(ctx)}
 
 
 def build(ctx) -> dict:
@@ -163,8 +165,9 @@ def check(ctx) -> list[str]:
     probs = check_files(ctx.data.parent, SPEC)
     p = ctx.params
     hol_d = ctx.holidays
-    from spike.timeutil import to_et
-    ag = C.agree(ctx.calendar_closures, hol_d, pd.Timestamp(p["agree_start"]).date(), to_et(ctx.now).date())
+    ag, pend = C.agree_status(ctx.calendar_closures, hol_d, pd.Timestamp(p["agree_start"]).date(), ctx.now)
+    if pend:
+        print(f"P2 pending (d_next session not complete yet, not a disagreement): {pend}")
     if ag:
         probs.append(f"P2 calendar vs holidays disagree: {ag}")
     reg = signals.regression_f01()

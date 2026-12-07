@@ -93,9 +93,9 @@ def charts(M: pd.DataFrame, lp: pd.DataFrame, ds, out: Path) -> list[str]:
     ch.append(save(fig, "03_resume_band.png"))
     # 4 analysis A: j vs g-calibrated (shipped) and j-calibrated bands at freeze
     k = "freeze"
-    jj = ds.signals[(ds.signals.checkpoint == k) & ds.signals.j.notna()][["ticker", "closure_id", "j"]]
+    jj = ds.signals_gj[ds.signals_gj.checkpoint == k][["ticker", "closure_id", "j"]]
     g = lp[(lp.band == "shipped") & (lp.checkpoint == k)].merge(jj, on=["ticker", "closure_id"])
-    jc = E.loco(F.pairs(ds.signals, k, "j"), ds.gaps).rename(columns={"normal_lo": "jl", "normal_hi": "jh"})
+    jc = E.loco(F.pairs(ds.signals_gj, k, "j"), ds.gaps).rename(columns={"normal_lo": "jl", "normal_hi": "jh"})
     g = g.merge(jc[["ticker", "closure_id", "jl", "jh"]], on=["ticker", "closure_id"]).sort_values(["r", "closure_id", "ticker"]).reset_index(drop=True)
     fig, ax = plt.subplots(figsize=(10, 4))
     x = range(len(g))
@@ -237,9 +237,17 @@ def build(fit: dict, dec: dict, M: pd.DataFrame, an: dict, params: dict, vec: di
     a("## Analysis B — DEX-centred band vs HIP-3 bands, against j at resume (report only)")
     a("")
     B = an["B"]
-    a(f"LOCO over the {B['DEX_centred']['n_closures']} closures since launch. corr(r_dex_resume, j) = {B['corr']['r_dex_resume_j']:.3f}, "
-      f"corr(r_resume, j) = {B['corr']['r_resume_j']:.3f}, corr(g, j) = {B['corr']['g_j']:.3f} (n = {B['corr']['n']}).")
+    def c3(v):
+        return "n/a" if v is None else f"{v:.3f}"
+    a(f"LOCO over the {B['DEX_centred']['n_closures']} closures since launch. corr(r_dex_resume, j) = {c3(B['corr']['r_dex_resume_j'])}, "
+      f"corr(r_resume, j) = {c3(B['corr']['r_resume_j'])}, corr(g, j) = {c3(B['corr']['g_j'])} (n = {B['corr']['n']}).")
     a("")
+    dn = an.get("dropped_nan", {})
+    if dn:
+        a("Rows of signals.csv left out for missing values, per analysis: fit, M2 and M3 (need g) "
+          f"{dn['fit']['rows']} rows ({len(dn['fit']['closures'])} closures); analyses A and B (need g and j) "
+          f"{dn['analysis_A_B']['rows']} rows ({len(dn['analysis_A_B']['closures'])} closures).")
+        a("")
     a("| Band | Centre | Level | n | Coverage of j | Below / above | Mean width | Winkler | Estimable |")
     a("|---|---|---|---|---|---|---|---|---|")
     for name, cen in (("B1_hip3_g_calibrated", "shipped (g-calibrated)"), ("B2_hip3_j_calibrated", "β·r_resume, β fitted on j"),

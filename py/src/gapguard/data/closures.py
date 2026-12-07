@@ -66,6 +66,24 @@ def agree(cal: list[Closure], hol: dict, start: date, end: date) -> dict | list:
     return {"only_calendar": sorted(a - b), "only_holidays": sorted(b - a)}
 
 
+def last_completed_session(now, hol: dict) -> date:
+    """Last trading day whose 16:00 ET close is at or before `now` (the price calendar's horizon)."""
+    from spike.timeutil import et, to_et
+    today = to_et(now).date()
+    return max(d for d in trading_days(today - timedelta(days=14), today, hol) if et(d, 16) <= now)
+
+
+def agree_status(cal: list[Closure], hol: dict, start: date, now) -> tuple[dict | list, list[str]]:
+    """agree() up to the last completed session, plus the holiday closures whose d_next session is not complete
+    yet (pending, not a disagreement). A past completed session that is missing still fails."""
+    from spike.timeutil import et
+    end = last_completed_session(now, hol)
+    have = {c.id for c in cal}
+    pend = [c.id for c in holiday_closures(start, end + timedelta(days=10), hol)
+            if c.d_prev >= start and c.d_next > end and et(c.d_prev, 20) <= now and c.id not in have]
+    return agree(cal, hol, start, end), pend
+
+
 def closure_rows(cl: list[Closure], cross_window_min: int) -> list[dict]:
     rows = []
     for c in cl:

@@ -41,8 +41,17 @@ def stats(x) -> dict:
     return {"n": int(len(x)), "mean": float(x.mean()), "median": float(np.median(x)), "p95": float(np.percentile(x, 95))}
 
 
+def corr(x, y) -> float | None:
+    """Pearson r, or None (JSON null) when fewer than 3 finite pairs or zero variance: never NaN."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    m = np.isfinite(x) & np.isfinite(y)
+    if m.sum() < 3 or np.std(x[m]) == 0 or np.std(y[m]) == 0:
+        return None
+    return float(np.corrcoef(x[m], y[m])[0, 1])
+
+
 def _j(ds, k: str) -> pd.DataFrame:
-    s = ds.signals[(ds.signals.checkpoint == k) & ds.signals.j.notna()]
+    s = ds.signals_gj[ds.signals_gj.checkpoint == k]
     return s[["ticker", "closure_id", "j"]]
 
 
@@ -83,7 +92,7 @@ def impact_table(rows: pd.DataFrame, levels) -> dict:
 
 
 def dex_pairs(ds, k: str) -> pd.DataFrame:
-    s = ds.signals[(ds.signals.checkpoint == k) & ds.signals.j.notna()][["ticker", "closure_id", "type", "j"]]
+    s = ds.signals_gj[ds.signals_gj.checkpoint == k][["ticker", "closure_id", "type", "j"]]
     d = s.merge(_dex(ds, k), on=["ticker", "closure_id"])
     return pd.DataFrame({"ticker": d.ticker, "closure_id": d.closure_id, "type": d.type, "res": "dex",
                          "r": d.r_dex.astype(float), "y": d.j.astype(float)})
@@ -103,7 +112,7 @@ def run_all(ds, R: dict) -> dict:
     # A2 at freeze: rows since launch (with j)
     k = "freeze"
     g_rows = R["shipped"][k].merge(_j(ds, k), on=["ticker", "closure_id"])
-    j_rows = E.loco(F.pairs(ds.signals, k, "j"), ds.gaps)
+    j_rows = E.loco(F.pairs(ds.signals_gj, k, "j"), ds.gaps)
     A2 = {"max_bonus": MAX_BONUS, "checkpoint": k,
           "g_calibrated": {"n": int(len(g_rows)), **impact_table(g_rows, MODES)},
           "j_calibrated": {"n": int(len(j_rows)), "n_train_min": int(j_rows.n_train.min()),
@@ -114,14 +123,14 @@ def run_all(ds, R: dict) -> dict:
     # B at resume
     k = "resume"
     b1 = R["shipped"][k].merge(_j(ds, k), on=["ticker", "closure_id"]).drop(columns="y").rename(columns={"j": "y"})
-    b2 = E.loco(F.pairs(ds.signals, k, "j"), ds.gaps)
+    b2 = E.loco(F.pairs(ds.signals_gj, k, "j"), ds.gaps)
     dx = E.loco(dex_pairs(ds, k), ds.gaps, beta_fixed=1.0)
-    rs = ds.signals[(ds.signals.checkpoint == k) & ds.signals.j.notna()]
+    rs = ds.signals_gj[ds.signals_gj.checkpoint == k]
     dxp = dex_pairs(ds, k)
     B = {"B1_hip3_g_calibrated": band_vs_j(b1.assign(n_train=R["shipped"][k].n_train.min())),
          "B2_hip3_j_calibrated": {**band_vs_j(b2), "beta_mean": float(b2.beta.mean())},
          "DEX_centred": band_vs_j(dx),
-         "corr": {"r_resume_j": float(np.corrcoef(rs.r_k, rs.j)[0, 1]), "r_dex_resume_j": float(np.corrcoef(dxp.r, dxp.y)[0, 1]),
-                  "g_j": float(np.corrcoef(rs.g, rs.j)[0, 1]), "n": int(len(rs))},
+         "corr": {"r_resume_j": corr(rs.r_k, rs.j), "r_dex_resume_j": corr(dxp.r, dxp.y),
+                  "g_j": corr(rs.g, rs.j), "n": int(len(rs))},
          "label": "Evidence for a possible later decision; D-011 unchanged (the DEX price only widens the band)."}
-    return {"A": A, "A2": A2, "B": B}
+    return {"A": A, "A2": A2, "B": B, "dropped_nan": ds.dropped}
