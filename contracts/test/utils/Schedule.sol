@@ -12,14 +12,21 @@ library Schedule {
 
     function load() internal view returns (Window[] memory ws) {
         string memory j = vm.readFile(PATH);
-        string[] memory dPrev = vm.parseJsonStringArray(j, ".closures[*].d_prev");
-        string[] memory fr = vm.parseJsonStringArray(j, ".closures[*].freeze_utc");
-        string[] memory re = vm.parseJsonStringArray(j, ".closures[*].resume_utc");
-        string[] memory cr = vm.parseJsonStringArray(j, ".closures[*].cross_ends_utc");
-        ws = new Window[](dPrev.length);
-        for (uint256 i; i < dPrev.length; ++i) {
-            ws[i] = Window(closureId(dPrev[i]), isoToUnix(fr[i]), isoToUnix(re[i]), isoToUnix(cr[i]));
+        uint256 n;
+        while (vm.keyExistsJson(j, _key(n, ""))) ++n;
+        ws = new Window[](n);
+        for (uint256 i; i < n; ++i) {
+            ws[i] = Window(
+                closureId(vm.parseJsonString(j, _key(i, ".d_prev"))),
+                isoToUnix(vm.parseJsonString(j, _key(i, ".freeze_utc"))),
+                isoToUnix(vm.parseJsonString(j, _key(i, ".resume_utc"))),
+                isoToUnix(vm.parseJsonString(j, _key(i, ".cross_ends_utc")))
+            );
         }
+    }
+
+    function _key(uint256 i, string memory field) private pure returns (string memory) {
+        return string.concat(".closures[", vm.toString(i), "]", field);
     }
 
     function find(Window[] memory ws, uint64 id) internal pure returns (Window memory w, uint256 index) {
