@@ -262,6 +262,10 @@ def run() -> dict:
                          ("fallback_all.csv", _csv(R["fb_all"][[c for c in keep if c in R["fb_all"].columns and c != "band"]])),
                          ("decisions.json", F.dumps(dec)), ("analysis.json", F.dumps({"data_manifest_sha256": ds.manifest_sha256, **an})))
           if write_if_changed(out / n, t)]
+    from spike.snapshot import git_commit
+    from gapguard.model import runs
+    if runs.append_if_changed(runs.RUNS, runs.entry(ds.manifest_sha256, git_commit(), dec)):
+        ch.append(runs.RUNS.name)
     return {"changed": ch, "rule4_per_ticker": dec["rule4"]["per_ticker"],
             "use_signal": {k: v["use_signal"] for k, v in dec["checkpoints"].items()},
             "widen_w": {k: v["widen_w"] for k, v in dec["checkpoints"].items()}, "fallback_w": dec["fallback"]["widen_w"]}
