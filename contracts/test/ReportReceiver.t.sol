@@ -22,8 +22,8 @@ contract ReportReceiverTest is Test {
         rx = new MockReceiver(forwarder, SEL);
     }
 
-    function _r(uint8 kind, uint64 at, bytes memory p) internal pure returns (bytes memory) {
-        return Reports.envelope(kind, SEL, at, p);
+    function _r(uint8 kind, uint64 scheduledAt, bytes memory p) internal pure returns (bytes memory) {
+        return Reports.envelope(kind, SEL, scheduledAt, p);
     }
 
     function _send(bytes memory meta, bytes memory report) internal {

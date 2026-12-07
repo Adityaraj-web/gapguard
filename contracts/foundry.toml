@@ -20,7 +20,7 @@ runs = 1024
 # Fork tests only: set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv
 [profile.fork]
 match_path = "test/fork/**"
-no_match_path = ""
+no_match_path = "test/__nothing__/**"   # overrides the default exclusion; an empty string matches every file
 fs_permissions = [
   { access = "read", path = "../py/config" },
   { access = "read", path = "../research/spike/config" },
