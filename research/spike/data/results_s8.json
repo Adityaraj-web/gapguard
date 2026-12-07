@@ -43,6 +43,17 @@
    "cu_estimate": 2348,
    "launch": "2026-09-25",
    "cu_used": 2206
+  },
+  {
+   "run_at": "2026-12-07T17:00:46.460484+00:00",
+   "points_written": 2,
+   "files_written": 8,
+   "n_points_total": 117,
+   "n_points_pending": 2,
+   "n_U": 1633,
+   "cu_estimate": 4800,
+   "launch": "2026-09-25",
+   "cu_used": 4464
   }
  ]
 }
