@@ -122,6 +122,15 @@ Signal band by closure type and by signal resolution (report only):
 - **Rule 2.** w is the exact smallest multiplier that reaches 93% on the LOCO pairs. It is chosen on the same results that report coverage, so the after-w coverage is in sample in w (one scalar).
 - **Rule 3.** Stress coverage is reported, not gated.
 
+## Earlier runs
+
+One line per distinct outcome of `gg model eval` (`results/f03/runs.jsonl`, append-only). M3 rules unchanged across runs.
+
+| Manifest | Commit | use_signal (freeze/mid/late/resume) | w freeze | w mid | w late | w resume | fallback w | |
+|---|---|---|---|---|---|---|---|---|
+| `b8a3c188` | `0873f30` | no/no/no/no | 1.0518 | 1.0220 | 1.0518 | 1.0518 | 1.0000 |  |
+| `dae3353b` | `502c6bf` | no/no/no/no | 1.0813 | 1.0519 | 1.0813 | 1.0813 | 1.0000 | current |
+
 ## Analysis A — the shipped band against the oracle reopen jump j (report only)
 
 The protocol-relevant reopen is the oracle's first update, about 0.5 min after 20:00 ET (CONTEXT, 2026-12-06). These are out-of-fold, g-calibrated shipped bands, scored on j. DEX widening uses r_dex at the same checkpoint.
@@ -216,4 +225,4 @@ Per ticker, normal level, haircut mean (g-calibrated → j-calibrated):
 | NVDA | 4.86% | 2.72% | 10.09% | 8.07% |
 | TSLA | 5.32% | 2.77% | 10.53% | 8.12% |
 
-Analysis A at the same checkpoint: the g-calibrated normal band covers 98.8% of j with mean width 6.19% (2.25× the 95% range of j). The j-calibrated band has 84 pairs over 11 closures and a minimum training n of 77.
+Analysis A at the same checkpoint: the g-calibrated normal band covers 98.8% of j with mean width 6.19% (2.25× the 95% range of j). The j-calibrated band has 84 pairs over 12 closures and a minimum training n of 77.

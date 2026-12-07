@@ -24,3 +24,14 @@ def test_report_states_decision_per_checkpoint_and_ends_with_o11():
     assert heads[-1] == "Input to O-11 (target g vs j)"
     last = txt.split("## Input to O-11 (target g vs j)")[1].lower()
     assert "recommend" not in last.replace("no recommendation", "")
+
+
+def test_report_has_earlier_runs_and_j_closure_count_from_analysis():
+    from gapguard.model import runs
+    txt = REPORT.read_text()
+    assert "## Earlier runs" in txt
+    for r in runs.load(runs.RUNS):
+        assert f"`{r['manifest_sha256'][:8]}`" in txt
+    an = json.loads((paths.RESULTS / "analysis.json").read_text())
+    n = an["A2"]["j_calibrated"]["coverage_of_j"]["n_closures"]
+    assert f"pairs over {n} closures" in txt
