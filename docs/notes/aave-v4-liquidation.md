@@ -1,0 +1,104 @@
+# Aave V4 liquidation maths (F05 L1)
+
+Source: `aave/aave-v4` at commit [`c1856d565a7b63b7c7e75a2797064eb981af15f4`](https://github.com/aave/aave-v4/tree/c1856d565a7b63b7c7e75a2797064eb981af15f4) (2026-11-11). Read 2026-12-08. Every formula below links to the exact lines. Nothing here comes from docs, blog posts or memory. `LiquidationMath.sol` ports these lines one to one, and `test/fork/AaveLiquidationParity.fork.t.sol` checks the port against the live spoke.
+
+[LL]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/spoke/libraries/LiquidationLogic.sol
+[SP]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/spoke/Spoke.sol
+[SU]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/spoke/libraries/SpokeUtils.sol
+[SM]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/hub/libraries/SharesMath.sol
+[HUB]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/hub/Hub.sol
+[AL]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/hub/libraries/AssetLogic.sol
+[AO]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/spoke/AaveOracle.sol
+[PM]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/libraries/math/PercentageMath.sol
+[WR]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/libraries/math/WadRayMath.sol
+[MU]: https://github.com/aave/aave-v4/blob/c1856d565a7b63b7c7e75a2797064eb981af15f4/src/libraries/math/MathUtils.sol
+
+## Verification: source = chain (gate D1, 2026-12-08, `py/scripts/diag_aave_v4_source.py`)
+| Contract | Address on Base | How it was verified |
+|---|---|---|
+| Spoke proxy "Coinbase Stocks" | `0x17905Db0e4A3514467539956c084180616AE7B8D` | EIP-1967 slot → impl below at blocks 51,778,182 (first fixture liquidation), 65,944,386 and 67,319,320 (last) |
+| SpokeInstance (impl) | `0x81A73c282faa932DE3B2541CEe19549f4BF13b19` | Sourcify `match` (solc 0.8.28, viaIR, runs 750, cancun, bytecodeHash none) |
+| LiquidationLogic (external linked library, `spoke.getLiquidationLogic()`) | `0x88dF535473C5adf1f57789734A05E555F7Deb8DB` | Sourcify `match` (runtime and creation) |
+| AaveOracle (`spoke.ORACLE()`) | `0xaBaf048fD7675Ea34a84332371ffd5D55E322A47` | Sourcify `match` |
+| Hub proxy | `0xa4d5947Eb727A052bae69C593FfC84247EC9864E` | Sourcify `match` as TransparentUpgradeableProxy |
+| HubInstance (impl) | `0xF912A34a97e78EB2B68C602701aAf06226e0D2F6` | **Not on Sourcify (404). Verified by local recompile** (owner-approved, D-021): byte-identical runtime, see below |
+
+The 12 formula files (Spoke, LiquidationLogic, SpokeUtils, UserPositionUtils, AaveOracle, MathUtils, PercentageMath, WadRayMath, OZ Math, Hub, AssetLogic, SharesMath) are byte-identical to GitHub at c1856d5 (keccak per file). The first nine were compared against the Sourcify sources; the three hub files are the ones the recompile used. The impl, library, oracle and hub impl are the same at all three blocks.
+
+**Hub recompile (pre-registered method, owner, 2026-12-08).**
+1. On-chain CBOR tail of `0xF912…`: `a164736f6c634300081c` = `{solc: 0.8.28}`, with no ipfs or bzzr hash. So `bytecode_hash = "none"`, and a "metadata hash match" cannot exist.
+2. Settings. The repo's `foundry.toml` `compilation_restrictions` give `src/hub/instances/HubInstance.sol` `via_ir = true, optimizer_runs = 22_300`. The globals are solc 0.8.28, evm `cancun`, `bytecode_hash = "none"`. The same file gives SpokeInstance 750 runs, which is exactly what Sourcify shows for the verified spoke, so the two sources agree.
+3. Compiled with the official `solc-linux-amd64-v0.8.28+commit.7893614a` (sha256 `9a0fb7e0…6f25`, checked against binaries.soliditylang.org `list.json`). Standard JSON, the 31 source files reachable from HubInstance, viaIR, runs 22300, cancun, `metadata {appendCBOR: true, bytecodeHash: none}`. Wall time 3.2 s, peak RSS 92 MB.
+4. Result: **STRONG PASS.** The runtime is 24,353 bytes and identical to `eth_getCode` at all three blocks, CBOR tail included. There are no immutables and no link references, so nothing was masked. Settings set (a) (runs 750) was not needed.
+
+Reproduce: fetch aave-v4 at c1856d5 into a scratch directory (never into this repo), build the standard-JSON input as above, then run `uv run python scripts/diag_aave_v4_source.py --hub-local-runtime <runtime.hex>`.
+
+## Live configuration (gate D2, block 65,944,386, `py/scripts/diag_aave_liquidation.py`)
+- `getLiquidationConfig()`: targetHealthFactor `1.24e18`, healthFactorForMaxBonus `0.9e18`, liquidationBonusFactor `9000`.
+- Reserves (all on dynamic config key 0):
+
+  | Reserve | CF | maxLiquidationBonus | liquidationFee |
+  |---|---|---|---|
+  | AAPLc | 7800 | 10550 | 1000 |
+  | AMZNc | 7300 | 10550 | 1000 |
+  | GOOGLc | 7600 | 10550 | 1000 |
+  | METAc | 6500 | 10550 | 1000 |
+  | MSFTc | 7900 | 10550 | 1000 |
+  | NVDAc | 7000 | 10550 | 1000 |
+  | TSLAc | 6500 | 10550 | 1000 |
+  | SPCXc | 5500 | 10650 | 1000 |
+  | USDC | 0 | 10000 | 0 |
+
+  All values equal `research/spike/data/aave_reserves.csv` and CONTEXT.
+- Prices: `AaveOracle._getSourcePrice` reads **`latestAnswer()`** ([AO] L80–88). For the 8 stock sources `latestAnswer() == latestRoundData().answer == getReservePrice` (amendment 3: PASS). USDC ("Capped USDC/USD") has only `latestAnswer`: 0.99954738 at this block.
+- `hub.getAssetDrawnIndex(7)` (USDC) = 1.005574825620192939921417903e27.
+
+## Units
+| Quantity | Unit |
+|---|---|
+| Prices | 8 decimals |
+| Value | 1e26 = $1 ([SU] L28–40) |
+| Health factor | WAD |
+| CF, bonus factor, liquidation fee | BPS (1e4 = 100 %) |
+| Bonus | BPS above 1e4 (10550 = +5.5 %) |
+| Debt | asset units × RAY (`drawnShares * drawnIndex + premiumDebtRay`) |
+
+## Formulas
+| # | Quantity | Formula (exact) | Rounding | Source |
+|---|---|---|---|---|
+| F1 | Value | `amount * price * 10^(18 − decimals)` | exact | [SU L34–40][SU] |
+| F2 | Collateral value | `toValue(hub.previewRemoveByShares(suppliedShares))`, only if CF > 0 and shares > 0; counted in `activeCollateralCount` | floor (against the user) | [SP L728–751][SP] |
+| F3 | Debt value | `totalDebtValueRay = Σ toValue(drawnShares * drawnIndex + premiumDebtRay)` | exact | [SP L754–766][SP] |
+| F4 | Health factor | `mulDiv((Σ CF * collValue).bpsToWad(), RAY, totalDebtValueRay, Floor)`; no debt → `type(uint256).max` | floor | [SP L769–781][SP] |
+| F5 | Liquidatable | `HF < 1e18` | – | [LL L544–547, L182][LL] |
+| F6 | Borrow and withdraw check | `HF ≥ 1e18` after the action (CF is borrow limit and liquidation threshold) | – | [SP L686–696, L263–265, L296][SP] |
+| F7 | Bonus | `hf ≤ hfForMaxBonus` → `maxB`; else `minB = (maxB − 1e4).percentMulDown(bonusFactor) + 1e4`, `minB + (maxB − minB).mulDivDown(1e18 − hf, 1e18 − hfForMaxBonus)` | floor, floor | [LL L312–333][LL] |
+| F8 | Debt to target (asset units × RAY) | `penalty = bonus.bpsToWad().percentMulUp(CF)`; `mulDiv(totalDebtValueRay, debtUnit * (targetHF − hf), (targetHF − penalty) * debtPrice.toWad(), Ceil)` | ceil | [LL L795–813][LL] |
+| F9 | Premium first | `prem = debtRayToTarget.roundRayUp().min(premiumDebtRay)`; if `debtToCover < prem.fromRayUp()` then `prem = debtToCover.toRay()` | up | [LL L750–755][LL] |
+| F10 | Drawn shares | if `prem == premiumDebtRay && prem < debtRayToTarget`: `min((debtRayToTarget − prem).divUp(index), mulDiv(debtToCover − prem.fromRayUp(), RAY, index, Floor), drawnShares)`, else 0 | ceil / floor | [LL L757–773][LL] |
+| F11 | Debt dust | `drawn < drawnShares && toValue((drawnShares − drawn) * index + premiumDebtRay − prem) < 1000e26 * RAY` → take all drawn shares and all premium (target bypassed). **$1,000.** | – | [LL L775–788, L185][LL] |
+| F12 | Collateral shares to liquidate | `coll = mulDiv(drawn * index + prem, debtPrice * collUnit * bonus, debtUnit * collPrice * 1e4 * RAY, Floor)`; `shares = hub.previewAddByAssets(coll)` | floor, floor | [LL L707–729][LL] |
+| F13 | Collateral dust and cap | if `shares < supplied`: `collDust = toValue(previewRemoveByShares(supplied − shares)) < 1000e26`. If `shares > supplied` or (`collDust` and `drawn < drawnShares`): `shares = supplied`; `debtRay = mulDiv(previewAddByShares(supplied), collPrice * debtUnit * 1e4 * RAY, debtPrice * collUnit * bonus, Ceil)`. If `debtRay ≤ premiumDebtRay`: `prem = debtRay.roundRayUp().min(premiumDebtRay)`, `drawn = 0`. Else `prem = premiumDebtRay`, `drawn = (debtRay − prem).divUp(index)`; if `drawn > drawnShares`: `drawn = drawnShares`, `shares = F12(drawn, prem).min(supplied)` | ceil, up | [LL L612–681][LL] |
+| F14 | Must not leave dust | `require(debtToCover ≥ drawn.rayMulUp(index) + prem.fromRayUp())` else `MustNotLeaveDust()` | up | [LL L684–688][LL] |
+| F15 | Fee split | `toLiquidator = shares − shares.mulDivUp(fee * (bonus − 1e4), bonus * 1e4)`; `feeShares = shares − toLiquidator` (paid to the hub) | fee up (against the liquidator) | [LL L690–694, L479–482][LL] |
+| F16 | Debt repaid | `drawn.rayMulUp(index) + prem.fromRayUp()`, pulled from the liquidator with `msg.sender` = spoke | up | [LL L505–511][LL] |
+| F17 | Collateral out | `amountRemoved = previewRemoveByShares(shares)`; the liquidator gets `previewRemoveByShares(toLiquidator)` if `toLiquidator < shares`, else `amountRemoved` | floor | [LL L455–477][LL] |
+| F18 | Deficit | `collEmpty && activeCollateralCount ≤ 1 && (!debtEmpty \|\| borrowCount > 1)` → `ReportDeficit` on every debt reserve | – | [LL L816–826][LL]; [SP L375–383][SP] |
+| F19 | Shares | `toSharesDown/Up(a) = mulDiv(a, S + 1e6, A + 1e6, Floor/Ceil)`; `toAssetsDown/Up(s) = mulDiv(s, A + 1e6, S + 1e6, …)`; previewAddByAssets = sharesDown, previewAddByShares = assetsUp, previewRemoveByShares = assetsDown (A = totalAddedAssets, S = addedShares) | as named | [SM L13–62][SM]; [HUB L456–473][HUB]; [AL L99–128][AL] |
+| F20 | Validation | user ≠ liquidator; debtToCover > 0; supplied > 0; drawn > 0; CF > 0 and collateral enabled. Config: `targetHF ≥ 1e18`, `bonusFactor ≤ 1e4`, `hfForMaxBonus < 1e18`. Reserve: `CF < 1e4`, `maxB ≥ 1e4`, `maxB.percentMulUp(CF) < 1e4`, `fee ≤ 1e4` | – | [LL L534–551][LL]; [SP L109–118, L921–930][SP] |
+| F21 | Price | `source.latestAnswer()`, required > 0 | – | [AO L80–88][AO] |
+
+Helpers:
+- [PM] `percentMulDown` L15, `percentMulUp` L32
+- [WR] `rayMulUp` L88, `toWad` L132, `toRay` L146, `fromRayUp` L167, `bpsToWad` L177, `roundRayUp` L205
+- [MU] `divUp` L86, `mulDivDown` L98, `mulDivUp` L114
+- `Math.mulDiv` is OpenZeppelin's (vendored copy verified above)
+
+**No close factor.** Only the target HF, the $1,000 dust rule (F11, F13) and the collateral cap (F13) limit a liquidation.
+
+## How Gapguard uses it
+`GapguardMarket` has no interest and no hub shares. It calls the port in identity mode:
+- `drawnIndex = RAY`, `premiumDebtRay = 0`, hub totals `A = S = 0`, so every F19 conversion is `x * 1e6 / 1e6 = x`
+- USDC debt is priced at a constant `1e8` (D-021; Aave uses the capped USDC/USD feed, ~0.9995, so about 0.02–0.05 % apart; noted for F08)
+
+The fork test runs the same core with the real index, premium, hub totals and USDC price.
