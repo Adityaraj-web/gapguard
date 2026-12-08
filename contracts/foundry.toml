@@ -24,6 +24,7 @@ no_match_path = "test/__nothing__/**"   # overrides the default exclusion; an em
 fs_permissions = [
   { access = "read", path = "../py/config" },
   { access = "read", path = "../research/spike/config" },
+  { access = "read", path = "../research/spike/data" },
   { access = "read", path = "../py/schedule" },
   { access = "read", path = "./test/fixtures" },
 ]

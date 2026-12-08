@@ -76,10 +76,7 @@ interface ISpokeV4 {
     function getUserReserveStatus(uint256 reserveId, address user) external view returns (bool, bool);
     function getUserPremiumDebtRay(uint256 reserveId, address user) external view returns (uint256);
     function getUserAccountData(address user) external view returns (AaveV4.UserAccountData memory);
-    function getLiquidationBonus(uint256 reserveId, address user, uint256 healthFactor)
-        external
-        view
-        returns (uint256);
+    function getLiquidationBonus(uint256 reserveId, address user, uint256 healthFactor) external view returns (uint256);
     function liquidationCall(
         uint256 collateralReserveId,
         uint256 debtReserveId,
@@ -117,6 +114,7 @@ library LiquidationFixture {
         uint256 collateralReserveId;
         string apiHF;
         string apiDebt;
+        uint256 debtReserveId;
     }
 
     function load() internal view returns (Tx[] memory txs) {
@@ -131,7 +129,8 @@ library LiquidationFixture {
                 vm.parseJsonAddress(j, string.concat(k, ".to")),
                 vm.parseJsonUint(j, string.concat(k, ".collateralReserveId")),
                 vm.parseJsonString(j, string.concat(k, ".apiHF")),
-                vm.parseJsonString(j, string.concat(k, ".apiDebt"))
+                vm.parseJsonString(j, string.concat(k, ".apiDebt")),
+                vm.parseJsonUint(j, string.concat(k, ".debtReserveId"))
             );
         }
     }
@@ -186,7 +185,19 @@ library LiquidationFixture {
     /// keccak256(abi.encode(topics, data)) of the i-th on-chain LiquidationCall log of the case's receipt. Only the
     /// hash is committed: the topics hold the borrower address (owner decision Q1).
     function receiptLogHash(bytes32 h, uint256 i) internal view returns (bytes32) {
-        return vm.parseJsonBytes32(vm.readFile(casePath(h)), string.concat(".liquidationLogHashes[", vm.toString(i), "]"));
+        return
+            vm.parseJsonBytes32(vm.readFile(casePath(h)), string.concat(".liquidationLogHashes[", vm.toString(i), "]"));
+    }
+
+    /// Whether `h` is listed under `.selection.<list>` (tierA, tierAExcluded, tierB, d3).
+    function inSelection(bytes32 h, string memory list) internal view returns (bool) {
+        string memory j = vm.readFile(PATH);
+        for (uint256 i;; ++i) {
+            string memory k = string.concat(".selection.", list, "[", vm.toString(i), "]");
+            if (!vm.keyExistsJson(j, k)) return false;
+            if (vm.parseJsonBytes32(j, string.concat(k, ".txHash")) == h) return true;
+        }
+        return false;
     }
 
     function spoke() internal view returns (address) {

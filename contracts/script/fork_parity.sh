@@ -8,9 +8,11 @@
 #
 # Steps: 1. the plain fork command (F04's fork tests and the createSelectFork mechanics checks), unchanged;
 #        2. one invocation per case in test/fixtures/aave_liquidations.json .selection (d3, then tierA).
-# Gate: a full run (no arguments) exits 0 only if every step passed, F04's CoinbaseFeed fork test ran and passed, and
-# the number of cases whose replay test ran and passed equals the selected cases (d3 + tierA, deduplicated) minus
-# .selection.tierAExcluded. A run where tests skip therefore fails. --only/--case runs are partial: they check their own
+# Gate: a full run (no arguments) exits 0 only if every step passed, F04's CoinbaseFeed fork test ran and passed, the
+# number of cases whose replay test ran and passed equals the selected cases (d3 + tierA, deduplicated) minus
+# .selection.tierAExcluded, the Tier A parity test passed for every tierA case minus tierAExcluded, and the Tier B
+# parity test passed for every tierB case. A run where tests skip therefore fails. The PARITY lines are repeated in
+# the summary. --only/--case runs are partial: they check their own
 # counts and say PARTIAL.
 # It never sends anything: no broadcast, no keys, no accounts, no cast send. It refuses any chain id but 8453 and exits
 # non-zero if any step fails. The RPC URL is read from BASE_RPC_URL and never printed (output is redacted).
@@ -60,6 +62,10 @@ run() { # label, then the forge arguments; output also kept in $LAST for the cou
 
 F04_RAN=0
 CASES_RAN=0
+PARITY_A=0
+PARITY_B=0
+PARITY_LINES="$TMP/parity.txt"
+: > "$PARITY_LINES"
 
 if [[ -z "$ONLY" || "$ONLY" == f04 ]] && [[ -z "$CASE" ]]; then
   run "fork tests on vm.createSelectFork (F04 + mechanics)" -vv
@@ -85,6 +91,9 @@ if [[ -z "$ONLY" || "$ONLY" == cases ]]; then
       --network base --fork-url "$BASE_RPC_URL" --fork-block-number "$((n - 1))" \
       --match-test '^test_case_' -vv
     grep -q '^\[PASS\] test_case_D3abgh_replay()' "$LAST" && CASES_RAN=$((CASES_RAN + 1))
+    grep -q '^\[PASS\] test_case_parity_tierA()' "$LAST" && PARITY_A=$((PARITY_A + 1))
+    grep -q '^\[PASS\] test_case_parity_tierB()' "$LAST" && PARITY_B=$((PARITY_B + 1))
+    grep -E '^\s*PARITY ' "$LAST" | sed 's/^ *//' >> "$PARITY_LINES" || true
     unset GG_CASE
   done
 fi
@@ -93,7 +102,13 @@ echo "=== summary"
 if [[ -z "$ONLY" && -z "$CASE" ]]; then
   [[ $F04_RAN -eq 1 ]] || FAILED+=("F04 CoinbaseFeed fork test did not run and pass")
   [[ $CASES_RAN -eq ${#cases[@]} ]] || FAILED+=("cases passed $CASES_RAN, expected ${#cases[@]}")
-  echo "F04 CoinbaseFeed ran: $F04_RAN; cases passed: $CASES_RAN of ${#cases[@]}"
+  want_a=$(jq -r '[.selection.tierAExcluded[].txHash] as $x | [.selection.tierA[].txHash | select(. as $h | $x | index($h) | not)] | length' "$FIXTURE")
+  want_b=$(jq -r '.selection.tierB | length' "$FIXTURE")
+  [[ $PARITY_A -eq $want_a ]] || FAILED+=("Tier A parity passed $PARITY_A, expected $want_a")
+  [[ $PARITY_B -eq $want_b ]] || FAILED+=("Tier B parity passed $PARITY_B, expected $want_b")
+  echo "F04 CoinbaseFeed ran: $F04_RAN; cases passed: $CASES_RAN of ${#cases[@]}; Tier A parity: $PARITY_A of $want_a; Tier B parity: $PARITY_B of $want_b"
+  echo "--- parity lines"
+  cat "$PARITY_LINES"
 else
   echo "PARTIAL RUN (not a gate result)"
   if [[ -z "$ONLY" && -z "$CASE" ]] || [[ "$ONLY" == f04 ]]; then

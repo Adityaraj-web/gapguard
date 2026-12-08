@@ -1053,6 +1053,18 @@
     "reason": "D3 (g) status mismatch: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a has receipt status 0 (out of gas: gasUsed = gasLimit = 42000); the replay also runs out of gas, but the state-diff revert detector reads a halt as success. Excluded as pre-registered; collateral reserve 1 has no real-data Tier A case."
    }
   ],
+  "tierBRule": "plan \u00a75 L3 Tier B: the 3 largest-apiDebt Tier A cases (after exclusions); mocked prices at HF ~0.95, ~0.85, a crash, and cover binding at half the debt to target",
+  "tierB": [
+   {
+    "txHash": "0x84ec69ef633342e8c1e0aac1e8026710053638b0291ca18a570727b2cee04b78"
+   },
+   {
+    "txHash": "0x0c0b98b6122840ef70006388bb09f503a6fb607da3e9389875290c186ef905ec"
+   },
+   {
+    "txHash": "0x9a1f00a9096500877d554aef573befde735e965410bef1f0cd23aec2a5d71858"
+   }
+  ],
   "d3": [
    {
     "txHash": "0xc19f69a6f03bc7f2edd235e180fa1a1b4160c6547f06fe311c3a05c8d0997382",

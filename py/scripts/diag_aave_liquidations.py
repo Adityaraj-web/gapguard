@@ -195,6 +195,11 @@ def main() -> int:
             "largest apiDebt, smallest apiDebt; ties on txHash; no widening, no substitutes",
             "tierA": sel,
             "tierAExcluded": [{"txHash": h, "reason": w} for h, w in TIER_A_EXCLUDED.items()],
+            "tierBRule": "plan §5 L3 Tier B: the 3 largest-apiDebt Tier A cases (after exclusions); mocked prices at HF "
+            "~0.95, ~0.85, a crash, and cover binding at half the debt to target",
+            "tierB": [{"txHash": r["txHash"]} for r in sorted(
+                (k for k in keep if k["txHash"] in {c["txHash"] for c in sel} and k["txHash"] not in TIER_A_EXCLUDED),
+                key=lambda r: (Decimal(r["apiDebt"]), r["txHash"]), reverse=True)[:3]],
             "d3": d3,
         },
         "excluded": excluded,

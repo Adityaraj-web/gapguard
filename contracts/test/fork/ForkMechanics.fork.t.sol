@@ -5,6 +5,7 @@ import {Test, Vm, console2} from "forge-std/Test.sol";
 import {VmSafe} from "forge-std/Vm.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {AaveV4, ISpokeV4, IAaveOracleV4Full, LiquidationFixture} from "./utils/AaveV4.sol";
+import {CaseReplay} from "./utils/CaseReplay.sol";
 
 /// F05 gate D3 (docs/specs/F05-plan.md §2 and §8, D3 redesign): the Foundry mechanics the parity test relies on.
 ///
@@ -21,88 +22,16 @@ import {AaveV4, ISpokeV4, IAaveOracleV4Full, LiquidationFixture} from "./utils/A
 /// moves AaveOracle.getReservePrice; (e) peak RSS, measured outside with /usr/bin/time -v; (f) a c-token's balanceOf and
 /// transfer execute; (g) every earlier tx of block N (type 0x7e deposits skipped) replays with its on-chain receipt
 /// status; (h) the replayed LiquidationCall logs equal the on-chain receipt's logs byte for byte.
-contract ForkMechanicsForkTest is Test {
+contract ForkMechanicsForkTest is CaseReplay {
     uint256 constant PIN = 65_944_386; // F01 verification block (CONTEXT)
     uint256 constant TSLAC = 6; // reserve ids: CONTEXT (F01) and D2
     uint256 constant USDC_RID = 7;
-    bytes32 constant EIP1967_IMPL = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
-
-    /// The case named by GG_CASE, or skip.
-    function _case() internal returns (LiquidationFixture.Case memory c, LiquidationFixture.Tx memory t) {
-        string memory h = vm.envOr("GG_CASE", string(""));
-        if (bytes(h).length == 0) vm.skip(true);
-        c = LiquidationFixture.loadCase(vm.parseBytes32(h));
-        LiquidationFixture.Tx[] memory txs = LiquidationFixture.load();
-        for (uint256 i; i < txs.length; ++i) {
-            if (txs[i].txHash == c.txHash) t = txs[i];
-        }
-        require(t.txHash == c.txHash, "case not in aave_liquidations.json");
-    }
 
     /// Forge prints no logs for skipped tests, so this one line says what the plain fork command leaves out.
     function test_perCaseNotice() public view {
         if (bytes(vm.envOr("GG_CASE", string(""))).length == 0) {
             console2.log("GG_CASE unset: per-case replay and Aave parity NOT run (use script/fork_parity.sh)");
         }
-    }
-
-    /// (a) fork position and block env for block N (owner amendment 1).
-    function _enterBlock(LiquidationFixture.Case memory c) internal {
-        assertEq(block.chainid, 8453, "(a) chain id");
-        assertEq(block.number, c.blockNumber - 1, "(a) CLI fork is at N-1");
-        address spoke = LiquidationFixture.spoke();
-        assertEq(
-            address(uint160(uint256(vm.load(spoke, EIP1967_IMPL)))), LiquidationFixture.spokeImpl(), "(a) spoke impl"
-        );
-        vm.roll(c.header.number);
-        vm.warp(c.header.timestamp);
-        vm.fee(c.header.baseFee);
-        vm.coinbase(c.header.coinbase);
-        vm.prevrandao(c.header.prevrandao);
-        assertEq(vm.getBlockNumber(), c.blockNumber, "(a) block.number = N");
-        assertEq(vm.getBlockTimestamp(), c.header.timestamp, "(a) timestamp");
-        assertEq(block.basefee, c.header.baseFee, "(a) basefee");
-        assertEq(block.coinbase, c.header.coinbase, "(a) coinbase");
-        assertEq(block.prevrandao, uint256(c.header.prevrandao), "(a) prevrandao");
-    }
-
-    /// Whether the top-level frame of a transacted tx reverted. The recording also holds access records on the
-    /// cheatcode address itself (kind Extcodesize, depth 1, seen in the D3 diagnostic), so the tx's frame is the first
-    /// Call or Create, off the cheatcode address, at the lowest depth.
-    function _topReverted(Vm.AccountAccess[] memory acc) internal pure returns (bool) {
-        uint256 top = type(uint256).max;
-        for (uint256 i; i < acc.length; ++i) {
-            if (acc[i].account == address(vm)) continue;
-            if (acc[i].kind != VmSafe.AccountAccessKind.Call && acc[i].kind != VmSafe.AccountAccessKind.Create) continue;
-            if (top == type(uint256).max || acc[i].depth < acc[top].depth) top = i;
-        }
-        require(top != type(uint256).max, "no top-level frame recorded");
-        return acc[top].reverted;
-    }
-
-    /// (g) replay every earlier tx of block N in order; each must succeed or revert as its receipt says.
-    function _replayPrior(LiquidationFixture.Case memory c) internal returns (uint256 mismatches) {
-        uint256 reverted;
-        for (uint256 i; i < c.priorHashes.length; ++i) {
-            bool rev = this.replayOne(c.priorHashes[i]);
-            if (rev != (c.priorStatus[i] == 0)) {
-                console2.log("(g) STATUS MISMATCH at prior index", i);
-                console2.logBytes32(c.priorHashes[i]);
-                console2.log("  receipt status", c.priorStatus[i], "replay reverted", rev);
-                ++mismatches;
-            }
-            if (rev) ++reverted;
-        }
-        console2.log("(g) prior txs replayed", c.priorHashes.length, "of which reverted (as on chain)", reverted);
-    }
-
-    /// Transact one tx and return whether its top frame reverted. An external self-call, so the decoded state diff
-    /// lives in this frame's memory and is freed on return: in one frame, 318 decoded diffs ran the test into
-    /// MemoryOOG at the 2^30 test gas limit (D3 run 1, case 0xc19f69a6).
-    function replayOne(bytes32 h) external returns (bool) {
-        vm.startStateDiffRecording();
-        vm.transact(h);
-        return _topReverted(vm.stopAndReturnStateDiff());
     }
 
     function test_case_D3abgh_replay() public {
@@ -120,8 +49,10 @@ contract ForkMechanicsForkTest is Test {
 
         uint256 calls;
         for (uint256 i; i < acc.length; ++i) {
-            if (acc[i].account == spoke && acc[i].kind == VmSafe.AccountAccessKind.Call && acc[i].data.length >= 4
-                && bytes4(acc[i].data) == ISpokeV4.liquidationCall.selector && !acc[i].reverted) {
+            if (
+                acc[i].account == spoke && acc[i].kind == VmSafe.AccountAccessKind.Call && acc[i].data.length >= 4
+                    && bytes4(acc[i].data) == ISpokeV4.liquidationCall.selector && !acc[i].reverted
+            ) {
                 (uint256 coll, uint256 debt, address user, uint256 cover, bool shares) =
                     abi.decode(_tail(acc[i].data), (uint256, uint256, address, uint256, bool));
                 console2.log("(b) liquidationCall coll", coll, "debt", debt);
@@ -164,7 +95,9 @@ contract ForkMechanicsForkTest is Test {
         assertEq(c.priorStatus[9], 0);
         _enterBlock(c);
         assertFalse(this.replayOne(ok), "known success read as success");
-        for (uint256 i = 1; i < 9; ++i) this.replayOne(c.priorHashes[i]);
+        for (uint256 i = 1; i < 9; ++i) {
+            this.replayOne(c.priorHashes[i]);
+        }
         assertTrue(this.replayOne(bad), "known revert read as revert");
     }
 
@@ -212,10 +145,5 @@ contract ForkMechanicsForkTest is Test {
         uint256 before = o.getReservePrice(coll);
         vm.mockCall(src, abi.encodeWithSignature("latestAnswer()"), abi.encode(int256(before / 2)));
         assertEq(o.getReservePrice(coll), before / 2, "(d) mocked latestAnswer reaches AaveOracle");
-    }
-
-    function _tail(bytes memory d) internal pure returns (bytes memory out) {
-        out = new bytes(d.length - 4);
-        for (uint256 i; i < out.length; ++i) out[i] = d[i + 4];
     }
 }
