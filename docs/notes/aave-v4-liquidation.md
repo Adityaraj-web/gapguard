@@ -82,11 +82,12 @@ liquidation that moves c-tokens. Anvil behaves the same way: `--network base` ru
 **Selection** (pre-registered: plan §5 L3 and amendment 2): 11 Tier A cases, plus D3's first direct and first
 bot-routed tx. The list is in `test/fixtures/aave_liquidations.json` under `.selection`.
 
-**Result.** 12 of 13 cases pass (a)–(h).
+**Result at commit 3.** 12 of 13 cases passed (a)–(h); `0x469c7aa5` was excluded (below). **After the halt fix
+(commit `920d93e`): 13 of 13.**
 - The D3 direct tx `0xc19f69a6` (318 earlier txs, 48 of them reverted on chain) and the bot-routed tx `0xeae4…a035`
   both pass (b).
-- Final gate run (`script/fork_parity.sh`, warm cache): 12 of 12 cases pass, plus F04's fork test; exit 0; peak RSS
-  154 MB (under 3 GB); 3 min. The first cold run took 18.6 min.
+- Gate run at commit 3 (`script/fork_parity.sh`, warm cache): 12 of 12 cases, plus F04's fork test; exit 0; peak RSS
+  154 MB (under 3 GB); 3 min. The first cold run took 18.6 min. The current figures are under "Parity result" below.
 
 **`0x469c7aa5…7295`: excluded at commit 3, restored by the halt fix.** It is the only Tier A case for collateral
 reserve 1.
@@ -131,6 +132,41 @@ frame, the test hit `MemoryOOG` at the 2^30 test gas limit.
 **One `to` is an EOA.** One address, used by 5 txs including `0x469c`, has EIP-7702 delegation code (`0xef0100…`,
 23 bytes). It is a liquidator's own account, not a borrower. The fixture stores `to` only for contracts. An EOA `to`
 is stored as `toKind` (`eoa7702` or `eoa`) plus `toHash` = keccak(address) (owner fix item 5).
+
+## Parity result (gate L3, HARD GATE; `script/fork_parity.sh`)
+Exact, 0 wei, on every compared field; no tolerance, nothing tuned.
+- **Tier A** (11 real liquidations, replayed): 22 fields each (spoke HF, collateral and debt values, counts, hub
+  previewRemoveByShares, bonus, outcome, the 7 `LiquidationCall` fields, fee shares, the collateral and USDC transfers,
+  deficit, and the CSV's CF, bonus and fee): **242/242**.
+- **Tier B** (the 3 largest-debt Tier A positions, all collateral prices mocked by one common factor to HF ~0.95,
+  ~0.85, ~0.3, and cover at half the debt to target; fresh liquidator): 19 fields each, **228/228**. Plus the
+  pre-registered dust scenarios on `0xd9a8d2f5`: mustNotLeaveDust (cover = full debt − 1) **19/19**, but it does not
+  revert (the position is collateral-capped at real prices); collDust is unreachable on that position (no factor
+  0.995^i, i ≤ 1379). Both are left to the L1 unit tests (owner-accepted).
+- After every Tier B scenario no mocked price remains (`vm.revertToState` does not undo mocks; checked, and a control
+  test pins the Foundry behaviour).
+
+**Path coverage, real (Tier A) vs mocked (Tier B):**
+
+| Path | Real | Mocked |
+|---|---|---|
+| target | 1 | 4 |
+| debt dust | 7 | 2 |
+| cap | 5 | 7 |
+| cover binding | 3 | 3 |
+| deficit | 0 | 2 |
+| max bonus (HF ≤ 0.9) | 0 | 6 |
+| premium debt > 0 | 1 | 0 |
+| MustNotLeaveDust revert | 0 | 0 (unreachable; L1 only) |
+| collateral dust | 0 | 0 (unreachable; L1 only) |
+
+Collateral reserves with a real (Tier A) case: 0 AAPLc (2), 1 AMZNc (1: `0x469c7aa5`, restored by the halt fix; before
+it, reserve 1 had none), 2 GOOGLc (1), 4 MSFTc (3), 5 NVDAc (2), 6 TSLAc (1), 8 SPCXc (1). Reserve 3 (METAc) has
+none.
+
+**Gas.** Replay gasUsed vs the receipts is a diagnostic only: 969 of 997 earlier txs equal, 27 differ, 1 contract
+creation has no frame gas. `fork_parity.sh` prints one `GASDIFF` line per differing tx (with whether it touched a
+c-token). F08 must compare state and logs, never gas (CONTEXT).
 
 ## Units
 | Quantity | Unit |
@@ -181,3 +217,8 @@ Helpers:
 - USDC debt is priced at a constant `1e8` (D-021; Aave uses the capped USDC/USD feed, ~0.9995, so about 0.02–0.05 % apart; noted for F08)
 
 The fork test runs the same core with the real index, premium, hub totals and USDC price.
+
+The F08 vectors (`contracts/test/vectors/liquidation.json`, 155 cases) use the same identity mode. Paths: target 38,
+debt dust 23, cap 15 (12 with deficit), collateral dust 2, cover binding 50, MustNotLeaveDust 27; bonus regions max 57,
+interpolated 77, near one 21. A binding cover that forces the collateral-dust branch reverts MustNotLeaveDust: the
+branch takes the whole collateral and recomputes the repay above the cover (F13, F14), which two crafted cases pin.
