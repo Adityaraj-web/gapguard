@@ -13,9 +13,11 @@ interface IGapguardMarket {
         uint16 liquidationFee;
     }
 
-    /// A collateral lot held by the cross venue (enlistToCross). `seized` includes the liquidation fee; `protocolFee`
+    /// A collateral lot held by the cross venue (enlistToCross), and that venue (owner amendment: the venue cannot be
+    /// replaced while a lot is open, invariant I5). `seized` includes the liquidation fee; `protocolFee`
     /// is what the normal path would have sent to the fee recipient (stored for F06, not charged in F05, Q4).
     struct Lot {
+        address venue;
         uint64 closureId;
         uint256 repay;
         uint256 seized;
@@ -103,6 +105,7 @@ interface IGapguardMarket {
     error NoLot();
     error BadSettlement();
     error BadDecimals(uint8 decimals);
+    error VenueHasOpenLots(uint256 openLots);
 
     // ------------------------------------------------------------------ lenders
     function supply(uint256 amount) external;
@@ -133,4 +136,5 @@ interface IGapguardMarket {
     function supplyBalanceOf(address lender) external view returns (uint256);
     function availableLiquidity() external view returns (uint256);
     function crossVenue() external view returns (address);
+    function openLots() external view returns (uint256);
 }
