@@ -8,7 +8,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IGapguardMarket} from "../interfaces/IGapguardMarket.sol";
 import {IGapguardOracle} from "../interfaces/IGapguardOracle.sol";
-import {Quote, RiskLevel} from "../lib/Types.sol";
+import {Phase, Quote, RiskLevel} from "../lib/Types.sol";
 import {LiquidationMath as LM} from "./LiquidationMath.sol";
 
 /// @title GapguardMarket — minimal USDC lending market with weekend risk mode (F05 L4)
@@ -188,6 +188,47 @@ contract GapguardMarket is Ownable, ReentrancyGuard {
         usdc.safeTransferFrom(msg.sender, address(this), repaid);
     }
 
+    // ------------------------------------------------------------------ liquidation
+
+    /// @notice Liquidate `user`'s `asset` collateral, repaying at most `maxRepay` USDC (Aave V4 liquidationCall with
+    ///         receiveShares = false; LiquidationMath decides repay, seized, the liquidator's part and the fee).
+    ///         OPEN and FROZEN: normal path at liquidationPrice. RESUMING: reverts UseOpeningCross when a cross venue
+    ///         is set (the venue enlists instead); after crossEndsAt the phase is OPEN again and the normal path applies.
+    function liquidate(address user, address asset, uint256 maxRepay)
+        external
+        nonReentrant
+        returns (uint256 repaid, uint256 seized, uint256 protocolFee)
+    {
+        if (crossVenue != address(0) && oracle.phase() == Phase.RESUMING) {
+            revert IGapguardMarket.UseOpeningCross();
+        }
+        if (user == msg.sender) revert IGapguardMarket.SelfLiquidation();
+        if (maxRepay == 0) revert IGapguardMarket.InvalidAmount();
+        (LM.Amounts memory a, LM.AccountData memory acct) = _liquidationAmounts(user, asset, maxRepay);
+
+        _takeCollateral(user, asset, a.seized);
+        debtOf[user] -= a.repay;
+        totalDebt -= a.repay;
+        _recordBadDebt(user);
+        _syncBorrower(user);
+        emit IGapguardMarket.Liquidated(
+            user,
+            asset,
+            msg.sender,
+            a.repay,
+            a.seized,
+            a.toLiquidator,
+            a.protocolFee,
+            a.liquidationBonus,
+            acct.healthFactor
+        );
+
+        usdc.safeTransferFrom(msg.sender, address(this), a.repay);
+        IERC20(asset).safeTransfer(msg.sender, a.toLiquidator);
+        if (a.protocolFee > 0) IERC20(asset).safeTransfer(feeRecipient, a.protocolFee);
+        return (a.repay, a.seized, a.protocolFee);
+    }
+
     // ------------------------------------------------------------------ views
 
     function positionOf(address user) external view returns (IGapguardMarket.Position memory p) {
@@ -269,6 +310,44 @@ contract GapguardMarket is Ownable, ReentrancyGuard {
                 c.liquidationFee
             );
         }
+    }
+
+    /// The checks of LL._validateLiquidationCall (F20: listed, supplied > 0, debt > 0; F5: HF < 1) and the amounts at
+    /// liquidationPrice with normal debt only (Q5).
+    function _liquidationAmounts(address user, address asset, uint256 maxRepay)
+        internal
+        view
+        returns (LM.Amounts memory a, LM.AccountData memory acct)
+    {
+        _checkListed(asset);
+        if (collateralOf[user][asset] == 0) revert IGapguardMarket.NoCollateral();
+        uint256 debt = debtOf[user];
+        if (debt == 0) revert IGapguardMarket.NoDebt();
+        (LM.MarketCollateral[] memory colls, uint256 idx) = _liquidationCollaterals(user, asset);
+        acct = LM.marketAccountData(colls, debt, DEBT_PRICE, usdcDecimals);
+        if (acct.healthFactor >= LM.HEALTH_FACTOR_LIQUIDATION_THRESHOLD) {
+            revert IGapguardMarket.NotLiquidatable(acct.healthFactor);
+        }
+        (a,) = LM.marketLiquidation(colls, idx, debt, DEBT_PRICE, usdcDecimals, maxRepay, liquidationConfig);
+    }
+
+    function _takeCollateral(address user, address asset, uint256 amount) internal {
+        collateralOf[user][asset] -= amount;
+        totalCollateral[asset] -= amount;
+    }
+
+    /// Bad debt (F05 L4, F18): a position with debt left, no collateral in the market and no lot at the cross venue
+    /// (pending == 0: a lot may still return collateral) moves its debt to badDebt. Not socialised (D-017).
+    function _recordBadDebt(address user) internal {
+        uint256 debt = debtOf[user];
+        if (debt == 0 || pendingOf[user] != 0) return;
+        for (uint256 i; i < _assets.length; ++i) {
+            if (collateralOf[user][_assets[i]] != 0) return;
+        }
+        debtOf[user] = 0;
+        totalDebt -= debt;
+        badDebt += debt;
+        emit IGapguardMarket.BadDebtRecorded(user, debt);
     }
 
     /// Risk mode (F05 L4): NORMAL counts the full CF, STRESS cf * stressCfMultiplierBps / 1e4 (floor), PAUSED 0 (an
