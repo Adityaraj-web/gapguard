@@ -166,7 +166,7 @@ none.
 
 **Gas.** Replay gasUsed vs the receipts is a diagnostic only: 969 of 997 earlier txs equal, 27 differ, 1 contract
 creation has no frame gas. `fork_parity.sh` prints one `GASDIFF` line per differing tx (with whether it touched a
-c-token). F08 must compare state and logs, never gas (CONTEXT).
+c-token); all 27 are in the appendix. F08 must compare state and logs, never gas (CONTEXT).
 
 ## Units
 | Quantity | Unit |
@@ -214,7 +214,7 @@ Helpers:
 ## How Gapguard uses it
 `GapguardMarket` has no interest and no hub shares. It calls the port in identity mode:
 - `drawnIndex = RAY`, `premiumDebtRay = 0`, hub totals `A = S = 0`, so every F19 conversion is `x * 1e6 / 1e6 = x`
-- USDC debt is priced at a constant `1e8` (D-021; Aave uses the capped USDC/USD feed, ~0.9995, so about 0.02–0.05 % apart; noted for F08)
+- USDC debt is priced at a constant `1e8` (D-021; Aave uses the capped USDC/USD feed: 0.99979 at block 67,002,122 (snapshot JSON) and 0.99954738 at block 65,944,386 (D2), so about 0.02–0.05 % apart; noted for F08)
 
 The fork test runs the same core with the real index, premium, hub totals and USDC price.
 
@@ -222,3 +222,43 @@ The F08 vectors (`contracts/test/vectors/liquidation.json`, 155 cases) use the s
 debt dust 23, cap 15 (12 with deficit), collateral dust 2, cover binding 50, MustNotLeaveDust 27; bonus regions max 57,
 interpolated 77, near one 21. A binding cover that forces the collateral-dust branch reverts MustNotLeaveDust: the
 branch takes the whole collateral and recomputes the repay above the cover (F13, F14), which two crafted cases pin.
+
+## Appendix: replay gas differences (diagnostic only)
+The 27 earlier txs (same block, before the liquidation) whose Anvil replay gasUsed differs from the Base receipt, from
+the final `script/fork_parity.sh` run of 2026-12-08 (`GASDIFF` lines). Block and receipt gas come from the committed
+`contracts/test/fixtures/aave_cases/<tx>.json` (receipt gas cross-checked: equal for all 27). Diff = replay − receipt.
+"Touches c-token" means the replay called an address whose code is the one byte `0xEF`.
+
+Summary: c-token txs 17 (min −125,000, median +100, max +300); other txs 10 (min −894,147, median −858.5, max +74,200).
+Large differences on non-c-token txs may mean a different execution path for unrelated txs; F08 must verify the state
+of the positions it uses, not assume whole-block fidelity.
+
+| Tx hash | Block | Receipt gas | Replay gas | Diff | Touches c-token |
+|---|---|---|---|---|---|
+| `0x3116fa29be21a9c59fb08d69a964e4ebc46b7b8aea8f20565ff34a9cef52d0a1` | 51,778,182 | 957,754 | 955,154 | -2,600 | yes |
+| `0x609e189d7adfe15ab7e483f352a00697266c601bbf31657bc310b121396d6b3e` | 51,778,182 | 33,290 | 32,323 | -967 | no |
+| `0xb53856d77c91e76627603356ad2e4368896125f077d90a67623f0fb18724093b` | 51,778,182 | 789,066 | 664,066 | -125,000 | yes |
+| `0x154bc8e2c6b132440ad58260cb7cfb2734f513a0effc1efcadefba204a2fd6dc` | 52,037,586 | 22,250 | 21,500 | -750 | no |
+| `0xd3aefe3589501feb09ad02c48ec22443f6614813f70063feb713e39d55bd0012` | 52,916,796 | 175,842 | 175,942 | +100 | yes |
+| `0xe77ecdffa1d5c1a255a4a094baf8e543a4acb522f7e2633505abbd9989831da1` | 52,916,796 | 481,651 | 385,321 | -96,330 | no |
+| `0x1491f03390011d981e3f96ed9885be2de28e1d96482a4568121083ae4fb21c58` | 53,257,370 | 508,143 | 508,343 | +200 | yes |
+| `0x21409e52d1e4accad358301a631ff0227a55ba789d128d254dc92f14a0cb93fb` | 53,257,370 | 1,097,093 | 202,946 | -894,147 | no |
+| `0x2e1c46e56b990d21a5187542f34b1d94f387347c8d7ed226d3067b83ab289cf7` | 53,257,370 | 243,711 | 243,811 | +100 | yes |
+| `0xb3c6f82c6f911dc33c25f988d7f935fe5c36d51121e8010063e7d235272bef21` | 53,257,370 | 347,427 | 347,627 | +200 | yes |
+| `0xb5c2357cd6f4d94df8297974cb5958358d52ce38888fed68ce877ac732ac4d29` | 53,257,370 | 365,459 | 365,559 | +100 | yes |
+| `0xccfb8a2cfca9258e518a380f50e3b8815209745f0574edd250667d2272c0c4b7` | 53,257,370 | 1,282,177 | 1,282,417 | +240 | yes |
+| `0xd1cda9690850adc6ee248afba0ca86a0a767b6ac947113691ca101609264f216` | 53,257,370 | 274,010 | 274,110 | +100 | yes |
+| `0xdabbaa99c3cacc5ab66671eff5d9a6dd5f1e704631e3e2b5fc2197e719757e60` | 53,257,370 | 359,272 | 359,472 | +200 | yes |
+| `0xe16e75ddd4f4b77b75e2bb634c5b57e577427ecf8a764c2064ca0b0b8d8daba7` | 53,257,370 | 274,047 | 274,147 | +100 | yes |
+| `0xecdb114a757157bc6323d4e8164b30c992c8c0543600b68ca09d6515c04a60a0` | 53,257,370 | 487,768 | 488,068 | +300 | yes |
+| `0xf947d0e9245f8d7de04241449432ed7e2d72c64e80e47789018b9873eee7b8e8` | 53,257,370 | 1,144,795 | 1,218,995 | +74,200 | no |
+| `0xffb6389d0e7b0082e0f8648efb36af146c5362bd860023bf89f02ff8d0990049` | 53,257,370 | 245,607 | 245,707 | +100 | yes |
+| `0xc936ce08b93b3103aa6199dd8b3cdd748d7005ea7cb54d86c8952be0282e913c` | 62,133,755 | 365,616 | 365,816 | +200 | yes |
+| `0x1c88550ca42d87704222e45475f243e0b5e30740babdc9698c207376010a9af9` | 65,597,308 | 22,880 | 22,146 | -734 | no |
+| `0x39c565ae686dfcbd1cb471ec1d4b60824677f0a776879ee672c9d173005f1eec` | 65,597,308 | 22,880 | 22,146 | -734 | no |
+| `0xc88df8c2e2447c7969cc51d748bb860bed5625a2f398147731479666aa4af2a6` | 65,597,308 | 32,780 | 26,386 | -6,394 | no |
+| `0xd31c2d1875e513431663b8e5d8e1fc925afc359a0ce84637613e59a79956dfb9` | 65,597,308 | 22,880 | 22,146 | -734 | no |
+| `0xedfbccecba3f26852463f0ed39bf9130f6c835a79a0b314747e843c6ab05acaf` | 65,597,308 | 384,616 | 384,716 | +100 | yes |
+| `0xcb63bb47eb2ebb89c8966cd019800f03373c058927240fc12f12aa8597b9bc85` | 67,319,320 | 376,912 | 377,012 | +100 | yes |
+| `0xf5126c0e3bfe635b8dd92898d1031c5e07cd5724b05c13023c65f6058f591c6b` | 67,319,320 | 27,400 | 23,560 | -3,840 | no |
+| `0xf87a2b3fe4eb6442f0f0e52832c3b43d71e7219663bb16c2df784faef1f03c33` | 67,319,320 | 357,204 | 357,304 | +100 | yes |

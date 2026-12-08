@@ -103,7 +103,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
     history (`9ca5ed0`, `e33b611`); it is public through the committed tx hashes. A history grep of `98e59e7..HEAD`
     finds 0 borrower addresses.
   - Q2: Tier B uses the real liquidated positions at their pre-tx state. Q3: the market values MockUSDC debt at a
-    constant 1e8 (Aave: capped USDC/USD, ~0.9995; noted for F08).
+    constant 1e8 (Aave: capped USDC/USD, 0.99979 at block 67,002,122 (snapshot JSON); noted for F08).
   - Q4: the lot holds the full seized amount (fee included) and stores `protocolFee`; F05 charges no fee in the cross
     path. Q5: liquidation and enlist use normal debt; borrow and withdraw checks count pending; settlement works in
     any phase; the lot is deleted on settle. Q6: `withdrawSurplus()`. Q7: the $1,000 dust rule mirrored exactly
