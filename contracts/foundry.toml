@@ -13,6 +13,7 @@ fs_permissions = [
   { access = "read", path = "../py/schedule" },
   { access = "read", path = "./test/fixtures" },
   { access = "read", path = "../research/spike/data" },   # F05: TSLAc/AMZNc market parameters (aave_reserves.csv)
+  { access = "read-write", path = "./test/vectors" },     # F05 L5: liquidation.json (written with GG_WRITE_VECTORS=1)
 ]
 
 [profile.default.fuzz]
