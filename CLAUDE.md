@@ -56,10 +56,17 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── scripts/         diag_*.py and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only)
     │   ├── tests/           unit tests + fixtures (no network)
     │   ├── params/          band_params.json, band_vectors.json (F03, committed; F07/F04 consume)
-    │   ├── results/f03/     REPORT.md, charts/, metrics.csv, loco_pairs.csv, fallback_all.csv, fit/decisions/analysis.json
+    │   ├── results/f03/     REPORT.md, runs.jsonl (append-only run history), charts/, metrics.csv, loco_pairs.csv, fallback_all.csv, fit/decisions/analysis.json
     │   ├── data/            closures, gaps (F03 M0), signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
     │   │                    (committed); data/raw/ (gitignored cache, diag output)
     │   └── schedule/        closures_upcoming.json (2026-12-01 → 2027-12-31)
+    ├── contracts/           F04 Foundry project (solc 0.8.39, evm prague, OZ v5.7.0 + forge-std v1.17.0 submodules)
+    │   ├── README.md        diagnostics (forwarders, selector, evm), phases, report encoding, fork result, Deviations
+    │   ├── src/             cre/{IReceiver, ReportReceiver}, BandRegistry, GapguardOracle, ReplayFeed,
+    │   │                    interfaces/{AggregatorV3Interface, IBandRegistry, IGapguardOracle}, lib/Types
+    │   ├── test/            *.t.sol (unit + fuzz), fork/ (Base fork, FOUNDRY_PROFILE=fork), utils/{Reports, Schedule},
+    │   │                    mocks/, fixtures/band_report_example.hex
+    │   └── script/diag/     ForwarderDirectory.md (CRE docs, read 2026-12-07)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
         ├── config/          addresses.json (every address with source/status), abi/
@@ -81,7 +88,14 @@ From `py/` (env vars come from the repo-root `.env`):
 - `uv run gg model fit && uv run gg model eval && uv run gg model vectors && uv run gg model report` — F03, offline,
   deterministic (a rerun changes no byte); each refuses if `data/manifest.json` hashes don't match
 - `uv run gg data check` prints closures whose d_next session is still open as "P2 pending" (not a failure)
+- `uv run python scripts/diag_cre_forwarder.py` (F04 D1 gate + D3) · `uv run python scripts/diag_rh_evm.py` (F04 D2); both read-only on 46630
 - `uv run python scripts/diag_<name>.py` (incl. `diag_pending_closure.py [--now ISO]`), `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
+
+From `contracts/` (after `git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-contracts`):
+- `forge build` · `forge test` (offline; excludes `test/fork/**`) · `forge coverage --no-match-path "test/fork/**" --report summary`
+- Fork test (Base, env var `BASE_RPC_URL` from the repo-root `.env`, never printed):
+  `set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv`
+- No broadcasts: Claude Code runs tests and dry runs only (D-019).
 
 From `research/spike/`:
 - `uv sync` — install
@@ -97,3 +111,4 @@ From `research/spike/`:
 - 2026-12-06 — F02 built on `f02-data-pipeline` (plan `docs/specs/F02-plan.md` + amendments A1–A4). P1–P8 done: 651 closures, signals (1,604 rows, F01 regression 408/408), oracle reopen (11 closures; first update 0.30–0.92 min after resume, which supersedes F01 S6's 0–47 min), DEX weekend prices, depth panel (32 points × 7 tokens × 8 sizes), path independence PASS on Anvil. Awaiting owner review. Pending: closure 2026-12-04_07 (first Nasdaq 23/5 weekend). After Mon 2026-12-07 10:30 ET, run `uv run spike snapshot` (spike) and then `uv run gg data build` (py), and record the 23/5 resume time in CONTEXT.
 - 2026-12-06 — F03 built on `f03-band-model` (plan `docs/specs/F03-plan.md` + amendments A1–A3). M0 adds `py/data/gaps.csv` (all closures). M3 rules applied as written: rule 4 keeps pooled β; rule 1 fails at every checkpoint (signal band covers ≥ 93% of g but is not ≥ 10% narrower than the fallback), so the **fallback band ships everywhere** with w = 1.052 (mid 1.022); fallback LOCO 95.0% over 651 closures. Analysis A: the g-calibrated band covers 98.7% of j at 2.15× j's 95% range (input to O-11, no recommendation). 85 vectors + 28 selection cases. Awaiting owner review. Pending: after Mon 2026-12-07 10:30 ET, `uv run spike snapshot` + `uv run gg data build` (separate data commits), then rerun the four `gg model` commands and commit "chore(f03): refit on data manifest <sha8>".
 - 2026-12-07 — fix on `fix-pending-closure` (README D5): a Monday rebuild before 16:00 ET no longer writes NaN-g rows. P3 marks the closure `awaiting_g` in the manifest, `gg data check` reports it as pending, the model loader drops NaN per analysis (counts in analysis.json/REPORT), and online builds refetch the last 7 days of the Yahoo tail, logging revisions. No data/params/results regenerated on this branch. After merge and after Mon 2026-12-07 16:00 ET: `uv run gg data build` (data commit), then the four `gg model` commands ("chore(f03): refit on data manifest <sha8>").
+- 2026-12-07 — F04 built on `f04-band-registry` (plan `docs/specs/F04-plan.md` + owner amendments A1–A4). Docs: D-020 (band target stays g, was O-11), the F04 `fallbackLo` invariant amended, F03 run history in `py/results/f03/runs.jsonl`. D1 GATE PASS: MockKeystoneForwarder and KeystoneForwarder have code on 46630; selector 2032988798112970440; evm prague (osaka also accepted). 87 unit and fuzz tests pass; Base fork at block 65,944,386: GapguardOracle = Coinbase source = AaveOracle = 41403960322 for TSLAc. Awaiting owner review.

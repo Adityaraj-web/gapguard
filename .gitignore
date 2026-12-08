@@ -9,3 +9,6 @@ __pycache__/
 research/spike/data/raw/
 py/data/raw/
 .DS_Store
+contracts/out/
+contracts/cache/
+contracts/broadcast/

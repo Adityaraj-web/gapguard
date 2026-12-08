@@ -129,7 +129,7 @@ def mtable(M, rows) -> list[str]:
     return out
 
 
-def build(fit: dict, dec: dict, M: pd.DataFrame, an: dict, params: dict, vec: dict, ds) -> str:
+def build(fit: dict, dec: dict, M: pd.DataFrame, an: dict, params: dict, vec: dict, ds, history: list | None = None) -> str:
     sha = ds.manifest_sha256
     C = dec["checkpoints"]
     L = []
@@ -218,6 +218,14 @@ def build(fit: dict, dec: dict, M: pd.DataFrame, an: dict, params: dict, vec: di
     a("- **Rule 2.** w is the exact smallest multiplier that reaches 93% on the LOCO pairs. It is chosen on the same results that report coverage, so the after-w coverage is in sample in w (one scalar).")
     a("- **Rule 3.** Stress coverage is reported, not gated.")
     a("")
+    if history:
+        from gapguard.model import runs
+        a("## Earlier runs")
+        a("")
+        a("One line per distinct outcome of `gg model eval` (`results/f03/runs.jsonl`, append-only). M3 rules unchanged across runs.")
+        a("")
+        L.extend(runs.table(history, ds.manifest_sha256))
+        a("")
     a("## Analysis A — the shipped band against the oracle reopen jump j (report only)")
     a("")
     a("The protocol-relevant reopen is the oracle's first update, about 0.5 min after 20:00 ET (CONTEXT, 2026-12-06). These are out-of-fold, g-calibrated shipped bands, scored on j. DEX widening uses r_dex at the same checkpoint.")
@@ -327,7 +335,8 @@ def build(fit: dict, dec: dict, M: pd.DataFrame, an: dict, params: dict, vec: di
     a("")
     a(f"Analysis A at the same checkpoint: the g-calibrated normal band covers {pct(fz['normal']['no_dex']['coverage'])} of j with mean width "
       f"{pct(fz['normal']['no_dex']['width'], 2)} ({fz['normal']['width_over_j_range']:.2f}× the 95% range of j). "
-      f"The j-calibrated band has {A2['j_calibrated']['n']} pairs over 11 closures and a minimum training n of {A2['j_calibrated']['n_train_min']}.")
+      f"The j-calibrated band has {A2['j_calibrated']['n']} pairs over {A2['j_calibrated']['coverage_of_j']['n_closures']} closures "
+      f"and a minimum training n of {A2['j_calibrated']['n_train_min']}.")
     return "\n".join(L) + "\n"
 
 
@@ -347,5 +356,6 @@ def run() -> dict:
     M = pd.read_csv(R / "metrics.csv")
     lp = pd.read_csv(R / "loco_pairs.csv")
     ch = charts(M, lp, ds, R / "charts")
-    rep = write_if_changed(R / "REPORT.md", build(fit, dec, M, an, params, vec, ds))
+    from gapguard.model import runs
+    rep = write_if_changed(R / "REPORT.md", build(fit, dec, M, an, params, vec, ds, runs.load(runs.RUNS)))
     return {"report_changed": rep, "charts_changed": ch}
