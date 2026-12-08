@@ -6,6 +6,8 @@ import {GapguardMarket} from "../../src/market/GapguardMarket.sol";
 import {IGapguardMarket} from "../../src/interfaces/IGapguardMarket.sol";
 import {LiquidationMath as LM} from "../../src/market/LiquidationMath.sol";
 import {MockStock} from "../mocks/MockStock.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IGapguardOracle} from "../../src/interfaces/IGapguardOracle.sol";
 import {MarketFixture} from "./utils/MarketFixture.sol";
 import {AaveParams} from "./utils/AaveParams.sol";
 
@@ -22,6 +24,16 @@ contract GapguardMarketCoreTest is MarketFixture {
         assertEq(market.stressCfMultiplierBps(), 8000);
         assertEq(market.DEBT_PRICE(), 1e8);
         assertEq(market.crossVenue(), address(0));
+    }
+
+    function test_constructor_zeroAddressesAndDecimals() public {
+        vm.expectRevert(abi.encodeWithSelector(IGapguardMarket.InvalidAddress.selector, address(0)));
+        new GapguardMarket(IERC20(address(0)), oracle, feeRecipient, _cfg());
+        vm.expectRevert(abi.encodeWithSelector(IGapguardMarket.InvalidAddress.selector, address(0)));
+        new GapguardMarket(usdc, IGapguardOracle(address(0)), feeRecipient, _cfg());
+        MockStock d19 = new MockStock("D19", 19);
+        vm.expectRevert(abi.encodeWithSelector(IGapguardMarket.BadDecimals.selector, uint8(19)));
+        new GapguardMarket(IERC20(address(d19)), oracle, feeRecipient, _cfg());
     }
 
     function test_listCollateral_fromCsv() public view {
@@ -168,6 +180,8 @@ contract GapguardMarketCoreTest is MarketFixture {
         vm.startPrank(alice);
         vm.expectRevert(IGapguardMarket.InvalidAmount.selector);
         market.depositCollateral(address(tsla), 0);
+        vm.expectRevert(IGapguardMarket.InvalidAmount.selector);
+        market.withdrawCollateral(address(tsla), 0);
         vm.expectRevert(abi.encodeWithSelector(IGapguardMarket.NotListed.selector, address(usdc)));
         market.depositCollateral(address(usdc), 1);
         vm.expectRevert(abi.encodeWithSelector(IGapguardMarket.NotListed.selector, address(usdc)));
