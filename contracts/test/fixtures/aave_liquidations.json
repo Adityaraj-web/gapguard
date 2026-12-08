@@ -1,0 +1,1072 @@
+{
+ "source": "Aave V4 GraphQL API (https://api.v4.aave.com/graphql) LiquidatedActivity for spoke 0x17905Db0e4A3514467539956c084180616AE7B8D, F01 cache research/spike/data/raw/aave/activities/0x17905db0e4a3514467539956c084180616ae7b8d; block and `to` from eth_getTransactionByHash; built by py/scripts/diag_aave_liquidations.py",
+ "spoke": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+ "spokeImpl": "0x81A73c282faa932DE3B2541CEe19549f4BF13b19",
+ "count": 54,
+ "liquidations": [
+  {
+   "txHash": "0xc19f69a6f03bc7f2edd235e180fa1a1b4160c6547f06fe311c3a05c8d0997382",
+   "block": 51778182,
+   "to": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+   "txIndex": 319,
+   "header": {
+    "number": 51778182,
+    "timestamp": 1790345711,
+    "baseFee": 5023910,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xfd8dfea5ec1139e835d4838a3864d145eb6f8aafdf9c9f74485e39f6564c8727"
+   },
+   "apiTimestamp": "2026-09-25T14:15:11Z",
+   "apiHF": "0.994398442786796262",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "0.341044"
+  },
+  {
+   "txHash": "0xeae435367fbfdd29003822bce54b02f1bb692a412d0790fbcc6400dc7dcfa035",
+   "block": 52037586,
+   "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "txIndex": 6,
+   "header": {
+    "number": 52037586,
+    "timestamp": 1790864519,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x832c05c8667066ce5509192cd931c3f4dc3a2ad80463d343d66fbc186555f4cd"
+   },
+   "apiTimestamp": "2026-10-01T14:21:59Z",
+   "apiHF": "0.998455839738480452",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "9.866689"
+  },
+  {
+   "txHash": "0x98dbba0de970f877cb0410d7c762ac1370d5451802f66419cf770c3b21228538",
+   "block": 52345653,
+   "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "txIndex": 110,
+   "header": {
+    "number": 52345653,
+    "timestamp": 1791480653,
+    "baseFee": 10301609,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x523cc2eb9342c53cd2191aa0976b757718ad3a196c1c0319fb321fa08868be9a"
+   },
+   "apiTimestamp": "2026-10-08T17:30:53Z",
+   "apiHF": "0.999703558707515156",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "137.079874"
+  },
+  {
+   "txHash": "0xdd4cf22e3b2d6096bbe392a97288309a9457977e2046b9e95e968771709cd762",
+   "block": 52605496,
+   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "txIndex": 14,
+   "header": {
+    "number": 52605496,
+    "timestamp": 1792000339,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x4ad0be5b27ae29a2d12ef910944d6e63917f8d08d4186655080ad4b07648a908"
+   },
+   "apiTimestamp": "2026-10-14T17:52:19Z",
+   "apiHF": "0.995066423343196157",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "2.780112"
+  },
+  {
+   "txHash": "0x8f060fc699b5ccd9ffd5966391b27fb3d4e75316680f04c823e33e2a063e2b53",
+   "block": 52690901,
+   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "txIndex": 144,
+   "header": {
+    "number": 52690901,
+    "timestamp": 1792171149,
+    "baseFee": 5141565,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x714bb6894648843478c137979c5b028b1cd5c841a95a099cef21bf39381b851d"
+   },
+   "apiTimestamp": "2026-10-16T17:19:09Z",
+   "apiHF": "0.999325242510271542",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "9.485109"
+  },
+  {
+   "txHash": "0xb5da2ff3b0360edd89c799c40017cce9e2ee59f6c738f59db42eab7032f1f2a2",
+   "block": 52916556,
+   "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "txIndex": 142,
+   "header": {
+    "number": 52916556,
+    "timestamp": 1792622459,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x856bdd7e2fb472010f7f74848b77605f7398c518aed7965bd3170fc3485a6ae3"
+   },
+   "apiTimestamp": "2026-10-21T22:40:59Z",
+   "apiHF": "0.999999995844023199",
+   "collateralReserveId": 1,
+   "debtReserveId": 7,
+   "apiDebt": "151.343557"
+  },
+  {
+   "txHash": "0xbb555aeb6c1ee53188a9c5915ef3cfbff750af60235fc6698acba941bec1e158",
+   "block": 52916796,
+   "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "txIndex": 153,
+   "header": {
+    "number": 52916796,
+    "timestamp": 1792622939,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x52a25a31bc644ab56385e4cd015dc0ddd0e220ce224c6b2279f27baa3a0fac28"
+   },
+   "apiTimestamp": "2026-10-21T22:48:59Z",
+   "apiHF": "0.999999993340885599",
+   "collateralReserveId": 2,
+   "debtReserveId": 7,
+   "apiDebt": "123.516325"
+  },
+  {
+   "txHash": "0xd703f2e692073a8d9d62e40b1a3c6c69015fd9731951454af0dfd6c2379aa00b",
+   "block": 52916916,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 1,
+   "header": {
+    "number": 52916916,
+    "timestamp": 1792623179,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xf04b25026e967caad6043e1a5e65e9ae0a89291bb9323f146de8b0d260eccffe"
+   },
+   "apiTimestamp": "2026-10-21T22:52:59Z",
+   "apiHF": "0.999999999163177744",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "102.487303"
+  },
+  {
+   "txHash": "0x9864a158e779511d47165d6a2cdb0c627fe00fa67d450acba0bb164b643112db",
+   "block": 52966886,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 1,
+   "header": {
+    "number": 52966886,
+    "timestamp": 1792723119,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x63cd4063af495928f0ce234ae31e94cfaaba42eecb41d0d602765af4070779eb"
+   },
+   "apiTimestamp": "2026-10-23T02:38:39Z",
+   "apiHF": "0.999999999558513216",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "457.540578"
+  },
+  {
+   "txHash": "0x411df8aa74b618406a6a606a917dc792c687dbb5fa22f23f8b948afdd57271f2",
+   "block": 53091740,
+   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "txIndex": 165,
+   "header": {
+    "number": 53091740,
+    "timestamp": 1792972827,
+    "baseFee": 5084162,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xe7f8b9f1152f6b19617336c499f3158b05d3ec65cddc35046324ef52b97d2504"
+   },
+   "apiTimestamp": "2026-10-26T00:00:27Z",
+   "apiHF": "0.998514356063349629",
+   "collateralReserveId": 0,
+   "debtReserveId": 7,
+   "apiDebt": "693.161182"
+  },
+  {
+   "txHash": "0xb33a9032947fa24c8370065fde7c24a0326235f2b337e1b11d8f76bcf0176774",
+   "block": 53214205,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 58,
+   "header": {
+    "number": 53214205,
+    "timestamp": 1793217757,
+    "baseFee": 7417548,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x3fde6ada064a7a5c79aec8b118113d99a34ea8ac00b7460c1475926b8e9e4ab2"
+   },
+   "apiTimestamp": "2026-10-28T20:02:37Z",
+   "apiHF": "0.992502846057026758",
+   "collateralReserveId": 2,
+   "debtReserveId": 7,
+   "apiDebt": "2.993847"
+  },
+  {
+   "txHash": "0x846b957e67395d0a9a87f02c80f1530d5322a6c6aa9f263d6cf79eddbcd0b51c",
+   "block": 53214205,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 34,
+   "header": {
+    "number": 53214205,
+    "timestamp": 1793217757,
+    "baseFee": 7417548,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x3fde6ada064a7a5c79aec8b118113d99a34ea8ac00b7460c1475926b8e9e4ab2"
+   },
+   "apiTimestamp": "2026-10-28T20:02:37Z",
+   "apiHF": "0.999600278452153528",
+   "collateralReserveId": 2,
+   "debtReserveId": 7,
+   "apiDebt": "5.157785"
+  },
+  {
+   "txHash": "0x597bc3ae89cd98f327385e1dc338a86e8bbf90b7e8ca6d7a3e10376482f8c635",
+   "block": 53245784,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 170,
+   "header": {
+    "number": 53245784,
+    "timestamp": 1793280915,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xbb072800dedc54b76c005c00de20413711ac43f9dbf31d36b5743a298693b708"
+   },
+   "apiTimestamp": "2026-10-29T13:35:15Z",
+   "apiHF": "0.999706698309714848",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "10.073746"
+  },
+  {
+   "txHash": "0x02244c8fcbeaac26e7f3d9bb2ad0d6a28b0d04c27dee51c184ed210c58e12bfd",
+   "block": 53245797,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 349,
+   "header": {
+    "number": 53245797,
+    "timestamp": 1793280941,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x1748b5a4d261cbd627bdf13ca69e3019ebc50fe31e0b49fe15601bad7d44580e"
+   },
+   "apiTimestamp": "2026-10-29T13:35:41Z",
+   "apiHF": "0.999444434248254352",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "21.311912"
+  },
+  {
+   "txHash": "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295",
+   "block": 53257370,
+   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "txIndex": 367,
+   "header": {
+    "number": 53257370,
+    "timestamp": 1793304087,
+    "baseFee": 5274050,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x344aedadfd58638e820bc23cb7a915dd9f6ebd9888b492cfd0455c68257e1879"
+   },
+   "apiTimestamp": "2026-10-29T20:01:27Z",
+   "apiHF": "0.966764050020579042",
+   "collateralReserveId": 1,
+   "debtReserveId": 7,
+   "apiDebt": "201.319757"
+  },
+  {
+   "txHash": "0xe68649ee2d89a2ae7002e7dd10abfbf37e3967c1ca773b63833c0fd6a4747f98",
+   "block": 53257371,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 77,
+   "header": {
+    "number": 53257371,
+    "timestamp": 1793304089,
+    "baseFee": 5255131,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x344aedadfd58638e820bc23cb7a915dd9f6ebd9888b492cfd0455c68257e1879"
+   },
+   "apiTimestamp": "2026-10-29T20:01:29Z",
+   "apiHF": "0.979944549769274897",
+   "collateralReserveId": 1,
+   "debtReserveId": 7,
+   "apiDebt": "170.245431"
+  },
+  {
+   "txHash": "0x234c6a9f2296cef9287297015891cceda9743a5814ac99affd7d35432a7a0e46",
+   "block": 53280374,
+   "to": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+   "txIndex": 60,
+   "header": {
+    "number": 53280374,
+    "timestamp": 1793350095,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xbb04adeb4662dd06ac9f84a3574ac7ff50a40a287cba3108f3852272cbf047df"
+   },
+   "apiTimestamp": "2026-10-30T08:48:15Z",
+   "apiHF": "0.956249177636757781",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "0.043169"
+  },
+  {
+   "txHash": "0x2faed25608279454a1d69cc50c4d382e80436e164a6a0ec2226ea7fc78d6bc76",
+   "block": 53434664,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 53,
+   "header": {
+    "number": 53434664,
+    "timestamp": 1793658675,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x46396fb5844d97548a9bc0ec095c1ea5912ae97fb898e5fd34975fd016219e54"
+   },
+   "apiTimestamp": "2026-11-02T22:31:15Z",
+   "apiHF": "0.995349023683684277",
+   "collateralReserveId": 0,
+   "debtReserveId": 7,
+   "apiDebt": "4.156961"
+  },
+  {
+   "txHash": "0xbedd7bcc7387c25fb7884fc95a399928ca8e78a209869e5b47e6a7ea11af9d38",
+   "block": 53550168,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 420,
+   "header": {
+    "number": 53550168,
+    "timestamp": 1793889683,
+    "baseFee": 5694837,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x8c2ad77bb54bc0e27f78da662cffbe47e710adc269b0ee6ea12bc9350c9eb313"
+   },
+   "apiTimestamp": "2026-11-05T14:41:23Z",
+   "apiHF": "0.995874376281974196",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "79.168865"
+  },
+  {
+   "txHash": "0xfb749035642b74a251f7936123416eb3b11f995d7df73819311bc546e4fc5885",
+   "block": 53550614,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 404,
+   "header": {
+    "number": 53550614,
+    "timestamp": 1793890575,
+    "baseFee": 5673308,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xba1c241e54e5969c48d86fc9a19401f159fdb08249a1027ec122865d033b4266"
+   },
+   "apiTimestamp": "2026-11-05T14:56:15Z",
+   "apiHF": "0.998224788472890693",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "150.067845"
+  },
+  {
+   "txHash": "0x72fda86a2a1f4cf43b6b8b2488f2ae9c9703cbeddc3a01ab1bdf11146517265c",
+   "block": 53552255,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 58,
+   "header": {
+    "number": 53552255,
+    "timestamp": 1793893857,
+    "baseFee": 6037230,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x465eb9b77342c0a6431772304b75d71ace28b453982ce76af8c1c4866218b40f"
+   },
+   "apiTimestamp": "2026-11-05T15:50:57Z",
+   "apiHF": "0.994616226210599548",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "145.424531"
+  },
+  {
+   "txHash": "0xd38201633226232195a95025060bf186a9b62c0261d71d87a918516007f413d4",
+   "block": 53612209,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 53612209,
+    "timestamp": 1793912817,
+    "baseFee": 5065260,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x908d3840857e6b218cb768202441f8d7c83c096b64767a87c1ae6fe2e2de81b9"
+   },
+   "apiTimestamp": "2026-11-05T21:06:57Z",
+   "apiHF": "0.994951615790180176",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "5.568626"
+  },
+  {
+   "txHash": "0x269e82f91c031a70885d2f7078f7d329a8e0c39ccb2690f160fad648eae740c1",
+   "block": 53652038,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 18,
+   "header": {
+    "number": 53652038,
+    "timestamp": 1793920783,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x589b3f29d48bdcb575bc69760cd664f682c6e71757d4eb7f6a3e60ef6fbb0302"
+   },
+   "apiTimestamp": "2026-11-05T23:19:43Z",
+   "apiHF": "0.999399993465822962",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "3.111386"
+  },
+  {
+   "txHash": "0x861d3e88a9b5e7aa9196c452f64a8aae13109348f9b8a51fcc75aefe7d8ef529",
+   "block": 55052366,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 55052366,
+    "timestamp": 1794200848,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x94c57972038fab5dee2360b9c98e9b99a7ec91687fb7d168649123a5ae312fb8"
+   },
+   "apiTimestamp": "2026-11-09T05:07:28Z",
+   "apiHF": "0.997458708700920258",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "25.071226"
+  },
+  {
+   "txHash": "0x582f22c83f10f7c1026aa761d079b9e82dbca0b2ba6a5df1db6daf58e9a43ed4",
+   "block": 55221360,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 10,
+   "header": {
+    "number": 55221360,
+    "timestamp": 1794234647,
+    "baseFee": 5120408,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x0daac69102ae7e55599ab1988f4df23c81e0b2c05c13d80d2a2a6354d7668de5"
+   },
+   "apiTimestamp": "2026-11-09T14:30:47Z",
+   "apiHF": "0.99146404137818856",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "7.690179"
+  },
+  {
+   "txHash": "0xb988639b4c68de1deffd13afcad76b4fedbe097e0ae3a088184e63d967c03e78",
+   "block": 55652844,
+   "to": "0x03a6793b35788c0ff8eadE7b26b6310d20897989",
+   "txIndex": 4,
+   "header": {
+    "number": 55652844,
+    "timestamp": 1794320944,
+    "baseFee": 5008603,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x4cd3ce064a4258810cee415b24ab31c5a71c829b3e607c4359e4667947450c6f"
+   },
+   "apiTimestamp": "2026-11-10T14:29:04Z",
+   "apiHF": "0.995458873902018827",
+   "collateralReserveId": 1,
+   "debtReserveId": 7,
+   "apiDebt": "0.462395"
+  },
+  {
+   "txHash": "0x0cabf2ed2ebc979e4ef2c65c4f2fcf69084f2d541e398162982004304c3105cf",
+   "block": 55675737,
+   "to": "0xF000042D2b48921c234f15d167e7874F594f303e",
+   "txIndex": 2,
+   "header": {
+    "number": 55675737,
+    "timestamp": 1794325523,
+    "baseFee": 8037092,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xc51e1058f3cac105f5a742f509666259928ed0b43cb3adff41fad82d51a13dd8"
+   },
+   "apiTimestamp": "2026-11-10T15:45:23Z",
+   "apiHF": "0.999533297181031974",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "248.309708"
+  },
+  {
+   "txHash": "0xe50de789e3993e2fd07ffb6c54c965d5cb6f18d3a36e32a62fa1e0c668ee73e5",
+   "block": 56048071,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 56048071,
+    "timestamp": 1794399989,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xbe6a25a7923e6c0e5ad11c97bcd7a416dc7829277dad67b5dcb3f1ab485466f7"
+   },
+   "apiTimestamp": "2026-11-11T12:26:29Z",
+   "apiHF": "0.994056531097443289",
+   "collateralReserveId": 8,
+   "debtReserveId": 7,
+   "apiDebt": "7.043354"
+  },
+  {
+   "txHash": "0x18cbeb7b9dfe569b8c2cd922595b71ee5904b7f386a7180293cc130bfabd09a7",
+   "block": 56228804,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 30,
+   "header": {
+    "number": 56228804,
+    "timestamp": 1794436136,
+    "baseFee": 5099700,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x9897da379860124a7aa55ff9b265638ed1b402e4172efbce0e7291810ac1799f"
+   },
+   "apiTimestamp": "2026-11-11T22:28:56Z",
+   "apiHF": "0.979446885021614561",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "6.019887"
+  },
+  {
+   "txHash": "0x21fe073e09876cccd6b496e19685c13bc1f8170c67893d77e0a53d1450bea61f",
+   "block": 56228804,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 28,
+   "header": {
+    "number": 56228804,
+    "timestamp": 1794436136,
+    "baseFee": 5099700,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x9897da379860124a7aa55ff9b265638ed1b402e4172efbce0e7291810ac1799f"
+   },
+   "apiTimestamp": "2026-11-11T22:28:56Z",
+   "apiHF": "0.968101906562216967",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "1.115123"
+  },
+  {
+   "txHash": "0xac0dc4b8efcda276ebb7913b94700d03de6d23ba8441c3fa9154df69d9b540a2",
+   "block": 56228950,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 30,
+   "header": {
+    "number": 56228950,
+    "timestamp": 1794436165,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x5cb0ca6032135d807e2b3d20f4852963adf0eb4e1916f72344a0a740cb953d77"
+   },
+   "apiTimestamp": "2026-11-11T22:29:25Z",
+   "apiHF": "0.984892084410424969",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "283.803163"
+  },
+  {
+   "txHash": "0x1b891dbd21a2b2c768a940d162aa07ac9817a6ead714c32ccb988e759a732057",
+   "block": 56228950,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 29,
+   "header": {
+    "number": 56228950,
+    "timestamp": 1794436165,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x5cb0ca6032135d807e2b3d20f4852963adf0eb4e1916f72344a0a740cb953d77"
+   },
+   "apiTimestamp": "2026-11-11T22:29:25Z",
+   "apiHF": "0.990932181837019742",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "250.737102"
+  },
+  {
+   "txHash": "0x8331e5bc2602d6ac537387dd9732d04ae1b12a6dfac70c838cb0e834c576cc18",
+   "block": 56512315,
+   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "txIndex": 19,
+   "header": {
+    "number": 56512315,
+    "timestamp": 1794492838,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x5dcdf4d2a3973e4e8bad41575a68b1678b90f7241db71968b3c9470dc251d8e7"
+   },
+   "apiTimestamp": "2026-11-12T14:13:58Z",
+   "apiHF": "0.993710143679721148",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "50.171479"
+  },
+  {
+   "txHash": "0x391e8bf5424c7d880498710df8a3237fc9306a7d649361f77611b84a5ded172f",
+   "block": 58785209,
+   "to": "0xCbBd75db72dC26Df82158CaeA40C5238B1996409",
+   "txIndex": 9,
+   "header": {
+    "number": 58785209,
+    "timestamp": 1794947417,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xe563c9f129c3068adf1d84bedcc02bce0f3ad79b6715b711ba7c8fdfc719ff02"
+   },
+   "apiTimestamp": "2026-11-17T20:30:17Z",
+   "apiHF": "0.985124914334345993",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "0.012055"
+  },
+  {
+   "txHash": "0x9daa86e1a1607181fec96ecc59179c676a8035ab96ba8d1dff53cf7257f1cb7f",
+   "block": 59067978,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 59067978,
+    "timestamp": 1795003971,
+    "baseFee": 5000092,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x3c0a4034c389650289da1616f8e5657024301644ee7a16fd0aa08aa5c977e422"
+   },
+   "apiTimestamp": "2026-11-18T12:12:51Z",
+   "apiHF": "0.999999998938815733",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "912.014531"
+  },
+  {
+   "txHash": "0x9a1f00a9096500877d554aef573befde735e965410bef1f0cd23aec2a5d71858",
+   "block": 59656846,
+   "to": "0xF000042D2b48921c234f15d167e7874F594f303e",
+   "txIndex": 2,
+   "header": {
+    "number": 59656846,
+    "timestamp": 1795121744,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x126573c07c6427632fe5da767d572386258d0b4fc4bf6f52d70e914280486d0b"
+   },
+   "apiTimestamp": "2026-11-19T20:55:44Z",
+   "apiHF": "0.999149356303521321",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "1618.502717"
+  },
+  {
+   "txHash": "0xb8c12cbcd9b3d13755e42ec8549c8be20b0c6769490bdc61d31626d30071b7aa",
+   "block": 59668100,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 51,
+   "header": {
+    "number": 59668100,
+    "timestamp": 1795123995,
+    "baseFee": 5118021,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xf895aa39dbfe4eab1f89b5af8ef6a50d03e6c917fc32be72514ba8053e19f12e"
+   },
+   "apiTimestamp": "2026-11-19T21:33:15Z",
+   "apiHF": "0.99187788375090569",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "230.157296"
+  },
+  {
+   "txHash": "0x8588cd1bb58b7f66493216c1c458133de92d5fc05953dc4bc58b6d202f344a76",
+   "block": 59888687,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 5,
+   "header": {
+    "number": 59888687,
+    "timestamp": 1795168113,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x171657e144b964c306587d93a7b7567530a20b69684ca5f3ec19c038009833fe"
+   },
+   "apiTimestamp": "2026-11-20T09:48:33Z",
+   "apiHF": "0.999999999138927318",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "0.500007"
+  },
+  {
+   "txHash": "0x0abf9bf100cb55aad5e48e6ae0d9a6784bd00df26f15294687059c74dbdb28c1",
+   "block": 59891044,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 59891044,
+    "timestamp": 1795168584,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x5ea993d3f91925e84bd5c0a189e7666e90b498ac1d40919eca0f8dbbf568fea8"
+   },
+   "apiTimestamp": "2026-11-20T09:56:24Z",
+   "apiHF": "0.99941908567200537",
+   "collateralReserveId": 4,
+   "debtReserveId": 7,
+   "apiDebt": "336.663706"
+  },
+  {
+   "txHash": "0xd021272e0dc66329c612ba8d0de7ef5ae77c60a8df0ce625302341d23a2a1058",
+   "block": 59952799,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 59952799,
+    "timestamp": 1795180935,
+    "baseFee": 5027720,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x09ef74c39dddabdd897fdc155e7a889bd40a3566ce121180c38bad4816e6d618"
+   },
+   "apiTimestamp": "2026-11-20T13:22:15Z",
+   "apiHF": "0.999947092482464027",
+   "collateralReserveId": 0,
+   "debtReserveId": 7,
+   "apiDebt": "1344.444700"
+  },
+  {
+   "txHash": "0xe43a59d9d4bbdb06d2aec218b7d3aaf41cc512168599d45c004d093edbb13c3c",
+   "block": 60023356,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 4,
+   "header": {
+    "number": 60023356,
+    "timestamp": 1795195046,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x9da16bbd03999a00d566bc1a2721fb41de427a1e5ec93bf120e1b6da88431cd3"
+   },
+   "apiTimestamp": "2026-11-20T17:17:26Z",
+   "apiHF": "0.998045988052246287",
+   "collateralReserveId": 2,
+   "debtReserveId": 7,
+   "apiDebt": "3.000556"
+  },
+  {
+   "txHash": "0x70ce81d3d514de8ae82dc20969ca1ec21297026088b7b04f98b8693c5e873c79",
+   "block": 60058093,
+   "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "txIndex": 3,
+   "header": {
+    "number": 60058093,
+    "timestamp": 1795201994,
+    "baseFee": 5509719,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x420a070db3c123ecc1fcb4d039252e03bea9e5199f45bc2942118e708a6fc0aa"
+   },
+   "apiTimestamp": "2026-11-20T19:13:14Z",
+   "apiHF": "0.999106364128965261",
+   "collateralReserveId": 0,
+   "debtReserveId": 7,
+   "apiDebt": "9.805363"
+  },
+  {
+   "txHash": "0xb1ec094846008aead933e21bfdd4a65910351eacaf60f121aa522f60dc6da2e9",
+   "block": 60062079,
+   "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "txIndex": 2,
+   "header": {
+    "number": 60062079,
+    "timestamp": 1795202791,
+    "baseFee": 5944186,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xf200c1d485bcc5ebb9ba18d57f8a04b5136e095774cbe1f79aba13e0ef44b6c9"
+   },
+   "apiTimestamp": "2026-11-20T19:26:31Z",
+   "apiHF": "0.992340463596126619",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "10.036874"
+  },
+  {
+   "txHash": "0xb5eb9df543edf798acbdb791ea19599fa0f902e660b8afd74ab3635cd3394516",
+   "block": 60063885,
+   "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "txIndex": 2,
+   "header": {
+    "number": 60063885,
+    "timestamp": 1795203152,
+    "baseFee": 5246213,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xd7af54c7f69123f9258b9beee11453d64c85f214d632e4101dd68f78bd05dfcb"
+   },
+   "apiTimestamp": "2026-11-20T19:32:32Z",
+   "apiHF": "0.999230763791758271",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "200.214395"
+  },
+  {
+   "txHash": "0xc80005da85f88786d8e41cf6b107900e550e554a4a12d9d341a7086b0b1a050c",
+   "block": 60069884,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 4,
+   "header": {
+    "number": 60069884,
+    "timestamp": 1795204352,
+    "baseFee": 5003332,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xc5271d7deaa82d73f3f4d95a621a41398edecc1e4327721712b80e6c9d2a67c0"
+   },
+   "apiTimestamp": "2026-11-20T19:52:32Z",
+   "apiHF": "0.996257443489072391",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "2.008452"
+  },
+  {
+   "txHash": "0xed6ea57951b0720b7103b0dd3b77c0bfdfa80a33c7e26cfa506a959a32ffcf16",
+   "block": 60076789,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 2,
+   "header": {
+    "number": 60076789,
+    "timestamp": 1795205733,
+    "baseFee": 5027342,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x8be5eb1a28961d269ea32a0c2f208ee3e311f40d0231890cf759d10bf0c570ad"
+   },
+   "apiTimestamp": "2026-11-20T20:15:33Z",
+   "apiHF": "0.997823178949357508",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "14.881539"
+  },
+  {
+   "txHash": "0xc149c73aeab002517e6dcb9f2ad8a7c91d133d79e4e02ba7b06af2202dcf75ff",
+   "block": 60088859,
+   "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "txIndex": 2,
+   "header": {
+    "number": 60088859,
+    "timestamp": 1795208147,
+    "baseFee": 5285287,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x3c4c85bc0be4e905adce9b4f98b57b469375c6b41583f6312d58be86bd5e7217"
+   },
+   "apiTimestamp": "2026-11-20T20:55:47Z",
+   "apiHF": "0.994215562903932295",
+   "collateralReserveId": 2,
+   "debtReserveId": 7,
+   "apiDebt": "101.429528"
+  },
+  {
+   "txHash": "0x614c0e3b9b10ea216fcefb4b9f66f883b4bd4f6d4d67b5fe9459cf7e025cfe76",
+   "block": 62132711,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 65,
+   "header": {
+    "number": 62132711,
+    "timestamp": 1795616917,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xdc10ce5111b02c227e3394e0933a39a72a8cc2edf9c196951976dd18626f3461"
+   },
+   "apiTimestamp": "2026-11-25T14:28:37Z",
+   "apiHF": "0.986839909295181311",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "450.176794"
+  },
+  {
+   "txHash": "0x84ec69ef633342e8c1e0aac1e8026710053638b0291ca18a570727b2cee04b78",
+   "block": 62133755,
+   "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "txIndex": 40,
+   "header": {
+    "number": 62133755,
+    "timestamp": 1795617126,
+    "baseFee": 5942301,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x85876114a44da276d9f49f5c2702ed2eb84ca83b6431119ebf4a62bcdf0b06a4"
+   },
+   "apiTimestamp": "2026-11-25T14:32:06Z",
+   "apiHF": "0.996028713255101576",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "4195.173619"
+  },
+  {
+   "txHash": "0xa710f6b01da65aef11a8dfc3541011c374d2f94648bc4b40b526996075dc98aa",
+   "block": 63676374,
+   "to": "0xCbBd75db72dC26Df82158CaeA40C5238B1996409",
+   "txIndex": 12,
+   "header": {
+    "number": 63676374,
+    "timestamp": 1795925650,
+    "baseFee": 5000000,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xba42918c8f2d1a59a453ee633faeeb6b3aed9c27208f0049b850d0b2138609eb"
+   },
+   "apiTimestamp": "2026-11-29T04:14:10Z",
+   "apiHF": "0.999999999531819066",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "20.947480"
+  },
+  {
+   "txHash": "0xd9a8d2f58bfb3d6c91b50b60ad4183b01ba6a4a7f97774925baf117c9b39732b",
+   "block": 65597308,
+   "to": "0xfae1FB98a35Da8f11785b3d4a33dA6411d40ba8F",
+   "txIndex": 31,
+   "header": {
+    "number": 65597308,
+    "timestamp": 1796309837,
+    "baseFee": 13342352,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x90d80b3a6d8581b6d85eae526118e56b30a38b4e248bcada12564d86dbb228d4"
+   },
+   "apiTimestamp": "2026-12-03T14:57:17Z",
+   "apiHF": "0.997165235975943098",
+   "collateralReserveId": 0,
+   "debtReserveId": 7,
+   "apiDebt": "1444.356045"
+  },
+  {
+   "txHash": "0x5c5c6614a794b98b4b882e37222ad41b245cc9900870f063feabe8f4780e5422",
+   "block": 67268249,
+   "to": "0xa8FCeF0F8959BefcCd10060Df57e51FAd3Fb44Cc",
+   "txIndex": 3,
+   "header": {
+    "number": 67268249,
+    "timestamp": 1796644025,
+    "baseFee": 13165484,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0xcf265aa6b21b2766eac078e2e1805fbb28c72cad843868096b1657c8a9b386ca"
+   },
+   "apiTimestamp": "2026-12-07T11:47:05Z",
+   "apiHF": "0.9632015155233398",
+   "collateralReserveId": 6,
+   "debtReserveId": 7,
+   "apiDebt": "83.375944"
+  },
+  {
+   "txHash": "0x57eda6b92d10fa6c09cbf75a7e636ec9dfa7e9ea21d40f5064e20df9a093f0b1",
+   "block": 67280448,
+   "to": "0xa8FCeF0F8959BefcCd10060Df57e51FAd3Fb44Cc",
+   "txIndex": 3,
+   "header": {
+    "number": 67280448,
+    "timestamp": 1796646465,
+    "baseFee": 12106223,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x0d8f1ccbdc2c5f087d39b3cb9dc02bf686b9bdee32177a11d4cbd1308a471d01"
+   },
+   "apiTimestamp": "2026-12-07T12:27:45Z",
+   "apiHF": "0.997950033700648514",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "4.004760"
+  },
+  {
+   "txHash": "0x0c0b98b6122840ef70006388bb09f503a6fb607da3e9389875290c186ef905ec",
+   "block": 67319320,
+   "to": "0x4147D0f2a91AeDD5D2d051D448Dd7ddE8F63E9EF",
+   "txIndex": 24,
+   "header": {
+    "number": 67319320,
+    "timestamp": 1796654239,
+    "baseFee": 12912981,
+    "coinbase": "0x4200000000000000000000000000000000000011",
+    "prevrandao": "0x437071da34733714d576ba4a1cc4736144a8ae083e189495e7dd2e7de7d245a3"
+   },
+   "apiTimestamp": "2026-12-07T14:37:19Z",
+   "apiHF": "0.996752774433806574",
+   "collateralReserveId": 5,
+   "debtReserveId": 7,
+   "apiDebt": "2454.037557"
+  }
+ ],
+ "selection": {
+  "rule": "plan \u00a75 L3 + amendment 2: 2 lowest apiHF, 5 largest apiDebt, per uncovered collateral id its largest apiDebt, smallest apiDebt; ties on txHash; no widening, no substitutes",
+  "tierA": [
+   {
+    "txHash": "0x234c6a9f2296cef9287297015891cceda9743a5814ac99affd7d35432a7a0e46",
+    "reasons": [
+     "lowest apiHF"
+    ]
+   },
+   {
+    "txHash": "0x5c5c6614a794b98b4b882e37222ad41b245cc9900870f063feabe8f4780e5422",
+    "reasons": [
+     "lowest apiHF"
+    ]
+   },
+   {
+    "txHash": "0x84ec69ef633342e8c1e0aac1e8026710053638b0291ca18a570727b2cee04b78",
+    "reasons": [
+     "largest apiDebt"
+    ]
+   },
+   {
+    "txHash": "0x0c0b98b6122840ef70006388bb09f503a6fb607da3e9389875290c186ef905ec",
+    "reasons": [
+     "largest apiDebt"
+    ]
+   },
+   {
+    "txHash": "0x9a1f00a9096500877d554aef573befde735e965410bef1f0cd23aec2a5d71858",
+    "reasons": [
+     "largest apiDebt"
+    ]
+   },
+   {
+    "txHash": "0xd9a8d2f58bfb3d6c91b50b60ad4183b01ba6a4a7f97774925baf117c9b39732b",
+    "reasons": [
+     "largest apiDebt"
+    ]
+   },
+   {
+    "txHash": "0xd021272e0dc66329c612ba8d0de7ef5ae77c60a8df0ce625302341d23a2a1058",
+    "reasons": [
+     "largest apiDebt"
+    ]
+   },
+   {
+    "txHash": "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295",
+    "reasons": [
+     "largest apiDebt for collateral 1"
+    ]
+   },
+   {
+    "txHash": "0xbb555aeb6c1ee53188a9c5915ef3cfbff750af60235fc6698acba941bec1e158",
+    "reasons": [
+     "largest apiDebt for collateral 2"
+    ]
+   },
+   {
+    "txHash": "0xe50de789e3993e2fd07ffb6c54c965d5cb6f18d3a36e32a62fa1e0c668ee73e5",
+    "reasons": [
+     "largest apiDebt for collateral 8"
+    ]
+   },
+   {
+    "txHash": "0x391e8bf5424c7d880498710df8a3237fc9306a7d649361f77611b84a5ded172f",
+    "reasons": [
+     "smallest apiDebt"
+    ]
+   }
+  ],
+  "tierAExcluded": [
+   {
+    "txHash": "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295",
+    "reason": "D3 (g) status mismatch: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a has receipt status 0 (out of gas: gasUsed = gasLimit = 42000); the replay also runs out of gas, but the state-diff revert detector reads a halt as success. Excluded as pre-registered; collateral reserve 1 has no real-data Tier A case."
+   }
+  ],
+  "d3": [
+   {
+    "txHash": "0xc19f69a6f03bc7f2edd235e180fa1a1b4160c6547f06fe311c3a05c8d0997382",
+    "reasons": [
+     "D3 first direct-to-spoke"
+    ]
+   },
+   {
+    "txHash": "0xeae435367fbfdd29003822bce54b02f1bb692a412d0790fbcc6400dc7dcfa035",
+    "reasons": [
+     "D3 first bot-routed"
+    ]
+   }
+  ]
+ },
+ "excluded": []
+}

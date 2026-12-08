@@ -1,0 +1,41 @@
+{
+ "source": "eth_getBlockByNumber(full) and eth_getBlockReceipts on Base; built by py/scripts/diag_aave_liquidations.py",
+ "txHash": "0xeae435367fbfdd29003822bce54b02f1bb692a412d0790fbcc6400dc7dcfa035",
+ "block": 52037586,
+ "txIndex": 6,
+ "header": {
+  "number": 52037586,
+  "timestamp": 1790864519,
+  "baseFee": 5000000,
+  "coinbase": "0x4200000000000000000000000000000000000011",
+  "prevrandao": "0x832c05c8667066ce5509192cd931c3f4dc3a2ad80463d343d66fbc186555f4cd"
+ },
+ "receiptStatus": 1,
+ "priorCount": 5,
+ "priorHashes": [
+  "0xc8d6d1f9e0ae85ceab9dd82153f32e40353f716923f8fb86f8391c987c00e67d",
+  "0x3ce85b55b265afa5418ca71d4d919a1cb2efc4292f3190f81ee1294dd144b4c1",
+  "0x5002e48a8c2050581c75ed781b7bb1a95c2cecd13d1e58534596298ce077fcde",
+  "0xa06dffec22432f526f7e94a3b8cbc7023af8a842b276c3c1220cb33feed81ae8",
+  "0x154bc8e2c6b132440ad58260cb7cfb2734f513a0effc1efcadefba204a2fd6dc"
+ ],
+ "priorStatus": [
+  1,
+  0,
+  0,
+  1,
+  1
+ ],
+ "skipped": [
+  {
+   "hash": "0xe8b35ad9cff80b812778cb7a966f3a4b30050b74bc9d50add1499504bfbaedc8",
+   "type": "0x7e",
+   "reason": "deposit (system) tx, type 0x7e"
+  }
+ ],
+ "liquidationLogCount": 1,
+ "liquidationLogHashes": [
+  "0xaf8e60639d5a0b9c3adb3f2ccdd7a5432fb80bb08e436ffefabe6e5ba25ae8cd"
+ ],
+ "reportDeficitCount": 0
+}

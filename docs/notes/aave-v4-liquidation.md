@@ -53,6 +53,70 @@ Reproduce: fetch aave-v4 at c1856d5 into a scratch directory (never into this re
 - Prices: `AaveOracle._getSourcePrice` reads **`latestAnswer()`** ([AO] L80–88). For the 8 stock sources `latestAnswer() == latestRoundData().answer == getReservePrice` (amendment 3: PASS). USDC ("Capped USDC/USD") has only `latestAnswer`: 0.99954738 at this block.
 - `hub.getAssetDrawnIndex(7)` (USDC) = 1.005574825620192939921417903e27.
 
+## Fork mechanics (gate D3, 2026-12-08, `contracts/test/fork/ForkMechanics.fork.t.sol`, `contracts/script/fork_parity.sh`)
+**Why per-case CLI forks.** The Coinbase c-tokens (`0xB200…`) have the one-byte code `0xEF`, a Base-native token and
+not EVM bytecode. Foundry 1.8.7 runs them only with `--network base` and only on a CLI fork
+(`--fork-url … --fork-block-number …`). On a `vm.createSelectFork` fork, even with `--network base`, any call into
+them fails with `OpcodeNotFound`. The first D3 design (`createSelectFork(url, txHash)`) therefore failed for every
+liquidation that moves c-tokens. Anvil behaves the same way: `--network base` runs them, `--network ethereum` does not.
+
+**Design (owner approval of the D3 redesign).**
+- One forge invocation per case, on a CLI fork at block N−1 with `--network base`.
+- The test sets the block env to N (`roll`, `warp`, `fee`, `coinbase`, `prevrandao` from the header in the fixture).
+- It replays every earlier tx of block N in order. Only type-0x7e deposit (system) txs are skipped; each case file
+  lists them under `skipped`.
+- It then transacts the case.
+
+**Checks.**
+- (a) Fork position, chain id 8453, spoke impl, block env.
+- (b) The inner `spoke.liquidationCall` calldata is captured and `LiquidationCall` is emitted.
+- (c) `deal` works on USDC.
+- (d) A mocked `latestAnswer` reaches AaveOracle.
+- (e) Peak RSS.
+- (f) A c-token's `balanceOf` and `transfer` run.
+- (g) Every earlier tx's success or revert matches its receipt.
+- (h) `keccak256(abi.encode(topics, data))` of each replayed `LiquidationCall` equals the receipt's.
+- Fixtures store only the (h) hash, because the topics hold the borrower address (owner decision Q1). A grep for all
+  10 borrowers decoded at run time finds 0 matches in the committed fixtures.
+
+**Selection** (pre-registered: plan §5 L3 and amendment 2): 11 Tier A cases, plus D3's first direct and first
+bot-routed tx. The list is in `test/fixtures/aave_liquidations.json` under `.selection`.
+
+**Result.** 12 of 13 cases pass (a)–(h).
+- The D3 direct tx `0xc19f69a6` (318 earlier txs, 48 of them reverted on chain) and the bot-routed tx `0xeae4…a035`
+  both pass (b).
+- Final gate run (`script/fork_parity.sh`, warm cache): 12 of 12 cases pass, plus F04's fork test; exit 0; peak RSS
+  154 MB (under 3 GB); 3 min. The first cold run took 18.6 min.
+
+**Excluded: `0x469c7aa5…7295`**, the only Tier A case for collateral reserve 1 (amendment 2: reported, not patched,
+not substituted).
+- Earlier tx #116 of block 53,257,370 is `0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a`. It is a
+  type-0 ERC-20 `transfer` to `0x4409D339…A368`, a normal EVM token.
+- **On chain:** gas limit 42,000, gasUsed 42,000, status 0, no logs, so out of gas.
+  `debug_traceTransaction` is not on the Alchemy free tier, so I have no on-chain revert reason.
+- **In the replay:** the transfer frame got 20,368 gas (42,000 − 21,000 intrinsic − 632 calldata) and ended
+  `[OutOfGas]`, so the replay matches the chain. This is **not a gas-metering difference**.
+- **Cause of the mismatch:** the state-diff detector (`AccountAccess.reverted`) does not flag halts. In Foundry 1.8.7
+  the state diff marks frames that end in REVERT but not frames that halt (out of gas). For this tx the frame and all
+  its storage writes were recorded with `reverted = false`.
+- **Effect on (g):**
+  - An on-chain halt shows up as a mismatch, which is a false failure (this case).
+  - A halt that happens only in the replay would not be flagged. (h) still checks the liquidation's own log byte for
+    byte.
+  - In the 12 passing cases, every on-chain failed earlier tx was a REVERT, and the replay flagged each one.
+- `test_case_D3_detectorRegression` pins the detector on case `0xc19f69a6`: earlier tx #0 is a known success and #9 a
+  known REVERT.
+
+**Revert detector, first version.** It took the lowest-depth access record. That record is the cheatcode address
+itself (kind Extcodesize), so it read real reverts as successes. It now takes the first Call or Create, off the
+cheatcode address, at the lowest depth.
+
+**Memory.** Each earlier tx is replayed in an external self-call (`replayOne`). With 318 decoded state diffs in one
+frame, the test hit `MemoryOOG` at the 2^30 test gas limit.
+
+**One `to` is an EOA.** `0x8407699e…17c3` (5 txs, among them the excluded `0x469c`) has EIP-7702 delegation code
+(`0xef0100…`, 23 bytes). It is a liquidator's own account, not a borrower.
+
 ## Units
 | Quantity | Unit |
 |---|---|

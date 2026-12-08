@@ -94,7 +94,11 @@ From `py/` (env vars come from the repo-root `.env`):
 From `contracts/` (after `git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-contracts`):
 - `forge build` · `forge test` (offline; excludes `test/fork/**`) · `forge coverage --no-match-path "test/fork/**" --report summary`
 - Fork test (Base, env var `BASE_RPC_URL` from the repo-root `.env`, never printed):
-  `set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv`
+  `set -a && . ../.env && set +a && script/fork_parity.sh` (F05; read-only, chain 8453 only)
+  - Step 1 is the plain fork command, `FOUNDRY_PROFILE=fork forge test -vv`. It still works on its own for F04's fork
+    test, but it does not run the per-case Aave replay and parity tests, and says so in one line.
+  - Step 2 runs one CLI fork per Aave case: `--network base --fork-url … --fork-block-number N-1`.
+  - It exits non-zero unless F04's fork test passed and every selected case, minus `tierAExcluded`, ran and passed.
 - No broadcasts: Claude Code runs tests and dry runs only (D-019).
 
 From `research/spike/`:

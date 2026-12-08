@@ -25,7 +25,11 @@ Run: `cd py && uv run python scripts/diag_cre_forwarder.py` (D1 gate + D3) and `
 ## Commands
 - `forge build` · `forge test` (offline, no fork)
 - Fork test (Base, reads `BASE_RPC_URL` from the repo-root `.env`; the URL is never printed):
-  `set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv`
+  `set -a && . ../.env && set +a && script/fork_parity.sh` (F05; read-only, chain 8453 only)
+  - Step 1 is the plain fork command, `FOUNDRY_PROFILE=fork forge test -vv`. It still works on its own for F04's fork
+    test, but it does not run the per-case Aave replay and parity tests, and says so in one line.
+  - Step 2 runs one CLI fork per Aave case: `--network base --fork-url … --fork-block-number N-1`.
+  - It exits non-zero unless F04's fork test passed and every selected case, minus `tierAExcluded`, ran and passed.
 
 ## Contracts
 | File | Role |
