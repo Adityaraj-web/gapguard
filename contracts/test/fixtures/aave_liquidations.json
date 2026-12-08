@@ -8,6 +8,7 @@
    "txHash": "0xc19f69a6f03bc7f2edd235e180fa1a1b4160c6547f06fe311c3a05c8d0997382",
    "block": 51778182,
    "to": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+   "toKind": "contract",
    "txIndex": 319,
    "header": {
     "number": 51778182,
@@ -26,6 +27,7 @@
    "txHash": "0xeae435367fbfdd29003822bce54b02f1bb692a412d0790fbcc6400dc7dcfa035",
    "block": 52037586,
    "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "toKind": "contract",
    "txIndex": 6,
    "header": {
     "number": 52037586,
@@ -44,6 +46,7 @@
    "txHash": "0x98dbba0de970f877cb0410d7c762ac1370d5451802f66419cf770c3b21228538",
    "block": 52345653,
    "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "toKind": "contract",
    "txIndex": 110,
    "header": {
     "number": 52345653,
@@ -61,7 +64,8 @@
   {
    "txHash": "0xdd4cf22e3b2d6096bbe392a97288309a9457977e2046b9e95e968771709cd762",
    "block": 52605496,
-   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "toKind": "eoa7702",
+   "toHash": "0xf7bd18ee17b587f91cc2c29bd273f6ac8e7f8a501c7f8acd9823a9fa7a404802",
    "txIndex": 14,
    "header": {
     "number": 52605496,
@@ -79,7 +83,8 @@
   {
    "txHash": "0x8f060fc699b5ccd9ffd5966391b27fb3d4e75316680f04c823e33e2a063e2b53",
    "block": 52690901,
-   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "toKind": "eoa7702",
+   "toHash": "0xf7bd18ee17b587f91cc2c29bd273f6ac8e7f8a501c7f8acd9823a9fa7a404802",
    "txIndex": 144,
    "header": {
     "number": 52690901,
@@ -98,6 +103,7 @@
    "txHash": "0xb5da2ff3b0360edd89c799c40017cce9e2ee59f6c738f59db42eab7032f1f2a2",
    "block": 52916556,
    "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "toKind": "contract",
    "txIndex": 142,
    "header": {
     "number": 52916556,
@@ -116,6 +122,7 @@
    "txHash": "0xbb555aeb6c1ee53188a9c5915ef3cfbff750af60235fc6698acba941bec1e158",
    "block": 52916796,
    "to": "0xa14f2d3c5b761e4038DCF72216e60227ba11DEBF",
+   "toKind": "contract",
    "txIndex": 153,
    "header": {
     "number": 52916796,
@@ -134,6 +141,7 @@
    "txHash": "0xd703f2e692073a8d9d62e40b1a3c6c69015fd9731951454af0dfd6c2379aa00b",
    "block": 52916916,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 1,
    "header": {
     "number": 52916916,
@@ -152,6 +160,7 @@
    "txHash": "0x9864a158e779511d47165d6a2cdb0c627fe00fa67d450acba0bb164b643112db",
    "block": 52966886,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 1,
    "header": {
     "number": 52966886,
@@ -169,7 +178,8 @@
   {
    "txHash": "0x411df8aa74b618406a6a606a917dc792c687dbb5fa22f23f8b948afdd57271f2",
    "block": 53091740,
-   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "toKind": "eoa7702",
+   "toHash": "0xf7bd18ee17b587f91cc2c29bd273f6ac8e7f8a501c7f8acd9823a9fa7a404802",
    "txIndex": 165,
    "header": {
     "number": 53091740,
@@ -188,6 +198,7 @@
    "txHash": "0xb33a9032947fa24c8370065fde7c24a0326235f2b337e1b11d8f76bcf0176774",
    "block": 53214205,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 58,
    "header": {
     "number": 53214205,
@@ -206,6 +217,7 @@
    "txHash": "0x846b957e67395d0a9a87f02c80f1530d5322a6c6aa9f263d6cf79eddbcd0b51c",
    "block": 53214205,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 34,
    "header": {
     "number": 53214205,
@@ -224,6 +236,7 @@
    "txHash": "0x597bc3ae89cd98f327385e1dc338a86e8bbf90b7e8ca6d7a3e10376482f8c635",
    "block": 53245784,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 170,
    "header": {
     "number": 53245784,
@@ -242,6 +255,7 @@
    "txHash": "0x02244c8fcbeaac26e7f3d9bb2ad0d6a28b0d04c27dee51c184ed210c58e12bfd",
    "block": 53245797,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 349,
    "header": {
     "number": 53245797,
@@ -259,7 +273,8 @@
   {
    "txHash": "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295",
    "block": 53257370,
-   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "toKind": "eoa7702",
+   "toHash": "0xf7bd18ee17b587f91cc2c29bd273f6ac8e7f8a501c7f8acd9823a9fa7a404802",
    "txIndex": 367,
    "header": {
     "number": 53257370,
@@ -278,6 +293,7 @@
    "txHash": "0xe68649ee2d89a2ae7002e7dd10abfbf37e3967c1ca773b63833c0fd6a4747f98",
    "block": 53257371,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 77,
    "header": {
     "number": 53257371,
@@ -296,6 +312,7 @@
    "txHash": "0x234c6a9f2296cef9287297015891cceda9743a5814ac99affd7d35432a7a0e46",
    "block": 53280374,
    "to": "0x17905Db0e4A3514467539956c084180616AE7B8D",
+   "toKind": "contract",
    "txIndex": 60,
    "header": {
     "number": 53280374,
@@ -314,6 +331,7 @@
    "txHash": "0x2faed25608279454a1d69cc50c4d382e80436e164a6a0ec2226ea7fc78d6bc76",
    "block": 53434664,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 53,
    "header": {
     "number": 53434664,
@@ -332,6 +350,7 @@
    "txHash": "0xbedd7bcc7387c25fb7884fc95a399928ca8e78a209869e5b47e6a7ea11af9d38",
    "block": 53550168,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 420,
    "header": {
     "number": 53550168,
@@ -350,6 +369,7 @@
    "txHash": "0xfb749035642b74a251f7936123416eb3b11f995d7df73819311bc546e4fc5885",
    "block": 53550614,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 404,
    "header": {
     "number": 53550614,
@@ -368,6 +388,7 @@
    "txHash": "0x72fda86a2a1f4cf43b6b8b2488f2ae9c9703cbeddc3a01ab1bdf11146517265c",
    "block": 53552255,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 58,
    "header": {
     "number": 53552255,
@@ -386,6 +407,7 @@
    "txHash": "0xd38201633226232195a95025060bf186a9b62c0261d71d87a918516007f413d4",
    "block": 53612209,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 53612209,
@@ -404,6 +426,7 @@
    "txHash": "0x269e82f91c031a70885d2f7078f7d329a8e0c39ccb2690f160fad648eae740c1",
    "block": 53652038,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 18,
    "header": {
     "number": 53652038,
@@ -422,6 +445,7 @@
    "txHash": "0x861d3e88a9b5e7aa9196c452f64a8aae13109348f9b8a51fcc75aefe7d8ef529",
    "block": 55052366,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 55052366,
@@ -440,6 +464,7 @@
    "txHash": "0x582f22c83f10f7c1026aa761d079b9e82dbca0b2ba6a5df1db6daf58e9a43ed4",
    "block": 55221360,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 10,
    "header": {
     "number": 55221360,
@@ -458,6 +483,7 @@
    "txHash": "0xb988639b4c68de1deffd13afcad76b4fedbe097e0ae3a088184e63d967c03e78",
    "block": 55652844,
    "to": "0x03a6793b35788c0ff8eadE7b26b6310d20897989",
+   "toKind": "contract",
    "txIndex": 4,
    "header": {
     "number": 55652844,
@@ -476,6 +502,7 @@
    "txHash": "0x0cabf2ed2ebc979e4ef2c65c4f2fcf69084f2d541e398162982004304c3105cf",
    "block": 55675737,
    "to": "0xF000042D2b48921c234f15d167e7874F594f303e",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 55675737,
@@ -494,6 +521,7 @@
    "txHash": "0xe50de789e3993e2fd07ffb6c54c965d5cb6f18d3a36e32a62fa1e0c668ee73e5",
    "block": 56048071,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 56048071,
@@ -512,6 +540,7 @@
    "txHash": "0x18cbeb7b9dfe569b8c2cd922595b71ee5904b7f386a7180293cc130bfabd09a7",
    "block": 56228804,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 30,
    "header": {
     "number": 56228804,
@@ -530,6 +559,7 @@
    "txHash": "0x21fe073e09876cccd6b496e19685c13bc1f8170c67893d77e0a53d1450bea61f",
    "block": 56228804,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 28,
    "header": {
     "number": 56228804,
@@ -548,6 +578,7 @@
    "txHash": "0xac0dc4b8efcda276ebb7913b94700d03de6d23ba8441c3fa9154df69d9b540a2",
    "block": 56228950,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 30,
    "header": {
     "number": 56228950,
@@ -566,6 +597,7 @@
    "txHash": "0x1b891dbd21a2b2c768a940d162aa07ac9817a6ead714c32ccb988e759a732057",
    "block": 56228950,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 29,
    "header": {
     "number": 56228950,
@@ -583,7 +615,8 @@
   {
    "txHash": "0x8331e5bc2602d6ac537387dd9732d04ae1b12a6dfac70c838cb0e834c576cc18",
    "block": 56512315,
-   "to": "0x8407699e359aE158bd7ec0668600cc19A79F17c3",
+   "toKind": "eoa7702",
+   "toHash": "0xf7bd18ee17b587f91cc2c29bd273f6ac8e7f8a501c7f8acd9823a9fa7a404802",
    "txIndex": 19,
    "header": {
     "number": 56512315,
@@ -602,6 +635,7 @@
    "txHash": "0x391e8bf5424c7d880498710df8a3237fc9306a7d649361f77611b84a5ded172f",
    "block": 58785209,
    "to": "0xCbBd75db72dC26Df82158CaeA40C5238B1996409",
+   "toKind": "contract",
    "txIndex": 9,
    "header": {
     "number": 58785209,
@@ -620,6 +654,7 @@
    "txHash": "0x9daa86e1a1607181fec96ecc59179c676a8035ab96ba8d1dff53cf7257f1cb7f",
    "block": 59067978,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 59067978,
@@ -638,6 +673,7 @@
    "txHash": "0x9a1f00a9096500877d554aef573befde735e965410bef1f0cd23aec2a5d71858",
    "block": 59656846,
    "to": "0xF000042D2b48921c234f15d167e7874F594f303e",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 59656846,
@@ -656,6 +692,7 @@
    "txHash": "0xb8c12cbcd9b3d13755e42ec8549c8be20b0c6769490bdc61d31626d30071b7aa",
    "block": 59668100,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 51,
    "header": {
     "number": 59668100,
@@ -674,6 +711,7 @@
    "txHash": "0x8588cd1bb58b7f66493216c1c458133de92d5fc05953dc4bc58b6d202f344a76",
    "block": 59888687,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 5,
    "header": {
     "number": 59888687,
@@ -692,6 +730,7 @@
    "txHash": "0x0abf9bf100cb55aad5e48e6ae0d9a6784bd00df26f15294687059c74dbdb28c1",
    "block": 59891044,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 59891044,
@@ -710,6 +749,7 @@
    "txHash": "0xd021272e0dc66329c612ba8d0de7ef5ae77c60a8df0ce625302341d23a2a1058",
    "block": 59952799,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 59952799,
@@ -728,6 +768,7 @@
    "txHash": "0xe43a59d9d4bbdb06d2aec218b7d3aaf41cc512168599d45c004d093edbb13c3c",
    "block": 60023356,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 4,
    "header": {
     "number": 60023356,
@@ -746,6 +787,7 @@
    "txHash": "0x70ce81d3d514de8ae82dc20969ca1ec21297026088b7b04f98b8693c5e873c79",
    "block": 60058093,
    "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "toKind": "contract",
    "txIndex": 3,
    "header": {
     "number": 60058093,
@@ -764,6 +806,7 @@
    "txHash": "0xb1ec094846008aead933e21bfdd4a65910351eacaf60f121aa522f60dc6da2e9",
    "block": 60062079,
    "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 60062079,
@@ -782,6 +825,7 @@
    "txHash": "0xb5eb9df543edf798acbdb791ea19599fa0f902e660b8afd74ab3635cd3394516",
    "block": 60063885,
    "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 60063885,
@@ -800,6 +844,7 @@
    "txHash": "0xc80005da85f88786d8e41cf6b107900e550e554a4a12d9d341a7086b0b1a050c",
    "block": 60069884,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 4,
    "header": {
     "number": 60069884,
@@ -818,6 +863,7 @@
    "txHash": "0xed6ea57951b0720b7103b0dd3b77c0bfdfa80a33c7e26cfa506a959a32ffcf16",
    "block": 60076789,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 60076789,
@@ -836,6 +882,7 @@
    "txHash": "0xc149c73aeab002517e6dcb9f2ad8a7c91d133d79e4e02ba7b06af2202dcf75ff",
    "block": 60088859,
    "to": "0xfAAB09C4E7dD30E6bd98A4C9D215bc52bB8Ff2AE",
+   "toKind": "contract",
    "txIndex": 2,
    "header": {
     "number": 60088859,
@@ -854,6 +901,7 @@
    "txHash": "0x614c0e3b9b10ea216fcefb4b9f66f883b4bd4f6d4d67b5fe9459cf7e025cfe76",
    "block": 62132711,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 65,
    "header": {
     "number": 62132711,
@@ -872,6 +920,7 @@
    "txHash": "0x84ec69ef633342e8c1e0aac1e8026710053638b0291ca18a570727b2cee04b78",
    "block": 62133755,
    "to": "0x5AC9bC14376BF2727C6211960Cf3cEC1e2f295bd",
+   "toKind": "contract",
    "txIndex": 40,
    "header": {
     "number": 62133755,
@@ -890,6 +939,7 @@
    "txHash": "0xa710f6b01da65aef11a8dfc3541011c374d2f94648bc4b40b526996075dc98aa",
    "block": 63676374,
    "to": "0xCbBd75db72dC26Df82158CaeA40C5238B1996409",
+   "toKind": "contract",
    "txIndex": 12,
    "header": {
     "number": 63676374,
@@ -908,6 +958,7 @@
    "txHash": "0xd9a8d2f58bfb3d6c91b50b60ad4183b01ba6a4a7f97774925baf117c9b39732b",
    "block": 65597308,
    "to": "0xfae1FB98a35Da8f11785b3d4a33dA6411d40ba8F",
+   "toKind": "contract",
    "txIndex": 31,
    "header": {
     "number": 65597308,
@@ -926,6 +977,7 @@
    "txHash": "0x5c5c6614a794b98b4b882e37222ad41b245cc9900870f063feabe8f4780e5422",
    "block": 67268249,
    "to": "0xa8FCeF0F8959BefcCd10060Df57e51FAd3Fb44Cc",
+   "toKind": "contract",
    "txIndex": 3,
    "header": {
     "number": 67268249,
@@ -944,6 +996,7 @@
    "txHash": "0x57eda6b92d10fa6c09cbf75a7e636ec9dfa7e9ea21d40f5064e20df9a093f0b1",
    "block": 67280448,
    "to": "0xa8FCeF0F8959BefcCd10060Df57e51FAd3Fb44Cc",
+   "toKind": "contract",
    "txIndex": 3,
    "header": {
     "number": 67280448,
@@ -962,6 +1015,7 @@
    "txHash": "0x0c0b98b6122840ef70006388bb09f503a6fb607da3e9389875290c186ef905ec",
    "block": 67319320,
    "to": "0x4147D0f2a91AeDD5D2d051D448Dd7ddE8F63E9EF",
+   "toKind": "contract",
    "txIndex": 24,
    "header": {
     "number": 67319320,
@@ -1047,13 +1101,20 @@
     ]
    }
   ],
-  "tierAExcluded": [
+  "tierAExcluded": [],
+  "tierARestored": [
    {
     "txHash": "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295",
-    "reason": "D3 (g) status mismatch: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a has receipt status 0 (out of gas: gasUsed = gasLimit = 42000); the replay also runs out of gas, but the state-diff revert detector reads a halt as success. Excluded as pre-registered; collateral reserve 1 has no real-data Tier A case."
+    "history": "excluded at commit 3: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a ran out of gas on chain (gasUsed = gasLimit = 42000, status 0) and the state-diff detector read the halt as a success. Restored after the detector counts halts (frame gas > 0 and none left): (g) 0 mismatches over 366 earlier txs, (h) equal, Tier A parity exact."
    }
   ],
   "tierBRule": "plan \u00a75 L3 Tier B: the 3 largest-apiDebt Tier A cases (after exclusions); mocked prices at HF ~0.95, ~0.85, a crash, and cover binding at half the debt to target",
+  "tierBDustRule": "owner item 4 (2026-12-08), pre-registered before running: the debt-dust Tier A case with the largest apiDebt (0xd9a8d2f5); scenarios mustNotLeaveDust (cover = full debt - 1 unit, real price) and collDust (common price factor reaching the collateral-dust path, or reported unreachable)",
+  "tierBDust": [
+   {
+    "txHash": "0xd9a8d2f58bfb3d6c91b50b60ad4183b01ba6a4a7f97774925baf117c9b39732b"
+   }
+  ],
   "tierB": [
    {
     "txHash": "0x84ec69ef633342e8c1e0aac1e8026710053638b0291ca18a570727b2cee04b78"

@@ -80,6 +80,12 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - *Note for F08:* any Anvil fork that moves c-tokens must run with `--network base`.
   - Foundry's state-diff recording (`AccountAccess.reverted`) marks frames that end in REVERT but not halts such as
     out of gas. So a replayed tx's status cannot be read from it alone (`docs/notes/aave-v4-liquidation.md`, D3).
+    - After `vm.transact`, `vm.lastCallGas()` reports the tx's top frame: limit = tx gas limit minus intrinsic gas, and
+      `gasRemaining == 0` after a halt.
+    - For a contract-creation tx it does not: it still holds the previous call.
+    - Debug-trace recording (`isOutOfGas`) needs `-vvv`.
+  - `vm.revertToState` does not undo `vm.mockCall`; call `vm.clearMockedCalls()` as well
+    (`test_case_tierB_mockLeakControl`). *Note for F08:* clear mocks between replayed scenarios.
 - **CRE**
   - Install with `curl -sSL https://app.chain.link/cre/install.sh | bash`.
   - `cre workflow simulate` dry-runs on-chain writes unless you pass `--broadcast`.

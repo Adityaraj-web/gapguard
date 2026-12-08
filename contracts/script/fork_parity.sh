@@ -11,7 +11,8 @@
 # Gate: a full run (no arguments) exits 0 only if every step passed, F04's CoinbaseFeed fork test ran and passed, the
 # number of cases whose replay test ran and passed equals the selected cases (d3 + tierA, deduplicated) minus
 # .selection.tierAExcluded, the Tier A parity test passed for every tierA case minus tierAExcluded, and the Tier B
-# parity test passed for every tierB case. A run where tests skip therefore fails. The PARITY lines are repeated in
+# parity test passed for every tierB case, the dust parity test and the mock leak control passed on every tierBDust
+# case, and the halt detector regression passed on case 0x469c7aa5. A run where tests skip therefore fails. The PARITY lines are repeated in
 # the summary. --only/--case runs are partial: they check their own
 # counts and say PARTIAL.
 # It never sends anything: no broadcast, no keys, no accounts, no cast send. It refuses any chain id but 8453 and exits
@@ -64,6 +65,9 @@ F04_RAN=0
 CASES_RAN=0
 PARITY_A=0
 PARITY_B=0
+PARITY_BD=0
+MOCKCTL=0
+HALT=0
 PARITY_LINES="$TMP/parity.txt"
 : > "$PARITY_LINES"
 
@@ -93,6 +97,10 @@ if [[ -z "$ONLY" || "$ONLY" == cases ]]; then
     grep -q '^\[PASS\] test_case_D3abgh_replay()' "$LAST" && CASES_RAN=$((CASES_RAN + 1))
     grep -q '^\[PASS\] test_case_parity_tierA()' "$LAST" && PARITY_A=$((PARITY_A + 1))
     grep -q '^\[PASS\] test_case_parity_tierB()' "$LAST" && PARITY_B=$((PARITY_B + 1))
+    grep -q '^\[PASS\] test_case_parity_tierBDust()' "$LAST" && PARITY_BD=$((PARITY_BD + 1))
+    grep -q '^\[PASS\] test_case_tierB_mockLeakControl()' "$LAST" && MOCKCTL=$((MOCKCTL + 1))
+    grep -q '^\[PASS\] test_case_D3_detectorHaltReadsFailed()' "$LAST" && HALT=$((HALT + 1))
+    grep -E '^\s*PARITY-UNREACHABLE' "$LAST" | sed 's/^ *//' >> "$PARITY_LINES" || true
     grep -E '^\s*PARITY ' "$LAST" | sed 's/^ *//' >> "$PARITY_LINES" || true
     unset GG_CASE
   done
@@ -106,7 +114,11 @@ if [[ -z "$ONLY" && -z "$CASE" ]]; then
   want_b=$(jq -r '.selection.tierB | length' "$FIXTURE")
   [[ $PARITY_A -eq $want_a ]] || FAILED+=("Tier A parity passed $PARITY_A, expected $want_a")
   [[ $PARITY_B -eq $want_b ]] || FAILED+=("Tier B parity passed $PARITY_B, expected $want_b")
-  echo "F04 CoinbaseFeed ran: $F04_RAN; cases passed: $CASES_RAN of ${#cases[@]}; Tier A parity: $PARITY_A of $want_a; Tier B parity: $PARITY_B of $want_b"
+  want_bd=$(jq -r '.selection.tierBDust | length' "$FIXTURE")
+  [[ $PARITY_BD -eq $want_bd ]] || FAILED+=("Tier B dust parity passed $PARITY_BD, expected $want_bd")
+  [[ $MOCKCTL -eq $want_bd ]] || FAILED+=("mock leak control passed $MOCKCTL, expected $want_bd")
+  [[ $HALT -eq 1 ]] || FAILED+=("halt detector regression (case 0x469c7aa5) passed $HALT, expected 1")
+  echo "F04 CoinbaseFeed ran: $F04_RAN; cases passed: $CASES_RAN of ${#cases[@]}; Tier A parity: $PARITY_A of $want_a; Tier B parity: $PARITY_B of $want_b; Tier B dust: $PARITY_BD of $want_bd; mock control: $MOCKCTL; halt regression: $HALT"
   echo "--- parity lines"
   cat "$PARITY_LINES"
 else

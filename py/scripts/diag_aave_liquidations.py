@@ -39,12 +39,16 @@ DEFICIT_TOPIC = "0x" + keccak(text="ReportDeficit(uint256,address,uint256,(int25
 DEPOSIT_TYPE = "0x7e"
 # Tier A cases excluded by a D3 result (amendment 2: report, never patch, never substitute). Recorded by hand from the
 # D3 run of 2026-12-08; docs/notes/aave-v4-liquidation.md "D3" has the diagnostic.
-TIER_A_EXCLUDED = {
+TIER_A_EXCLUDED: dict[str, str] = {}
+
+# Excluded at commit 3 (D3 (g) status mismatch), restored by the halt-aware detector (owner fix, 2026-12-08), only after
+# it passed (g), (h) and every Tier A parity field at 0 wei. Kept here so the history stays in the fixture.
+TIER_A_RESTORED = {
     "0x469c7aa5ed8a92edd568ae04658bf845d2d6192bd627f8d466b023aee7ff7295": (
-        "D3 (g) status mismatch: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a "
-        "has receipt status 0 (out of gas: gasUsed = gasLimit = 42000); the replay also runs out of gas, but the "
-        "state-diff revert detector reads a halt as success. Excluded as pre-registered; collateral reserve 1 has no "
-        "real-data Tier A case."
+        "excluded at commit 3: earlier tx #116 0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a ran "
+        "out of gas on chain (gasUsed = gasLimit = 42000, status 0) and the state-diff detector read the halt as a "
+        "success. Restored after the detector counts halts (frame gas > 0 and none left): (g) 0 mismatches over 366 "
+        "earlier txs, (h) equal, Tier A parity exact."
     ),
 }
 
@@ -76,13 +80,15 @@ def case_file(r: R.RPC, row: dict) -> dict:
     assert [t["hash"] for t in txs] == [x["transactionHash"] for x in rcs], "block txs and receipts disagree"
     idx = next(i for i, t in enumerate(txs) if t["hash"].lower() == row["txHash"].lower())
     assert idx == row["txIndex"]
-    prior, status, skipped = [], [], []
+    prior, status, gas_limit, gas_used, skipped = [], [], [], [], []
     for t, rc in zip(txs[:idx], rcs[:idx]):
         if t["type"] == DEPOSIT_TYPE:
             skipped.append({"hash": t["hash"], "type": t["type"], "reason": "deposit (system) tx, type 0x7e"})
         else:
             prior.append(t["hash"])
             status.append(int(rc["status"], 16))
+            gas_limit.append(int(t["gas"], 16))
+            gas_used.append(int(rc["gasUsed"], 16))
     rc = rcs[idx]
     spoke = SPOKE.lower()
     liq = ["0x" + keccak(encode(["bytes32[]", "bytes"], [[bytes.fromhex(x[2:]) for x in lg["topics"]],
@@ -99,6 +105,8 @@ def case_file(r: R.RPC, row: dict) -> dict:
         "priorCount": len(prior),
         "priorHashes": prior,
         "priorStatus": status,
+        "priorGasLimit": gas_limit,  # diagnostic only (replay gas vs receipt), not a pass rule
+        "priorGasUsed": gas_used,
         "skipped": skipped,
         "liquidationLogCount": len(liq),
         "liquidationLogHashes": liq,
@@ -142,10 +150,15 @@ def main() -> int:
         impl = "0x" + slot[-40:]
         rid = int(base64.b64decode(a["collateralReserve"]["id"]).decode().split("::")[-1])
         drid = int(base64.b64decode(a["debtReserve"]["id"]).decode().split("::")[-1])
+        code = r.call("eth_getCode", [tx["to"], hex(block)])
+        to_kind = "contract" if len(code) > 2 and not code.startswith("0xef0100") else (
+            "eoa7702" if code.startswith("0xef0100") else "eoa")
+        to_fields = {"to": R.checksum(tx["to"]), "toKind": to_kind} if to_kind == "contract" else {
+            "toKind": to_kind, "toHash": "0x" + keccak(bytes.fromhex(tx["to"][2:])).hex()}
         row = {
             "txHash": a["txHash"],
             "block": block,
-            "to": R.checksum(tx["to"]),
+            **to_fields,
             "txIndex": int(tx["transactionIndex"], 16),
             "header": {
                 "number": block,
@@ -165,10 +178,10 @@ def main() -> int:
             excluded.append(row)
         else:
             keep.append(row)
-        t(f"{a['txHash']} block {block} to {row['to']} coll {rid} HF {row['apiHF'][:8]} debt {row['apiDebt']} impl_ok={impl.lower() == IMPL}")
+        t(f"{a['txHash']} block {block} to {row.get('to', row['toKind'])} coll {rid} HF {row['apiHF'][:8]} debt {row['apiDebt']} impl_ok={impl.lower() == IMPL}")
     sel = select(keep)
-    direct = [k for k in keep if k["to"].lower() == SPOKE.lower()]
-    bot = [k for k in keep if k["to"].lower() != SPOKE.lower()]
+    direct = [k for k in keep if k.get("to", "").lower() == SPOKE.lower()]
+    bot = [k for k in keep if k.get("to", "").lower() != SPOKE.lower()]
     d3 = [{"txHash": direct[0]["txHash"], "reasons": ["D3 first direct-to-spoke"]},
           {"txHash": bot[0]["txHash"], "reasons": ["D3 first bot-routed"]}]
     t(f"Tier A selection ({len(sel)}):")
@@ -195,8 +208,13 @@ def main() -> int:
             "largest apiDebt, smallest apiDebt; ties on txHash; no widening, no substitutes",
             "tierA": sel,
             "tierAExcluded": [{"txHash": h, "reason": w} for h, w in TIER_A_EXCLUDED.items()],
+            "tierARestored": [{"txHash": h, "history": w} for h, w in TIER_A_RESTORED.items()],
             "tierBRule": "plan §5 L3 Tier B: the 3 largest-apiDebt Tier A cases (after exclusions); mocked prices at HF "
             "~0.95, ~0.85, a crash, and cover binding at half the debt to target",
+            "tierBDustRule": "owner item 4 (2026-12-08), pre-registered before running: the debt-dust Tier A case with "
+            "the largest apiDebt (0xd9a8d2f5); scenarios mustNotLeaveDust (cover = full debt - 1 unit, real price) "
+            "and collDust (common price factor reaching the collateral-dust path, or reported unreachable)",
+            "tierBDust": [{"txHash": "0xd9a8d2f58bfb3d6c91b50b60ad4183b01ba6a4a7f97774925baf117c9b39732b"}],
             "tierB": [{"txHash": r["txHash"]} for r in sorted(
                 (k for k in keep if k["txHash"] in {c["txHash"] for c in sel} and k["txHash"] not in TIER_A_EXCLUDED),
                 key=lambda r: (Decimal(r["apiDebt"]), r["txHash"]), reverse=True)[:3]],
@@ -205,7 +223,7 @@ def main() -> int:
         "excluded": excluded,
     }
     OUT.write_text(json.dumps(doc, indent=1) + "\n")
-    t(f"kept {len(keep)}  excluded {len(excluded)}  direct-to-spoke {sum(k['to'].lower() == SPOKE.lower() for k in keep)}")
+    t(f"kept {len(keep)}  excluded {len(excluded)}  direct-to-spoke {len(direct)}")
     t(f"[wrote {OUT.relative_to(paths.REPO)}]  RPC calls {dict(r.methods)}")
     t.save()
     return 0

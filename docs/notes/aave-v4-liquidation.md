@@ -88,24 +88,38 @@ bot-routed tx. The list is in `test/fixtures/aave_liquidations.json` under `.sel
 - Final gate run (`script/fork_parity.sh`, warm cache): 12 of 12 cases pass, plus F04's fork test; exit 0; peak RSS
   154 MB (under 3 GB); 3 min. The first cold run took 18.6 min.
 
-**Excluded: `0x469c7aa5…7295`**, the only Tier A case for collateral reserve 1 (amendment 2: reported, not patched,
-not substituted).
+**`0x469c7aa5…7295`: excluded at commit 3, restored by the halt fix.** It is the only Tier A case for collateral
+reserve 1.
 - Earlier tx #116 of block 53,257,370 is `0x6f1218a7b0c0232e587d9feef7b4e98f54325d936b126cd1dd474d4736a1040a`. It is a
   type-0 ERC-20 `transfer` to `0x4409D339…A368`, a normal EVM token.
 - **On chain:** gas limit 42,000, gasUsed 42,000, status 0, no logs, so out of gas.
   `debug_traceTransaction` is not on the Alchemy free tier, so I have no on-chain revert reason.
-- **In the replay:** the transfer frame got 20,368 gas (42,000 − 21,000 intrinsic − 632 calldata) and ended
-  `[OutOfGas]`, so the replay matches the chain. This is **not a gas-metering difference**.
-- **Cause of the mismatch:** the state-diff detector (`AccountAccess.reverted`) does not flag halts. In Foundry 1.8.7
-  the state diff marks frames that end in REVERT but not frames that halt (out of gas). For this tx the frame and all
-  its storage writes were recorded with `reverted = false`.
-- **Effect on (g):**
-  - An on-chain halt shows up as a mismatch, which is a false failure (this case).
-  - A halt that happens only in the replay would not be flagged. (h) still checks the liquidation's own log byte for
-    byte.
-  - In the 12 passing cases, every on-chain failed earlier tx was a REVERT, and the replay flagged each one.
-- `test_case_D3_detectorRegression` pins the detector on case `0xc19f69a6`: earlier tx #0 is a known success and #9 a
-  known REVERT.
+- **In the replay:** the transfer frame got 20,368 gas (42,000 − 21,632 intrinsic) and ended `[OutOfGas]`, so the
+  replay matches the chain. This is **not a gas-metering difference**.
+- **Cause of the commit-3 mismatch:** the state diff (`AccountAccess.reverted`, Foundry 1.8.7) marks frames that end in
+  REVERT but not halts. The frame and its storage writes were recorded with `reverted = false`.
+- **Fix (owner fix commit, 2026-12-08).** A tx failed if its top frame reverted *or* halted. A halt is read from
+  `vm.lastCallGas()` after `vm.transact`: the frame had execution gas (`gasLimit > 0`) and ended with
+  `gasRemaining == 0`. Debug-trace recording (`isOutOfGas`) was the other option, but it needs `-vvv`.
+  - The owner's first form, "gas used == gas limit", read 5 plain transfers in this block as failed. Each had a gas
+    limit of exactly 21,000, so the frame had 0 gas. Hence the `gasLimit > 0` condition.
+  - `lastCallGas` records calls, not creates. After a contract-creation tx it still holds the test's previous call:
+    `0xa2e94fe0…` in block 52,916,796 showed a 9.08e18 frame for a 3,000,000-gas tx, and the gas diagnostic underflowed
+    on case `0xbb555aeb`. A frame larger than the tx's gas limit is therefore not used. For such txs only the revert
+    check applies, and the count is logged per case.
+  - **Remaining blind spots:**
+    - A create that halts is not detected.
+    - A call that succeeds after spending exactly all of a non-zero frame would read as failed. That is a false
+      mismatch, never a silent pass.
+  - **Regression tests:**
+    - `test_case_D3_detectorHaltRegression`: the state diff alone does not flag `0x6f1218a7`; its frame is 20,368 gas
+      and ends with 0 remaining.
+    - `test_case_D3_detectorHaltReadsFailed`: `replayOne` reads it as failed, with replay gasUsed = 42,000. #5, a
+      21,000-gas transfer, reads as success.
+    - `test_case_D3_detectorRegression` (`0xc19f69a6`): #0 is a known success, #9 a known REVERT.
+- **Diagnostic only, not a pass rule:** the replay's gasUsed against the receipt's, per case, is in the gate log.
+- **Outcome:** (g) 0 mismatches over 366 earlier txs (23 failed, as on chain), (h) equal, Tier A parity 22/22 on the
+  debt-dust path. Moved from `selection.tierAExcluded` to `selection.tierARestored`, with its history.
 
 **Revert detector, first version.** It took the lowest-depth access record. That record is the cheatcode address
 itself (kind Extcodesize), so it read real reverts as successes. It now takes the first Call or Create, off the
@@ -114,8 +128,9 @@ cheatcode address, at the lowest depth.
 **Memory.** Each earlier tx is replayed in an external self-call (`replayOne`). With 318 decoded state diffs in one
 frame, the test hit `MemoryOOG` at the 2^30 test gas limit.
 
-**One `to` is an EOA.** `0x8407699e…17c3` (5 txs, among them the excluded `0x469c`) has EIP-7702 delegation code
-(`0xef0100…`, 23 bytes). It is a liquidator's own account, not a borrower.
+**One `to` is an EOA.** One address, used by 5 txs including `0x469c`, has EIP-7702 delegation code (`0xef0100…`,
+23 bytes). It is a liquidator's own account, not a borrower. The fixture stores `to` only for contracts. An EOA `to`
+is stored as `toKind` (`eoa7702` or `eoa`) plus `toHash` = keccak(address) (owner fix item 5).
 
 ## Units
 | Quantity | Unit |

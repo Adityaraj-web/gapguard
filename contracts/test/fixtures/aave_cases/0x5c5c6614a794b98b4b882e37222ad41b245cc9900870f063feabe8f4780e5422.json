@@ -18,6 +18,12 @@
  "priorStatus": [
   1
  ],
+ "priorGasLimit": [
+  21347
+ ],
+ "priorGasUsed": [
+  21055
+ ],
  "skipped": [
   {
    "hash": "0x501f42195397d43b783f4f387baadca96a6d2206abdb21d0b17701328846bbd4",

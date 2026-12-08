@@ -127,11 +127,68 @@ contract AaveLiquidationParityForkTest is CaseReplay {
         Call memory k = _capture(c.txHash); // the real position: user, collateral and debt reserve
 
         uint256 failures;
-        failures += _scenario(c.txHash, k, "hf~0.95", 0.95e18, false);
-        failures += _scenario(c.txHash, k, "hf~0.85", 0.85e18, false);
-        failures += _scenario(c.txHash, k, "crash", 0.3e18, false);
-        failures += _scenario(c.txHash, k, "coverHalf", 0.95e18, true);
+        failures += _scenario(c.txHash, k, Spec("hf~0.95", 0.95e18, 0, false, false));
+        failures += _scenario(c.txHash, k, Spec("hf~0.85", 0.85e18, 0, false, false));
+        failures += _scenario(c.txHash, k, Spec("crash", 0.3e18, 0, false, false));
+        failures += _scenario(c.txHash, k, Spec("coverHalf", 0.95e18, 0, true, false));
         assertEq(failures, 0, "parity: every field exact in every Tier B scenario");
+    }
+
+    /// Dust scenarios (owner fix item 4), pre-registered on .selection.tierBDust (0xd9a8d2f5, the debt-dust Tier A case
+    /// with the largest apiDebt):
+    /// - mustNotLeaveDust: real prices, cover = the full debt (drawn rayMulUp + premium fromRayUp) minus 1 unit; the
+    ///   outcome field (both revert MustNotLeaveDust, or both succeed) and, on success, every other field is compared.
+    ///   If the library does not revert, the path is reported unreachable on this position (first run: the position
+    ///   is collateral-capped at real prices, so the cap path's repay stays below the cover) and left to L1.
+    /// - collDust: the first common collateral price factor (scanning down from 1 in 0.5% steps to 1e-3) whose
+    ///   library result takes the collateral-dust branch (LL L612-628) with debt remaining; if none, it is reported
+    ///   unreachable on this position and left to L1.
+    function test_case_parity_tierBDust() public {
+        (LiquidationFixture.Case memory c,) = _case();
+        if (!LiquidationFixture.inSelection(c.txHash, "tierBDust")) vm.skip(true);
+        _enterBlock(c);
+        assertEq(_replayPrior(c), 0, "(g) prior tx statuses match receipts");
+        Call memory k = _capture(c.txHash);
+
+        uint256 failures = _scenario(c.txHash, k, Spec("mustNotLeaveDust", 0, 0, false, true));
+        uint256 f = _findCollDustFactor(k);
+        if (f == 0) {
+            console2.log(
+                string.concat(
+                    "  PARITY-UNREACHABLE case=",
+                    _short(c.txHash),
+                    " scenario=collDust: no factor 0.995^i (i <= 1379) reaches the branch (left to L1)"
+                )
+            );
+        } else {
+            failures += _scenario(c.txHash, k, Spec("collDust", 0, f, false, false));
+        }
+        assertEq(failures, 0, "parity: every field exact in every dust scenario");
+    }
+
+    /// Control for the mock-clearing check (owner fix item 6): vm.revertToState keeps a mock made after the snapshot
+    /// (the leak seen in the first Tier B trial); vm.clearMockedCalls removes it. If Foundry changed, the first
+    /// assertion fails and the check in _scenario would need a new look.
+    function test_case_tierB_mockLeakControl() public {
+        (LiquidationFixture.Case memory c,) = _case();
+        if (!LiquidationFixture.inSelection(c.txHash, "tierBDust")) vm.skip(true);
+        IAaveOracleV4Full o = IAaveOracleV4Full(ISpokeV4(LiquidationFixture.spoke()).ORACLE());
+        uint256 real = o.getReservePrice(0);
+        uint256 snap = vm.snapshotState();
+        vm.mockCall(o.getReserveSource(0), abi.encodeWithSignature("latestAnswer()"), abi.encode(int256(real + 1)));
+        assertEq(o.getReservePrice(0), real + 1);
+        vm.revertToState(snap);
+        assertEq(o.getReservePrice(0), real + 1, "revertToState does not undo a mock (the leak)");
+        vm.clearMockedCalls();
+        assertEq(o.getReservePrice(0), real, "clearMockedCalls does");
+    }
+
+    struct Spec {
+        string name;
+        uint256 targetHf; // 0: no HF target
+        uint256 factor; // common collateral price factor (WAD); 0: none
+        bool halfCover;
+        bool fullDebtMinusOne;
     }
 
     struct Scn {
@@ -146,24 +203,100 @@ contract AaveLiquidationParityForkTest is CaseReplay {
         Tally tl;
     }
 
-    function _scenario(bytes32 h, Call memory real, string memory name, uint256 targetHf, bool halfCover)
-        internal
-        returns (uint256 failed)
-    {
+    function _scenario(bytes32 h, Call memory real, Spec memory sp) internal returns (uint256 failed) {
+        uint256[] memory realPrices = _allPrices();
         uint256 snap = vm.snapshotState();
         Scn memory x;
         x.k = Call(real.coll, real.debt, real.user, type(uint256).max, false, makeAddr("tierB-liquidator"));
-        x.price = _mockPriceForHf(x.k, targetHf);
+        if (sp.targetHf > 0) x.price = _mockPriceForHf(x.k, sp.targetHf);
+        if (sp.factor > 0) x.price = _mockFactor(x.k, sp.factor);
         x.inp = _inputs(x.k);
-        if (halfCover) _halfCover(x);
+        if (sp.halfCover) _halfCover(x);
+        if (sp.fullDebtMinusOne) _fullDebtMinusOne(x);
         (x.ok, x.a) = _lib(x.inp.p);
+        if (sp.fullDebtMinusOne && x.ok) {
+            // pre-registered at real prices; not moved after the fact. Fields are still compared.
+            console2.log(
+                string.concat(
+                    "  PARITY-UNREACHABLE case=",
+                    _short(h),
+                    " scenario=mustNotLeaveDust: the library does not revert at real prices, path=",
+                    _path(x.inp.p, x.a),
+                    " (left to L1)"
+                )
+            );
+        }
         _liquidateFresh(x);
         _compareAll(x.tl, x.inp, x.ok, x.a, x.o, false, true);
-        console2.log("  collateral prices scaled by (WAD)", x.price);
-        _summary("B", h, name, x.inp, x.ok, x.a, x.k, x.tl);
+        if (x.price > 0) console2.log("  collateral prices scaled by (WAD)", x.price);
+        else console2.log("  real prices, debtToCover", x.k.cover);
+        _summary("B", h, sp.name, x.inp, x.ok, x.a, x.k, x.tl);
         failed = x.tl.matched == x.tl.compared ? 0 : 1;
         vm.revertToState(snap);
-        vm.clearMockedCalls(); // revertToState does not undo mocks
+        vm.clearMockedCalls(); // revertToState does not undo mocks (test_case_tierB_mockLeakControl)
+        _assertNoMocks(realPrices);
+    }
+
+    /// Every reserve's AaveOracle price, read through each source's latestAnswer().
+    function _allPrices() internal view returns (uint256[] memory p) {
+        IAaveOracleV4Full o = IAaveOracleV4Full(ISpokeV4(LiquidationFixture.spoke()).ORACLE());
+        p = new uint256[](ISpokeV4(LiquidationFixture.spoke()).getReserveCount());
+        for (uint256 r; r < p.length; ++r) {
+            p[r] = o.getReservePrice(r);
+        }
+    }
+
+    /// Owner fix item 6: after a scenario no mocked call is active: every reserve's price equals its pre-scenario
+    /// value again.
+    function _assertNoMocks(uint256[] memory before) internal view {
+        uint256[] memory now_ = _allPrices();
+        for (uint256 r; r < before.length; ++r) {
+            assertEq(now_[r], before[r], "no mocked price remains after the scenario");
+        }
+    }
+
+    /// Cover = the full debt minus 1 unit (LL L684-688: the repay of a full liquidation is drawn rayMulUp + premium
+    /// fromRayUp).
+    function _fullDebtMinusOne(Scn memory x) internal pure {
+        LM.CoreParams memory p = x.inp.p;
+        x.k.cover = LM.rayMulUp(p.drawnShares, p.drawnIndex) + LM.fromRayUp(p.premiumDebtRay) - 1;
+        x.inp.p.debtToCover = x.k.cover;
+    }
+
+    /// The first factor f = 0.995^i (i = 1 .. 1379, down to ~1e-3) at which the library takes the collateral-dust
+    /// branch; 0 if none. Mocks are cleared after the scan.
+    function _findCollDustFactor(Call memory real) internal returns (uint256 f) {
+        Call memory k = Call(real.coll, real.debt, real.user, type(uint256).max, false, address(1));
+        uint256 g = 1e18;
+        uint256 i = 1;
+        for (; i < 1380 && f == 0; ++i) {
+            g = g * 995 / 1000;
+            if (this.probeCollDust(k, g)) f = g;
+        }
+        vm.clearMockedCalls();
+        console2.log("  collDust scan: factors tried", i - 1, "first hit (WAD, 0 = none)", f);
+    }
+
+    /// One scan step, as an external self-call so its memory is freed on return (in one frame the scan ran into
+    /// MemoryOOG at the 2^30 test gas limit).
+    function probeCollDust(Call memory k, uint256 g) external returns (bool) {
+        _mockFactor(k, g);
+        Inputs memory inp = _inputs(k);
+        (bool ok, LM.Amounts memory a) = _lib(inp.p);
+        return ok && _contains(_path(inp.p, a), "collDust");
+    }
+
+    function _contains(string memory s, string memory w) internal pure returns (bool) {
+        bytes memory a = bytes(s);
+        bytes memory b = bytes(w);
+        for (uint256 i; i + b.length <= a.length; ++i) {
+            bool m = true;
+            for (uint256 j; j < b.length && m; ++j) {
+                m = a[i + j] == b[j];
+            }
+            if (m) return true;
+        }
+        return false;
     }
 
     /// Cover = half the debt to target (debt units, rounded up then halved).
@@ -210,7 +343,6 @@ contract AaveLiquidationParityForkTest is CaseReplay {
     /// single source would not do: with several collaterals, one source at price 1 cannot bring HF down to a crash.
     function _mockPriceForHf(Call memory k, uint256 targetHf) internal returns (uint256 f) {
         vm.clearMockedCalls();
-        IAaveOracleV4Full o = IAaveOracleV4Full(ISpokeV4(LiquidationFixture.spoke()).ORACLE());
         (LM.CollateralValueIn[] memory cv, LM.DebtValueIn[] memory dv,) = _accountInputs(k.user, k.coll);
         uint256[] memory p0 = new uint256[](cv.length);
         for (uint256 r; r < cv.length; ++r) {
@@ -224,7 +356,18 @@ contract AaveLiquidationParityForkTest is CaseReplay {
             if (LM.accountData(cv, dv).healthFactor <= targetHf) lo = mid;
             else hi = mid - 1;
         }
-        f = lo;
+        f = _mockFactor(k, lo);
+    }
+
+    /// Mock every collateral source of the user at its real price times f (WAD), floored at 1.
+    function _mockFactor(Call memory k, uint256 f) internal returns (uint256) {
+        vm.clearMockedCalls();
+        IAaveOracleV4Full o = IAaveOracleV4Full(ISpokeV4(LiquidationFixture.spoke()).ORACLE());
+        (LM.CollateralValueIn[] memory cv,,) = _accountInputs(k.user, k.coll);
+        uint256[] memory p0 = new uint256[](cv.length);
+        for (uint256 r; r < cv.length; ++r) {
+            p0[r] = cv[r].price;
+        }
         _scale(cv, p0, f);
         for (uint256 r; r < cv.length; ++r) {
             if (p0[r] == 0) continue;
@@ -233,6 +376,7 @@ contract AaveLiquidationParityForkTest is CaseReplay {
             );
             assertEq(o.getReservePrice(r), cv[r].price, "mocked price reaches AaveOracle");
         }
+        return f;
     }
 
     function _scale(LM.CollateralValueIn[] memory cv, uint256[] memory p0, uint256 f) internal pure {

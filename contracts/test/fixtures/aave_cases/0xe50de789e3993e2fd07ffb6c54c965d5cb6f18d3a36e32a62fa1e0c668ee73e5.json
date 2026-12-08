@@ -14,6 +14,8 @@
  "priorCount": 0,
  "priorHashes": [],
  "priorStatus": [],
+ "priorGasLimit": [],
+ "priorGasUsed": [],
  "skipped": [
   {
    "hash": "0x02d8bcfc15ffd296df6121d261c24b159513c93a3919bf8d7c9800cab0b2790e",

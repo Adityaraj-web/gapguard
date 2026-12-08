@@ -21,6 +21,9 @@ runs = 1024
 [profile.fork]
 match_path = "test/fork/**"
 no_match_path = "test/__nothing__/**"   # overrides the default exclusion; an empty string matches every file
+# the Tier B collDust scan runs up to 1,379 probes at ~0.75M gas each, past the default 2^30 test gas; replayed txs
+# keep their own on-chain gas limits (vm.transact)
+gas_limit = 9223372036854775807
 fs_permissions = [
   { access = "read", path = "../py/config" },
   { access = "read", path = "../research/spike/config" },

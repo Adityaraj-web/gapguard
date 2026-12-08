@@ -60,29 +60,62 @@ abstract contract CaseReplay is Test {
         return acc[top].reverted;
     }
 
-    /// (g) replay every earlier tx of block N in order; each must succeed or revert as its receipt says.
+    /// (g) replay every earlier tx of block N in order; each must fail or succeed as its receipt status says. Also logs,
+    /// as a diagnostic only (not a pass rule), how many replayed gasUsed values equal the receipts'.
     function _replayPrior(LiquidationFixture.Case memory c) internal returns (uint256 mismatches) {
-        uint256 reverted;
+        uint256 failed;
+        uint256 gasEqual;
+        uint256 gasUnknown;
         for (uint256 i; i < c.priorHashes.length; ++i) {
-            bool rev = this.replayOne(c.priorHashes[i]);
-            if (rev != (c.priorStatus[i] == 0)) {
+            (bool fail_, uint256 gasUsed, bool gasKnown) = this.replayOne(c.priorHashes[i], c.priorGasLimit[i]);
+            if (fail_ != (c.priorStatus[i] == 0)) {
                 console2.log("(g) STATUS MISMATCH at prior index", i);
                 console2.logBytes32(c.priorHashes[i]);
-                console2.log("  receipt status", c.priorStatus[i], "replay reverted", rev);
+                console2.log("  receipt status", c.priorStatus[i], "replay failed", fail_);
                 ++mismatches;
             }
-            if (rev) ++reverted;
+            if (fail_) ++failed;
+            if (!gasKnown) ++gasUnknown;
+            else if (gasUsed == c.priorGasUsed[i]) ++gasEqual;
         }
-        console2.log("(g) prior txs replayed", c.priorHashes.length, "of which reverted (as on chain)", reverted);
+        console2.log("(g) prior txs replayed", c.priorHashes.length, "of which failed (as on chain)", failed);
+        console2.log(
+            string.concat(
+                "    diagnostic: replay gasUsed = receipt gasUsed for ",
+                vm.toString(gasEqual),
+                ", differ for ",
+                vm.toString(c.priorHashes.length - gasEqual - gasUnknown),
+                ", no frame gas (contract creation: revert check only, no halt check) for ",
+                vm.toString(gasUnknown)
+            )
+        );
     }
 
-    /// Transact one tx and return whether its top frame reverted. An external self-call, so the decoded state diff
-    /// lives in this frame's memory and is freed on return: in one frame, 318 decoded diffs ran the test into
-    /// MemoryOOG at the 2^30 test gas limit (D3 run 1, case 0xc19f69a6).
-    function replayOne(bytes32 h) external returns (bool) {
+    /// Transact one tx. It failed if its top frame reverted (state diff) or halted: an exceptional halt (out of gas,
+    /// invalid opcode) consumes all the frame's gas, so a frame that had execution gas ends with 0 remaining. A frame
+    /// with no execution gas (a plain transfer whose gas limit is exactly the 21,000 intrinsic gas) also ends at 0 and
+    /// succeeded: "gas used == gas limit" alone read 5 such transfers in block 53,257,370 as failed (fix diagnostic,
+    /// 2026-12-08), so the rule requires frame gas > 0. A success that spends exactly all of a non-zero frame would
+    /// still read as failed: a false (g) mismatch, never a silent pass. Foundry's state diff does not flag halts (D3: 0x6f1218a7, an on-chain out-of-gas, read as a success);
+    /// vm.lastCallGas() after vm.transact reports the tx's top frame (D3 fix diagnostic: frame gas limit = tx gas
+    /// limit - intrinsic gas). Also returns the replay's gasUsed estimate (tx gas limit - remaining, less the refund,
+    /// capped at 1/5), for the diagnostic only. An external self-call, so the decoded state diff lives in this frame's
+    /// memory and is freed on return (318 diffs in one frame ran into MemoryOOG, case 0xc19f69a6).
+    function replayOne(bytes32 h, uint256 txGasLimit) external returns (bool failed, uint256 gasUsed, bool gasKnown) {
         vm.startStateDiffRecording();
         vm.transact(h);
-        return _topReverted(vm.stopAndReturnStateDiff());
+        Vm.Gas memory g = vm.lastCallGas();
+        bool reverted = _topReverted(vm.stopAndReturnStateDiff());
+        // lastCallGas records calls, not creates: after a contract-creation tx it still holds the test's previous call
+        // (fix diagnostic: 0xa2e94fe0…, block 52,916,796, frame limit 9.08e18 for a 3,000,000-gas tx). The tx's frame
+        // gets its gas limit minus intrinsic gas, so a frame larger than the tx limit is not the tx's.
+        gasKnown = g.gasLimit < txGasLimit;
+        failed = reverted || (gasKnown && g.gasLimit > 0 && g.gasRemaining == 0);
+        if (gasKnown) {
+            uint256 spent = txGasLimit - g.gasRemaining;
+            uint256 refund = g.gasRefunded > 0 ? uint256(uint64(g.gasRefunded)) : 0;
+            gasUsed = spent - (refund < spent / 5 ? refund : spent / 5);
+        }
     }
 
     function _tail(bytes memory d) internal pure returns (bytes memory out) {

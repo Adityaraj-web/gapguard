@@ -126,7 +126,10 @@ library LiquidationFixture {
             txs[i] = Tx(
                 vm.parseJsonBytes32(j, string.concat(k, ".txHash")),
                 vm.parseJsonUint(j, string.concat(k, ".block")),
-                vm.parseJsonAddress(j, string.concat(k, ".to")),
+                // `to` is stored only for contracts; an EOA `to` is kept as toKind + keccak(address) (owner item 5)
+                vm.keyExistsJson(j, string.concat(k, ".to"))
+                    ? vm.parseJsonAddress(j, string.concat(k, ".to"))
+                    : address(0),
                 vm.parseJsonUint(j, string.concat(k, ".collateralReserveId")),
                 vm.parseJsonString(j, string.concat(k, ".apiHF")),
                 vm.parseJsonString(j, string.concat(k, ".apiDebt")),
@@ -153,6 +156,8 @@ library LiquidationFixture {
         uint256 receiptStatus;
         bytes32[] priorHashes; // the block's earlier txs in order, type 0x7e deposit txs left out (listed in the file)
         uint256[] priorStatus; // their receipt status
+        uint256[] priorGasLimit; // their gas limit (diagnostic only)
+        uint256[] priorGasUsed; // their receipt gasUsed (diagnostic only)
         uint256 liquidationLogCount;
         uint256 reportDeficitCount;
     }
@@ -177,6 +182,8 @@ library LiquidationFixture {
         if (vm.parseJsonUint(j, ".priorCount") > 0) {
             c.priorHashes = vm.parseJsonBytes32Array(j, ".priorHashes");
             c.priorStatus = vm.parseJsonUintArray(j, ".priorStatus");
+            c.priorGasLimit = vm.parseJsonUintArray(j, ".priorGasLimit");
+            c.priorGasUsed = vm.parseJsonUintArray(j, ".priorGasUsed");
         }
         c.liquidationLogCount = vm.parseJsonUint(j, ".liquidationLogCount");
         c.reportDeficitCount = vm.parseJsonUint(j, ".reportDeficitCount");
