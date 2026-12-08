@@ -12,6 +12,7 @@ no_match_path = "test/fork/**"   # plain `forge test` never forks
 fs_permissions = [
   { access = "read", path = "../py/schedule" },
   { access = "read", path = "./test/fixtures" },
+  { access = "read", path = "../research/spike/data" },   # F05: TSLAc/AMZNc market parameters (aave_reserves.csv)
 ]
 
 [profile.default.fuzz]
