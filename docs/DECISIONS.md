@@ -95,6 +95,48 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 - Pre-registered switch rule: when j has ≥ 40 closures, rerun F03. Switch the normal level to j (and/or DEX centring at freeze) only if that band reaches ≥ 93% LOCO coverage and is ≥ 10% narrower than the g band on the same pairs. The 99% (stress) level stays on g until j has ≥ 200 closures.
 - O-11 was named in `docs/specs/F03-plan.md` (amendment A3) and REPORT; it was never listed under Open here.
 
+### D-021 · 2026-12-08 · F05 market and Aave V4 parity (plan answers, amendments, gate outcomes)
+- **Plan answers** (`docs/specs/F05-plan.md` §8):
+  - Q1: the replay fixture holds tx hashes, blocks, apiHF, reserve ids and apiDebt, and **no borrower addresses**. Tx
+    hashes are public chain data, not the forbidden address list. Users are decoded at run time. A `to` that is not a
+    contract (an EIP-7702 EOA, a liquidator) is stored as `toKind` + keccak(address). That EOA stays in the committed
+    history (`9ca5ed0`, `e33b611`); it is public through the committed tx hashes. A history grep of `98e59e7..HEAD`
+    finds 0 borrower addresses.
+  - Q2: Tier B uses the real liquidated positions at their pre-tx state. Q3: the market values MockUSDC debt at a
+    constant 1e8 (Aave: capped USDC/USD, 0.99979 at block 67,002,122 (snapshot JSON); noted for F08).
+  - Q4: the lot holds the full seized amount (fee included) and stores `protocolFee`; F05 charges no fee in the cross
+    path. Q5: liquidation and enlist use normal debt; borrow and withdraw checks count pending; settlement works in
+    any phase; the lot is deleted on settle. Q6: `withdrawSurplus()`. Q7: the $1,000 dust rule mirrored exactly
+    (testnet liquidations are full liquidations). Q8: the L1 probe is Python.
+- **Amendment 3** (D2): for the 8 stock sources `latestAnswer() == latestRoundData().answer == getReservePrice` at
+  block 65,944,386: PASS.
+- **Amendment 4** (hard gate): parity exact, 0 wei, no tuning; any failure commits nothing and stops. It passed.
+- **Source verification:** spoke impl, LiquidationLogic, AaveOracle and hub proxy by Sourcify; the **hub impl
+  (`0xF912…`, not on Sourcify) verified by local recompile, not Sourcify**: solc 0.8.28 viaIR, runs 22,300, cancun,
+  byte-identical runtime at three blocks (STRONG PASS).
+- **Read-only fork runner (a D-019 deviation).** `contracts/script/fork_parity.sh` runs Foundry fork tests against
+  Base mainnet (chain 8453) because the c-tokens (code `0xEF`) execute only on CLI forks with `--network base`. It is
+  read-only: no `--broadcast`, keys, keystore, accounts or `cast send`; it refuses any chain id but 8453, never prints
+  the RPC URL, and exits non-zero unless every expected test ran and passed.
+- **Replay detector.** The state diff marks REVERT frames but not halts. A replayed earlier tx now fails if its top
+  frame reverted or halted (`vm.lastCallGas()`: frame gas > 0 and none left). Refinements: a 21,000-gas transfer
+  (no execution gas) is not a halt; after a contract creation `lastCallGas` is stale, so creates get the revert check
+  only. Blind spots (accepted): a create that halts is not detected; a call that succeeds spending exactly all of a
+  non-zero frame reads as a (false) mismatch, never a silent pass.
+- **Exclusion outcome.** `0x469c7aa5` (an on-chain out-of-gas earlier tx read as success) was excluded at commit 3 and
+  restored after the halt fix: (g) 0 mismatches over 366 earlier txs, (h) equal, parity 22/22. Exclusions counted
+  against the minimum of 5; no widening, no substitutes.
+- **c-tokens** have the one-byte code `0xEF` and run only under `--network base` on CLI forks; F08's Anvil fork must
+  do the same. The committed fixture stores log hashes (keccak of topics and data), not logs.
+- **Tier B** scales all of the user's collateral sources by one common price factor (a single source could not reach
+  the crash HF on multi-collateral users). `vm.revertToState` does not undo `vm.mockCall`: mocks are cleared after each
+  scenario and a test asserts none remains. The pre-registered dust scenarios: MustNotLeaveDust does not revert on
+  `0xd9a8d2f5` (collateral-capped at real prices) and collateral dust is unreachable there; both stay L1-only.
+- **Gas:** Anvil replay gas is not Base gas (27 of 997 earlier txs differ); compare state and logs, never gas.
+- **Market deviations:** bad debt waits while a lot is open (a lot may return collateral); `setCrossVenue` may replace
+  the venue only while no lot is open (`VenueHasOpenLots`, invariant I5); Aave's liquidation config constants for the
+  tests live in `contracts/test/market/utils/AaveParams.sol` (from D2), the per-asset parameters come from the CSV.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 

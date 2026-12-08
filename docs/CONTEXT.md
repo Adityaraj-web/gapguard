@@ -71,6 +71,22 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - Anvil's default dev account `0xf39F…2266` carries an EIP-7702 delegation on Base mainnet (`0xef0100…`), which a fork inherits, so it is not a plain sender. Use a fresh `cast wallet new` account funded with `anvil_setBalance`.
   - Through the fork, Alchemy answered `eth_feeHistory` with HTTP 503, so EIP-1559 estimation failed. `cast send --legacy --gas-price …` avoids that call.
   - `cast wallet new --json` wraps its output in `{schema_version, success, data, errors, warnings}`; `cast send --json` returns the bare receipt.
+- **Coinbase c-tokens and Foundry (verified 2026-12-08, F05 D3, Foundry 1.8.7):**
+  - Every c-token (`0xB200…`) has the one-byte code `0xEF`. It is a Base-native token, not EVM bytecode.
+  - Its calls run only under Foundry's `--network base`, and only on a CLI fork (`forge test --fork-url …
+    --fork-block-number …`, or `anvil --fork-url … --network base`). On a `vm.createSelectFork` fork they fail with
+    `OpcodeNotFound`, even with `--network base`. An Anvil fork without `--network base` (or with
+    `--network ethereum`) fails the same way.
+  - *Note for F08:* any Anvil fork that moves c-tokens must run with `--network base`.
+  - Foundry's state-diff recording (`AccountAccess.reverted`) marks frames that end in REVERT but not halts such as
+    out of gas. So a replayed tx's status cannot be read from it alone (`docs/notes/aave-v4-liquidation.md`, D3).
+    - After `vm.transact`, `vm.lastCallGas()` reports the tx's top frame: limit = tx gas limit minus intrinsic gas, and
+      `gasRemaining == 0` after a halt.
+    - For a contract-creation tx it does not: it still holds the previous call.
+    - Debug-trace recording (`isOutOfGas`) needs `-vvv`.
+  - `vm.revertToState` does not undo `vm.mockCall`; call `vm.clearMockedCalls()` as well
+    (`test_case_tierB_mockLeakControl`). *Note for F08:* clear mocks between replayed scenarios.
+  - *F08 caution:* Anvil replay gas is not Base gas (27/997 differ); compare state and logs, never gas.
 - **CRE**
   - Install with `curl -sSL https://app.chain.link/cre/install.sh | bash`.
   - `cre workflow simulate` dry-runs on-chain writes unless you pass `--broadcast`.

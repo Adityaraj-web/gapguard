@@ -12,18 +12,30 @@ no_match_path = "test/fork/**"   # plain `forge test` never forks
 fs_permissions = [
   { access = "read", path = "../py/schedule" },
   { access = "read", path = "./test/fixtures" },
+  { access = "read", path = "../research/spike/data" },   # F05: TSLAc/AMZNc market parameters (aave_reserves.csv)
+  { access = "read-write", path = "./test/vectors" },     # F05 L5: liquidation.json (written with GG_WRITE_VECTORS=1)
 ]
 
 [profile.default.fuzz]
 runs = 1024
 
+[profile.default.invariant]
+runs = 256
+depth = 64
+fail_on_revert = false
+show_metrics = true   # per-action calls and reverts in the run summary
+
 # Fork tests only: set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv
 [profile.fork]
 match_path = "test/fork/**"
 no_match_path = "test/__nothing__/**"   # overrides the default exclusion; an empty string matches every file
+# the Tier B collDust scan runs up to 1,379 probes at ~0.75M gas each, past the default 2^30 test gas; replayed txs
+# keep their own on-chain gas limits (vm.transact)
+gas_limit = 9223372036854775807
 fs_permissions = [
   { access = "read", path = "../py/config" },
   { access = "read", path = "../research/spike/config" },
+  { access = "read", path = "../research/spike/data" },
   { access = "read", path = "../py/schedule" },
   { access = "read", path = "./test/fixtures" },
 ]

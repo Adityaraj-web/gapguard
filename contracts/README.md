@@ -1,7 +1,8 @@
-# Gapguard contracts (F04)
+# Gapguard contracts (F04, F05)
 
-Foundry project for the band registry, the session-aware oracle, the replay feed and the CRE report receiver.
-Spec `docs/specs/F04.md`, plan `docs/specs/F04-plan.md`.
+Foundry project for the band registry, the session-aware oracle, the replay feed and the CRE report receiver (F04),
+and the lending market with its Aave V4 liquidation mirror (F05).
+Specs `docs/specs/F04.md`, `docs/specs/F05.md`; plans `docs/specs/F04-plan.md`, `docs/specs/F05-plan.md`.
 
 ## Diagnostics (F04 §5)
 | Item | Value | Evidence |
@@ -23,9 +24,18 @@ Run: `cd py && uv run python scripts/diag_cre_forwarder.py` (D1 gate + D3) and `
   `test/fork/**`; the `fork` profile runs only those.
 
 ## Commands
-- `forge build` · `forge test` (offline, no fork)
+- `forge build` · `forge test` (offline, no fork; includes the F05 invariants and the vector check)
+- `forge coverage --no-match-path "test/fork/**" --report summary`
+- Vectors (F05 L5): `GG_WRITE_VECTORS=1 forge test --match-contract LiquidationVectors` rewrites
+  `test/vectors/liquidation.json`; a plain `forge test` fails if the file differs by one byte.
 - Fork test (Base, reads `BASE_RPC_URL` from the repo-root `.env`; the URL is never printed):
-  `set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv`
+  `set -a && . ../.env && set +a && script/fork_parity.sh` (F05; read-only, chain 8453 only)
+  - Step 1 is the plain fork command, `FOUNDRY_PROFILE=fork forge test -vv`. It still works on its own for F04's fork
+    test, but it does not run the per-case Aave replay and parity tests, and says so in one line.
+  - Step 2 runs one CLI fork per Aave case: `--network base --fork-url … --fork-block-number N-1`.
+  - It exits non-zero unless F04's fork test passed, every selected case (d3 + tierA, minus `tierAExcluded`) replayed
+    and passed, and the Tier A, Tier B, dust, mock-control and halt-regression tests passed the expected number of
+    times. It prints the `PARITY` lines and one `GASDIFF` line per earlier tx whose replay gas differs (diagnostic only).
 
 ## Contracts
 | File | Role |
@@ -36,7 +46,33 @@ Run: `cd py && uv run python scripts/diag_cre_forwarder.py` (D1 gate + D3) and `
 | `src/ReplayFeed.sol` | Owner-driven AggregatorV3 mock (8 decimals), labelled TEST FEED. Testnet and tests only. |
 | `src/lib/Types.sol` | `Window`, `BandUpdate`, `Band`, `Phase`, `RiskLevel`, `Quote`. |
 
+| `src/market/LiquidationMath.sol` | F05: pure port of Aave V4 LiquidationLogic + SharesMath at c1856d5 (formulas and line links: `docs/notes/aave-v4-liquidation.md`). Proven against the live Base spoke, 0 wei. |
+| `src/market/GapguardMarket.sol` | F05: USDC market (no interest), multi-collateral; risk mode on borrow/withdraw; Aave-mirror `liquidate`; `UseOpeningCross` in RESUMING; `enlistToCross`/`settleFromCross` for F06; bad debt recorded. |
+| `src/mocks/MockUSDC.sol` | TEST TOKEN: 6 decimals, open mint, "Gapguard Test USDC". |
+| `src/interfaces/{IGapguardMarket,ICrossVenue}.sol` | The market API (F06, F07, F10) and the F06 hook. |
+
 Prices use 8 decimals everywhere, like the Coinbase sources on Base.
+
+## F05 market
+- **Health factors.** Liquidation HF: `liquidationPrice`, full CF, normal debt. Risk HF (borrow, withdraw): `borrowPrice`,
+  CF × {NORMAL 1, STRESS `stressCfMultiplierBps`/1e4 (default 8,000), PAUSED 0}, debt + pending. Debt at 1e8 (Q3).
+- **Liquidation.** OPEN and FROZEN: the normal path. RESUMING with a venue set: `UseOpeningCross()`; after
+  `crossEndsAt` the phase is OPEN and the normal path applies. The liquidator pays `repay` USDC and gets
+  `toLiquidator`; `protocolFee` goes to `feeRecipient`. $1,000 dust rule as Aave (every testnet liquidation of a few
+  faucet tokens is a full one, F09 note).
+- **Cross.** `enlistToCross` (venue only, RESUMING): full Aave amounts; seized (fee included) to the venue; repay
+  becomes pending; lot `{venue, closureId, repay, seized, protocolFee}`. `settleFromCross` (venue only, any phase):
+  pending first, surplus to the borrower, collateral back, unpaid back to debt, bad-debt check, lot deleted.
+- **Invariants** (`test/invariant/MarketInvariants.t.sol`, 256 runs × depth 64): I1
+  `usdc.balanceOf(market) + totalDebt + totalPending + badDebt − totalSurplus == totalSupplied − totalWithdrawn`;
+  I2 collateral held by the market and each venue; I3 borrowers and totals; I4 bad debt never decreases; I5 every open
+  lot's venue is the current `crossVenue`. A direct USDC donation makes I1's left side strictly greater (unit test).
+- **Coverage** (src/market, src/mocks): LiquidationMath 100% lines, branches and functions; GapguardMarket 100% lines
+  and functions, 99.32% statements, 96.36% branches; MockUSDC 100%. The two branches reported as not taken are the
+  constructor's `oracle == address(0)` and `decimals > 18` reverts: `test_constructor_zeroAddressesAndDecimals` asserts
+  both with their exact errors, which no other line can raise; why `forge coverage` does not count them is not known.
+- **Parity** (HARD GATE, `script/fork_parity.sh`): Tier A 11 real liquidations 242/242 fields, Tier B 228/228, dust
+  scenario 19/19, all 0 wei. Details and path coverage: `docs/notes/aave-v4-liquidation.md`, D-021.
 
 ## Phases (from the schedule only)
 ```
@@ -76,3 +112,23 @@ Base block 65,944,386 (timestamp 1796379252), TSLAc source `0xFaf869185383a24F8c
 9. **Malformed payloads.** A payload that passes the length check but is otherwise malformed reverts inside `abi.decode`, with no custom error (a Solidity limit).
 10. **Replay rule.** The spec asked for strictly increasing `scheduledAt` per kind. The contract allows an equal `scheduledAt` and adds a per-report hash set, because one F07 keeper run sends one report per asset.
 11. **`addWindows` batch error.** An empty or oversized `addWindows` batch reverts with `BadBatchSize`; the plan named it `TooManyWindows`. `truncateWindows` is also capped at 16 windows per call.
+
+## Deviations (from `docs/specs/F05.md`; decisions in D-021)
+1. **Replay fixture instead of a census borrower** (Q1, Q2). The F01 snapshots have no addresses, so L3 replays real
+   liquidation txs (hashes committed, users decoded at run time) and mocks prices on those positions.
+2. **Fork runner on Base mainnet** (D-019 deviation): `script/fork_parity.sh`, read-only, chain 8453 only; c-tokens
+   (`0xEF`) need `--network base` CLI forks.
+3. **USDC price** constant 1e8 in the market (Q3); the fork test uses the real capped feed.
+4. **Cross fee** not charged in F05; the lot stores it for F06 (Q4).
+5. **`withdrawSurplus`** added (Q6). **`repay` returns** the amount repaid; `liquidate` returns (repay, seized, fee).
+6. **Bad debt waits while a lot is open** for that user (a lot may still return collateral).
+7. **Venue replacement** only while no lot is open (`VenueHasOpenLots`, owner amendment, invariant I5); the venue can
+   never be the market or address(0), and once set it cannot be cleared.
+8. **Aave config constants** (target HF 1.24, HF for max bonus 0.90, bonus factor 9,000) live in
+   `test/market/utils/AaveParams.sol`, citing D2; per-asset parameters are read from `aave_reserves.csv`.
+9. **Dust paths in parity.** MustNotLeaveDust and collateral dust are not reached on the fork (unreachable on the
+   pre-registered position); they are covered by L1 unit tests and by the vectors.
+10. **Vectors.** 155 cases (spec: ≥ 40), in identity mode, values as decimal strings; SPCXc keeps its 8 decimals,
+    TSLAc/AMZNc use 18 like the testnet tokens.
+11. **Extra commits** beyond the plan's 13: `920d93e` (halt fix), `f832a6b` (gas diagnostic lines), `a2eb6fd` (branch
+    coverage tests).

@@ -43,6 +43,7 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     ├── README.md            public-facing; leads with the problem
     ├── .env.example         required env vars (copy to .env)
     ├── docs/
+    │   ├── notes/           aave-v4-liquidation.md (F05: formulas with source lines, D1–D3, parity result)
     │   ├── CONTEXT.md       verified facts (dated, sourced)
     │   ├── DECISIONS.md     decision log and draft roadmap
     │   └── specs/           F0X.md specs and F0X-plan.md plans
@@ -60,13 +61,18 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── data/            closures, gaps (F03 M0), signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
     │   │                    (committed); data/raw/ (gitignored cache, diag output)
     │   └── schedule/        closures_upcoming.json (2026-12-01 → 2027-12-31)
-    ├── contracts/           F04 Foundry project (solc 0.8.39, evm prague, OZ v5.7.0 + forge-std v1.17.0 submodules)
-    │   ├── README.md        diagnostics (forwarders, selector, evm), phases, report encoding, fork result, Deviations
+    ├── contracts/           F04/F05 Foundry project (solc 0.8.39, evm prague, OZ v5.7.0 + forge-std v1.17.0 submodules)
+    │   ├── README.md        diagnostics, phases, report encoding, F05 market, coverage, parity, Deviations (F04, F05)
     │   ├── src/             cre/{IReceiver, ReportReceiver}, BandRegistry, GapguardOracle, ReplayFeed,
-    │   │                    interfaces/{AggregatorV3Interface, IBandRegistry, IGapguardOracle}, lib/Types
-    │   ├── test/            *.t.sol (unit + fuzz), fork/ (Base fork, FOUNDRY_PROFILE=fork), utils/{Reports, Schedule},
-    │   │                    mocks/, fixtures/band_report_example.hex
-    │   └── script/diag/     ForwarderDirectory.md (CRE docs, read 2026-12-07)
+    │   │                    market/{LiquidationMath (Aave V4 port), GapguardMarket}, mocks/MockUSDC,
+    │   │                    interfaces/{AggregatorV3Interface, IBandRegistry, IGapguardOracle, IGapguardMarket,
+    │   │                    ICrossVenue}, lib/Types
+    │   ├── test/            *.t.sol (unit + fuzz), market/ (+ utils/{MarketFixture, AaveParams, MockCrossVenue}),
+    │   │                    invariant/ (MarketHandler, MarketInvariants), fork/ (Base fork: CoinbaseFeed, ForkMechanics,
+    │   │                    AaveLiquidationParity, utils/{AaveV4, CaseReplay}), utils/{Reports, Schedule, LiquidationPath},
+    │   │                    mocks/, vectors/liquidation.json (F08), fixtures/ (band report, aave_liquidations.json,
+    │   │                    aave_cases/<tx>.json: replay fixture, no borrower addresses)
+    │   └── script/          fork_parity.sh (read-only Base fork runner, chain 8453 only), diag/ForwarderDirectory.md
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
         ├── config/          addresses.json (every address with source/status), abi/
@@ -94,7 +100,15 @@ From `py/` (env vars come from the repo-root `.env`):
 From `contracts/` (after `git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-contracts`):
 - `forge build` · `forge test` (offline; excludes `test/fork/**`) · `forge coverage --no-match-path "test/fork/**" --report summary`
 - Fork test (Base, env var `BASE_RPC_URL` from the repo-root `.env`, never printed):
-  `set -a && . ../.env && set +a && FOUNDRY_PROFILE=fork forge test -vv`
+  `set -a && . ../.env && set +a && script/fork_parity.sh` (F05; read-only, chain 8453 only)
+  - Step 1 is the plain fork command, `FOUNDRY_PROFILE=fork forge test -vv`. It still works on its own for F04's fork
+    test, but it does not run the per-case Aave replay and parity tests, and says so in one line.
+  - Step 2 runs one CLI fork per Aave case: `--network base --fork-url … --fork-block-number N-1`.
+  - It exits non-zero unless F04's fork test passed and every selected case, minus `tierAExcluded`, ran and passed.
+- Vectors (F05): `GG_WRITE_VECTORS=1 forge test --match-contract LiquidationVectors` rewrites `test/vectors/liquidation.json`;
+  plain `forge test` requires byte equality.
+- Aave diagnostics (F05, read-only on Base): `cd py && uv run python scripts/diag_aave_v4_source.py` (D1),
+  `scripts/diag_aave_liquidation.py --block 65944386` (D2), `scripts/diag_aave_liquidations.py` (replay fixture).
 - No broadcasts: Claude Code runs tests and dry runs only (D-019).
 
 From `research/spike/`:
@@ -112,3 +126,4 @@ From `research/spike/`:
 - 2026-12-06 — F03 built on `f03-band-model` (plan `docs/specs/F03-plan.md` + amendments A1–A3). M0 adds `py/data/gaps.csv` (all closures). M3 rules applied as written: rule 4 keeps pooled β; rule 1 fails at every checkpoint (signal band covers ≥ 93% of g but is not ≥ 10% narrower than the fallback), so the **fallback band ships everywhere** with w = 1.052 (mid 1.022); fallback LOCO 95.0% over 651 closures. Analysis A: the g-calibrated band covers 98.7% of j at 2.15× j's 95% range (input to O-11, no recommendation). 85 vectors + 28 selection cases. Awaiting owner review. Pending: after Mon 2026-12-07 10:30 ET, `uv run spike snapshot` + `uv run gg data build` (separate data commits), then rerun the four `gg model` commands and commit "chore(f03): refit on data manifest <sha8>".
 - 2026-12-07 — fix on `fix-pending-closure` (README D5): a Monday rebuild before 16:00 ET no longer writes NaN-g rows. P3 marks the closure `awaiting_g` in the manifest, `gg data check` reports it as pending, the model loader drops NaN per analysis (counts in analysis.json/REPORT), and online builds refetch the last 7 days of the Yahoo tail, logging revisions. No data/params/results regenerated on this branch. After merge and after Mon 2026-12-07 16:00 ET: `uv run gg data build` (data commit), then the four `gg model` commands ("chore(f03): refit on data manifest <sha8>").
 - 2026-12-07 — F04 built on `f04-band-registry` (plan `docs/specs/F04-plan.md` + owner amendments A1–A4). Docs: D-020 (band target stays g, was O-11), the F04 `fallbackLo` invariant amended, F03 run history in `py/results/f03/runs.jsonl`. D1 GATE PASS: MockKeystoneForwarder and KeystoneForwarder have code on 46630; selector 2032988798112970440; evm prague (osaka also accepted). 87 unit and fuzz tests pass; Base fork at block 65,944,386: GapguardOracle = Coinbase source = AaveOracle = 41403960322 for TSLAc. Awaiting owner review.
+- 2026-12-08 — F05 built on `f05-market-risk-mode` (plan `docs/specs/F05-plan.md` §8 Q1–Q8 + amendments; D-021). D1: hub impl verified by local recompile (STRONG PASS). Parity HARD GATE on Base forks, exact 0 wei: Tier A 11 real liquidations 242/242, Tier B 228/228 (+ dust scenario 19/19); MustNotLeaveDust and collateral dust unreachable on the fork, covered by L1 and the vectors. Replay detector counts out-of-gas halts; `0x469c7aa5` restored. GapguardMarket (risk mode, Aave-mirror liquidation, UseOpeningCross, enlist/settle, bad debt), invariants I1–I5, 155 vectors for F08. Awaiting owner review; PR text after confirmation.
