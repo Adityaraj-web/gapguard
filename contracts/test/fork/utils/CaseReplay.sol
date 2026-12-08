@@ -67,7 +67,8 @@ abstract contract CaseReplay is Test {
         uint256 gasEqual;
         uint256 gasUnknown;
         for (uint256 i; i < c.priorHashes.length; ++i) {
-            (bool fail_, uint256 gasUsed, bool gasKnown) = this.replayOne(c.priorHashes[i], c.priorGasLimit[i]);
+            (bool fail_, uint256 gasUsed, bool gasKnown, bool cTok) =
+                this.replayOne(c.priorHashes[i], c.priorGasLimit[i]);
             if (fail_ != (c.priorStatus[i] == 0)) {
                 console2.log("(g) STATUS MISMATCH at prior index", i);
                 console2.logBytes32(c.priorHashes[i]);
@@ -77,6 +78,7 @@ abstract contract CaseReplay is Test {
             if (fail_) ++failed;
             if (!gasKnown) ++gasUnknown;
             else if (gasUsed == c.priorGasUsed[i]) ++gasEqual;
+            else _logGasDiff(c.priorHashes[i], c.priorGasUsed[i], gasUsed, cTok);
         }
         console2.log("(g) prior txs replayed", c.priorHashes.length, "of which failed (as on chain)", failed);
         console2.log(
@@ -101,11 +103,16 @@ abstract contract CaseReplay is Test {
     /// limit - intrinsic gas). Also returns the replay's gasUsed estimate (tx gas limit - remaining, less the refund,
     /// capped at 1/5), for the diagnostic only. An external self-call, so the decoded state diff lives in this frame's
     /// memory and is freed on return (318 diffs in one frame ran into MemoryOOG, case 0xc19f69a6).
-    function replayOne(bytes32 h, uint256 txGasLimit) external returns (bool failed, uint256 gasUsed, bool gasKnown) {
+    function replayOne(bytes32 h, uint256 txGasLimit)
+        external
+        returns (bool failed, uint256 gasUsed, bool gasKnown, bool touchesCToken)
+    {
         vm.startStateDiffRecording();
         vm.transact(h);
         Vm.Gas memory g = vm.lastCallGas();
-        bool reverted = _topReverted(vm.stopAndReturnStateDiff());
+        Vm.AccountAccess[] memory acc = vm.stopAndReturnStateDiff();
+        bool reverted = _topReverted(acc);
+        touchesCToken = _touchesCToken(acc);
         // lastCallGas records calls, not creates: after a contract-creation tx it still holds the test's previous call
         // (fix diagnostic: 0xa2e94fe0…, block 52,916,796, frame limit 9.08e18 for a 3,000,000-gas tx). The tx's frame
         // gets its gas limit minus intrinsic gas, so a frame larger than the tx limit is not the tx's.
@@ -116,6 +123,33 @@ abstract contract CaseReplay is Test {
             uint256 refund = g.gasRefunded > 0 ? uint256(uint64(g.gasRefunded)) : 0;
             gasUsed = spent - (refund < spent / 5 ? refund : spent / 5);
         }
+    }
+
+    /// Diagnostic only (not a pass rule): one GASDIFF line per earlier tx whose replay gasUsed differs from its receipt.
+    function _logGasDiff(bytes32 h, uint256 receipt, uint256 replay, bool cTok) internal pure {
+        console2.log(
+            string.concat(
+                "    GASDIFF ",
+                vm.toString(h),
+                " receipt=",
+                vm.toString(receipt),
+                " replay=",
+                vm.toString(replay),
+                " diff=",
+                vm.toString(int256(replay) - int256(receipt)),
+                " cToken=",
+                cTok ? "yes" : "no"
+            )
+        );
+    }
+
+    /// Whether the tx touched a c-token: an account whose code is the single byte 0xEF (Base-native token, CONTEXT).
+    function _touchesCToken(Vm.AccountAccess[] memory acc) internal view returns (bool) {
+        for (uint256 i; i < acc.length; ++i) {
+            bytes memory code = acc[i].account.code;
+            if (code.length == 1 && code[0] == 0xEF) return true;
+        }
+        return false;
     }
 
     function _tail(bytes memory d) internal pure returns (bytes memory out) {

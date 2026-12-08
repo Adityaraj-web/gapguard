@@ -101,6 +101,7 @@ if [[ -z "$ONLY" || "$ONLY" == cases ]]; then
     grep -q '^\[PASS\] test_case_tierB_mockLeakControl()' "$LAST" && MOCKCTL=$((MOCKCTL + 1))
     grep -q '^\[PASS\] test_case_D3_detectorHaltReadsFailed()' "$LAST" && HALT=$((HALT + 1))
     grep -E '^\s*PARITY-UNREACHABLE' "$LAST" | sed 's/^ *//' >> "$PARITY_LINES" || true
+    grep -E '^\s*GASDIFF ' "$LAST" | sed 's/^ *//' | sort -u >> "$TMP/gasdiff.txt" || true
     grep -E '^\s*PARITY ' "$LAST" | sed 's/^ *//' >> "$PARITY_LINES" || true
     unset GG_CASE
   done
@@ -119,6 +120,8 @@ if [[ -z "$ONLY" && -z "$CASE" ]]; then
   [[ $MOCKCTL -eq $want_bd ]] || FAILED+=("mock leak control passed $MOCKCTL, expected $want_bd")
   [[ $HALT -eq 1 ]] || FAILED+=("halt detector regression (case 0x469c7aa5) passed $HALT, expected 1")
   echo "F04 CoinbaseFeed ran: $F04_RAN; cases passed: $CASES_RAN of ${#cases[@]}; Tier A parity: $PARITY_A of $want_a; Tier B parity: $PARITY_B of $want_b; Tier B dust: $PARITY_BD of $want_bd; mock control: $MOCKCTL; halt regression: $HALT"
+  echo "--- gas differences, earlier txs (diagnostic only, not a pass rule)"
+  sort -u "$TMP/gasdiff.txt" 2>/dev/null || true
   echo "--- parity lines"
   cat "$PARITY_LINES"
 else

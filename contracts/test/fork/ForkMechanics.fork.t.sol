@@ -94,12 +94,12 @@ contract ForkMechanicsForkTest is CaseReplay {
         assertEq(c.priorHashes[9], bad);
         assertEq(c.priorStatus[9], 0);
         _enterBlock(c);
-        (bool f0,,) = this.replayOne(ok, c.priorGasLimit[0]);
+        (bool f0,,,) = this.replayOne(ok, c.priorGasLimit[0]);
         assertFalse(f0, "known success read as success");
         for (uint256 i = 1; i < 9; ++i) {
             this.replayOne(c.priorHashes[i], c.priorGasLimit[i]);
         }
-        (bool f9,,) = this.replayOne(bad, c.priorGasLimit[9]);
+        (bool f9,,,) = this.replayOne(bad, c.priorGasLimit[9]);
         assertTrue(f9, "known revert read as failed");
     }
 
@@ -137,12 +137,12 @@ contract ForkMechanicsForkTest is CaseReplay {
         // #5 0x16d761d2…: a plain transfer, gas limit = gasUsed = 21,000 (no execution gas), status 1
         assertEq(c.priorHashes[5], 0x16d761d22c8612c212bb266d84dbe8006d7c0bc20ece1d45b746968abaab478d);
         assertEq(c.priorGasLimit[5], 21_000);
-        (bool f5,,) = this.replayOne(c.priorHashes[5], c.priorGasLimit[5]);
+        (bool f5,,,) = this.replayOne(c.priorHashes[5], c.priorGasLimit[5]);
         assertFalse(f5, "a 21,000-gas transfer that used its whole limit reads as success");
         for (uint256 i = 6; i < 116; ++i) {
             this.replayOne(c.priorHashes[i], c.priorGasLimit[i]);
         }
-        (bool failed, uint256 gasUsed, bool known) = this.replayOne(c.priorHashes[116], 42_000);
+        (bool failed, uint256 gasUsed, bool known,) = this.replayOne(c.priorHashes[116], 42_000);
         assertTrue(known, "frame gas known for a call tx");
         assertTrue(failed, "on-chain out-of-gas reads as failed");
         assertEq(gasUsed, 42_000, "replay gasUsed = receipt gasUsed");

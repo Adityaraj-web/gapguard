@@ -86,6 +86,7 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
     - Debug-trace recording (`isOutOfGas`) needs `-vvv`.
   - `vm.revertToState` does not undo `vm.mockCall`; call `vm.clearMockedCalls()` as well
     (`test_case_tierB_mockLeakControl`). *Note for F08:* clear mocks between replayed scenarios.
+  - *F08 caution:* Anvil replay gas is not Base gas (27/997 differ); compare state and logs, never gas.
 - **CRE**
   - Install with `curl -sSL https://app.chain.link/cre/install.sh | bash`.
   - `cre workflow simulate` dry-runs on-chain writes unless you pass `--broadcast`.
