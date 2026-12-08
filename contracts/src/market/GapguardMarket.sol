@@ -8,7 +8,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IGapguardMarket} from "../interfaces/IGapguardMarket.sol";
 import {IGapguardOracle} from "../interfaces/IGapguardOracle.sol";
-import {Quote} from "../lib/Types.sol";
+import {Quote, RiskLevel} from "../lib/Types.sol";
 import {LiquidationMath as LM} from "./LiquidationMath.sol";
 
 /// @title GapguardMarket — minimal USDC lending market with weekend risk mode (F05 L4)
@@ -210,7 +210,8 @@ contract GapguardMarket is Ownable, ReentrancyGuard {
         return _liquidationAccount(user).healthFactor;
     }
 
-    /// @notice Risk health factor (WAD) for borrow and withdraw checks: borrowPrice, debt + pending debt.
+    /// @notice Risk health factor (WAD) for borrow and withdraw checks: borrowPrice, the CF of the asset's risk level
+    ///         (STRESS: x stressCfMultiplierBps; PAUSED: 0), debt + pending debt.
     function riskHealthFactor(address user) public view returns (uint256) {
         LM.MarketCollateral[] memory colls = new LM.MarketCollateral[](_assets.length);
         for (uint256 i; i < _assets.length; ++i) {
@@ -219,7 +220,8 @@ contract GapguardMarket is Ownable, ReentrancyGuard {
             if (amount == 0) continue;
             Quote memory q = oracle.quote(a);
             IGapguardMarket.CollateralConfig memory c = _config[a];
-            colls[i] = LM.MarketCollateral(amount, q.borrowPrice, c.decimals, c.collateralFactor, 0, 0);
+            colls[i] =
+                LM.MarketCollateral(amount, q.borrowPrice, c.decimals, _riskCf(c.collateralFactor, q.riskLevel), 0, 0);
         }
         return LM.marketAccountData(colls, debtOf[user] + pendingOf[user], DEBT_PRICE, usdcDecimals).healthFactor;
     }
@@ -267,6 +269,14 @@ contract GapguardMarket is Ownable, ReentrancyGuard {
                 c.liquidationFee
             );
         }
+    }
+
+    /// Risk mode (F05 L4): NORMAL counts the full CF, STRESS cf * stressCfMultiplierBps / 1e4 (floor), PAUSED 0 (an
+    /// asset with CF 0 is left out of the sum, F2). For borrow and withdraw checks only.
+    function _riskCf(uint256 cf, RiskLevel level) internal view returns (uint256) {
+        if (level == RiskLevel.NORMAL) return cf;
+        if (level == RiskLevel.STRESS) return cf * stressCfMultiplierBps / BPS;
+        return 0;
     }
 
     function _requireRiskHf(address user) internal view {
