@@ -28,6 +28,10 @@ Run: `cd py && uv run python scripts/diag_cre_forwarder.py` (D1 gate + D3) and `
 - `forge coverage --no-match-path "test/fork/**" --report summary`
 - Vectors (F05 L5): `GG_WRITE_VECTORS=1 forge test --match-contract LiquidationVectors` rewrites
   `test/vectors/liquidation.json`; a plain `forge test` fails if the file differs by one byte.
+- Vectors (F06): `GG_WRITE_VECTORS=1 forge test --match-contract CrossVectors` rewrites `test/vectors/cross.json` (same
+  byte rule); `cd ../py && uv run pytest tests/test_cross_ref.py` checks every case against the Fraction reference.
+- Gas (F06): `forge test --match-contract CrossGas -vv`. Invariant path statistics: `forge test --match-contract
+  CrossInvariants -vv` (clears, lots and clearing modes reached over all runs).
 - Fork test (Base, reads `BASE_RPC_URL` from the repo-root `.env`; the URL is never printed):
   `set -a && . ../.env && set +a && script/fork_parity.sh` (F05; read-only, chain 8453 only)
   - Step 1 is the plain fork command, `FOUNDRY_PROFILE=fork forge test -vv`. It still works on its own for F04's fork
@@ -50,6 +54,10 @@ Run: `cd py && uv run python scripts/diag_cre_forwarder.py` (D1 gate + D3) and `
 | `src/market/GapguardMarket.sol` | F05: USDC market (no interest), multi-collateral; risk mode on borrow/withdraw; Aave-mirror `liquidate`; `UseOpeningCross` in RESUMING; `enlistToCross`/`settleFromCross` for F06; bad debt recorded. |
 | `src/mocks/MockUSDC.sol` | TEST TOKEN: 6 decimals, open mint, "Gapguard Test USDC". |
 | `src/interfaces/{IGapguardMarket,ICrossVenue}.sol` | The market API (F06, F07, F10) and the F06 hook. |
+| `src/cross/CrossMath.sol` | F06: pure clearing maths (floor, reserve, ticks, the top-down walk, fills, prefix lot shares). |
+| `src/cross/OpeningCross.sol` | F06: the `ICrossVenue`: bids in escrow, lots via `enlistToCross`, one `clear`, settlement, claims, dust sweep. |
+| `src/cross/CrossKeeper.sol` | F06: `ReportReceiver` for CRE kinds 2 (ENLIST) and 3 (CLEAR + settle in batches). |
+| `src/interfaces/IOpeningCross.sol` | F06: structs, events, errors and views of the cross. |
 
 Prices use 8 decimals everywhere, like the Coinbase sources on Base.
 
@@ -73,6 +81,43 @@ Prices use 8 decimals everywhere, like the Coinbase sources on Base.
   both with their exact errors, which no other line can raise; why `forge coverage` does not count them is not known.
 - **Parity** (HARD GATE, `script/fork_parity.sh`): Tier A 11 real liquidations 242/242 fields, Tier B 228/228, dust
   scenario 19/19, all 0 wei. Details and path coverage: `docs/notes/aave-v4-liquidation.md`, D-021.
+
+## F06 opening cross
+Mechanism, timeline, Lesson 2 and the reopen gate: `docs/notes/opening-cross.md`. Decisions: D-022.
+- **API.** `bid(asset, maxPrice, budget)` (FROZEN and RESUMING until `clearAt`; below the floor reverts, at or above the
+  top tick clamps, otherwise on a tick), `topUp(bidId, extra)`, `withdraw(bidId)` (before `resumeAt`),
+  `enlist(user, asset)` / `enlistMany(users ≤ 32, asset)` (RESUMING, feed reopened, ≤ 64 lots), `clear(asset)` (once,
+  from `clearAt`), `settleLots(asset, closureId, start, count)`, `claim(bidId)` (anyone; tokens go to the bidder),
+  `sweepDust(asset, closureId)`. Constructor `(market, registry, oracle, usdc, feeRecipient)`.
+- **Prices.** Floor from the window's first band; reserve `max(floor, ⌈P·10,000/maxBonus⌉)` with P read in `clear()`;
+  512 ticks of `anchor·tickBps/10,000` (default 10 bps). Modes: NO_SUPPLY, NO_DEMAND, PRO_RATA, BETWEEN, EXACT, UNDER,
+  EXPIRED, NOT_REOPENED.
+- **Invariants** (`test/invariant/CrossInvariants.t.sol`, 256 runs × depth 64, two scheduled windows): X1/X2 the cross's
+  USDC and collateral balances equal its per-cross ledgers and cover every claim and lot, dust < 1 unit per bid; X3 each
+  lot settled once and `market.openLots` matches; X4 `p* ≥ reserve ≥ floor` and the A3 claim bound
+  `spent·k ≤ q·limit + p* + 2k`; X5 tick aggregates and bitmap equal the active bids; F05 I1–I5 with the real venue.
+  Paths reached in one run of 256 sequences: 158 clears, 352 lots; NO_SUPPLY 78, NO_DEMAND 32, PRO_RATA 23, EXACT 1,
+  UNDER 22, NOT_REOPENED 2, expired crosses settled in 39 calls (BETWEEN is covered by unit tests and vectors).
+- **Vectors.** `test/vectors/cross.json`: 47 cases, all eight modes; recomputed exactly by `py/scripts/ref_cross.py`.
+- **Gas** (`test/cross/CrossGas.t.sol`; every touched contract cooled with `vm.cool`, 21,000 base and calldata excluded):
+
+| Call | Gas |
+|---|---|
+| `clear`: 256 bids on ticks 0, 2, …, 511 (all 512 bitmap steps, UNDER) | 1,321,694 |
+| `clear`: 4 ticks (PRO_RATA) | 395,000 |
+| `bid` (first bid: opens the cross, snapshots the band) | 576,611 |
+| `bid` (cross open) | 172,996 |
+| `enlist` (one lot; includes the market's `enlistToCross`) | 559,569 |
+| `enlistMany` (31 lots) | 10,479,308 (≈ 338k per lot) |
+| `settleLots` (1 lot) | 257,449 |
+| `settleLots` (8 lots) | 1,121,436 (140,179 per lot) |
+| `settleLots` (64 lots, one call) | 8,279,032 (129,359 per lot) |
+| `claim` | 171,678 |
+
+- **Coverage** (`forge coverage --no-match-path "test/fork/**"`, src/cross): CrossKeeper and CrossMath 100% lines,
+  statements, branches and functions; OpeningCross 100% lines and functions, 99.55% statements, 97.67% branches. The
+  two branches not taken are `enlist`'s post-call checks (`_expect` cleared and exactly one lot added; balance grew by
+  exactly `seized`), which only a misbehaving market could fail; the real `GapguardMarket` cannot.
 
 ## Phases (from the schedule only)
 ```
@@ -132,3 +177,24 @@ Base block 65,944,386 (timestamp 1796379252), TSLAc source `0xFaf869185383a24F8c
     TSLAc/AMZNc use 18 like the testnet tokens.
 11. **Extra commits** beyond the plan's 13: `920d93e` (halt fix), `f832a6b` (gas diagnostic lines), `a2eb6fd` (branch
     coverage tests).
+
+## Deviations (from `docs/specs/F06.md`; decisions in D-022, plan `docs/specs/F06-plan.md` §7–§8)
+1. **Lesson 2 refund is 81,999.999999 USDC, not 82,000** (owner-accepted). `Q_above = ⌊A·k/p*⌋` rounds down, so the
+   marginal tick takes the leftover collateral unit and `R_t = ⌈Q_t·p*/k⌉` rounds up to 110,500,000,001. The extra
+   micro-USDC goes to the lots (bob: 154,000.000001), never to a bidder.
+2. **Clearing reserve** `max(floor, P/maxBonus)` read at `clear()` (Q10, amends D-016); the spec's floor alone could
+   sell below Aave's max-bonus price at the reopened oracle price.
+3. **Between-tick clearing price** (Q2): the spec's tick-only rule can sell more than the supply.
+4. **`BandRegistry.firstBandFor`** (Q1): an additive F04 view and one SSTORE on a window's first band; `fork_parity.sh`
+   re-run after it (exit 0).
+5. **Reopen gate and MODE_NOT_REOPENED** (A1): enlisting and clearing need the feed's `updatedAt ≥ resumeAt`, read via
+   `oracle.feedOf(asset)` through a local interface (no F04/F05 change). A clear with lots but no post-resume round
+   sells nothing and returns every lot. `enlistMany` skips with reason 1.
+6. **Signatures:** `bid(asset, maxPrice, budget)` instead of `bid(asset, tick, budget)`; post-window functions take
+   `(asset, closureId)` (Q6). The constructor also takes the oracle (for P and the gate).
+7. **Expiry** (Q7): not cleared by `crossEndsAt` → EXPIRED, full refunds and full lot return.
+8. **No fee in the cross** (Q4, option A); `minBidBudget` 10 USDC (Q8), which is no anti-spam on testnet (MockUSDC
+   mints freely); dust swept to the cross's `feeRecipient` (Q5).
+9. **Commit order:** CrossKeeper (plan commit 9) was built before the end-to-end tests (plan commit 6), because the e2e
+   tests use keeper reports. Extra commits beyond the plan: `a449acc` (A1 reopen-gate diagnostic, asked for by the
+   owner) and `9e15b1d` (tests for the paths the coverage run found untested).
