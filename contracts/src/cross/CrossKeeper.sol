@@ -40,7 +40,34 @@ contract CrossKeeper is ReportReceiver, ReentrancyGuard {
         emit SettleGasReserveSet(reserve);
     }
 
-    function _handle(uint8, bytes memory) internal override nonReentrant {
-        revert("F06: CrossKeeper not implemented");
+    function _handle(uint8 kind, bytes memory payload) internal override nonReentrant {
+        if (kind == KIND_ENLIST) {
+            (address asset, address[] memory users) = abi.decode(payload, (address, address[]));
+            if (users.length == 0 || users.length > MAX_USERS) revert BadBatchSize(users.length);
+            (uint256 n, uint256 skipped) = cross.enlistMany(users, asset);
+            emit KeeperEnlist(asset, n, skipped);
+        } else if (kind == KIND_CLEAR) {
+            (address asset, uint64 closureId) = abi.decode(payload, (address, uint64));
+            _clearAndSettle(asset, closureId);
+        } else {
+            revert UnsupportedKind(kind);
+        }
+    }
+
+    function _clearAndSettle(address asset, uint64 closureId) internal {
+        IOpeningCross.Cross memory c = cross.crossOf(asset, closureId);
+        if (!c.opened) revert NoCross(asset, closureId);
+        bool cleared;
+        if (c.result.mode == CM.MODE_NONE) {
+            // inside the window clear() checks clearAt itself; after crossEndsAt the cross expires on settlement
+            cross.clear(asset);
+            cleared = true;
+        }
+        uint256 n = cross.lotCount(asset, closureId);
+        uint256 settled;
+        for (uint256 i; i < n && gasleft() > settleGasReserve; i += SETTLE_BATCH) {
+            settled += cross.settleLots(asset, closureId, i, SETTLE_BATCH);
+        }
+        emit KeeperClear(asset, closureId, cleared, settled, cross.crossOf(asset, closureId).unsettledLots);
     }
 }
