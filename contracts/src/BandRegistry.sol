@@ -18,6 +18,8 @@ contract BandRegistry is ReportReceiver, IBandRegistry {
     mapping(uint64 closureId => uint256) private _indexPlusOne;
     mapping(address asset => bool) public isAsset;
     mapping(address asset => mapping(uint64 closureId => Band)) private _bands;
+    /// The first band stored per (asset, closureId), written once (F06 cross floor, D-022 Q1).
+    mapping(address asset => mapping(uint64 closureId => Band)) private _firstBands;
     uint64 public maxBandAge = 2 hours;
 
     error AssetExists(address asset);
@@ -121,8 +123,10 @@ contract BandRegistry is ReportReceiver, IBandRegistry {
             if (u.anchor == 0 || u.fallbackLo == 0 || u.lo == 0 || u.lo >= u.hi || u.mode > 1 || !okCheckpoint) {
                 revert BadBand(u.asset, u.closureId);
             }
-            _bands[u.asset][u.closureId] =
+            Band memory b =
                 Band(u.anchor, u.lo, u.hi, u.fallbackLo, uint64(block.timestamp), u.mode, u.checkpoint, u.signalUsed);
+            _bands[u.asset][u.closureId] = b;
+            if (_firstBands[u.asset][u.closureId].updatedAt == 0) _firstBands[u.asset][u.closureId] = b;
             emit BandUpdated(u.asset, u.closureId, u.anchor, u.lo, u.hi, u.fallbackLo, u.mode, u.checkpoint, u.signalUsed);
         }
     }
@@ -178,6 +182,12 @@ contract BandRegistry is ReportReceiver, IBandRegistry {
 
     function bandFor(address asset, uint64 closureId) external view returns (Band memory) {
         return _bands[asset][closureId];
+    }
+
+    /// @notice The first band stored for (asset, closureId); updatedAt == 0 when none arrived. The opening cross
+    ///         (F06) takes its floor and tick ladder from it (D-022 Q1).
+    function firstBandFor(address asset, uint64 closureId) external view returns (Band memory) {
+        return _firstBands[asset][closureId];
     }
 
     /// @notice True in FROZEN/RESUMING when the current band exists and is older than maxBandAge.
