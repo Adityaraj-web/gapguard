@@ -16,5 +16,7 @@ interface IBandRegistry {
     function phase() external view returns (Phase);
     function bandOf(address asset) external view returns (bool exists, uint64 closureId, Band memory band);
     function bandFor(address asset, uint64 closureId) external view returns (Band memory);
+    /// The first band stored for (asset, closureId); updatedAt == 0 when none arrived (F06, D-022 Q1).
+    function firstBandFor(address asset, uint64 closureId) external view returns (Band memory);
     function isStale(address asset) external view returns (bool);
 }

@@ -180,6 +180,10 @@ contract BandRegistry is ReportReceiver, IBandRegistry {
         return _bands[asset][closureId];
     }
 
+    /// @notice The first band stored for (asset, closureId); updatedAt == 0 when none arrived. The opening cross
+    ///         (F06) takes its floor and tick ladder from it (D-022 Q1).
+    function firstBandFor(address asset, uint64 closureId) external view returns (Band memory b) {}
+
     /// @notice True in FROZEN/RESUMING when the current band exists and is older than maxBandAge.
     ///         A missing band is not "stale"; GapguardOracle treats it as PAUSED with borrowPrice 0.
     function isStale(address asset) public view returns (bool) {
