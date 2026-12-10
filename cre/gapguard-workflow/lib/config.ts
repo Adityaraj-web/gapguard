@@ -37,6 +37,7 @@ export type Config = {
   hip3Url: string;
 };
 
+export const MAX_USER_SUBCALLS = 128;
 const CRE_TX_GAS_LIMIT = 10_000_000n; // ChainWrite.EVM.TransactionGasLimit (cre workflow limits export)
 
 function fail(msg: string): never {
@@ -123,5 +124,9 @@ export function parseConfig(raw: unknown): Config {
   if (cfg.target === "shadow" && cfg.keeper !== null) fail("shadow runs the band handler only (keeper must be null)");
   if (cfg.bandReceiver !== null && cfg.registry === null) fail("a band receiver needs the registry for the window check");
   if (cfg.keeper !== null && cfg.registry === null) fail("the keeper needs the registry for the window check");
+  // user reads: (2 + assets) sub-calls per borrower; ≤ 128 sub-calls is ≤ 7 Multicall3 calls (+2 head reads) of 15
+  if (cfg.keeper !== null && cfg.keeper.maxBorrowers * (2 + cfg.assets.length) > MAX_USER_SUBCALLS)
+    fail(`keeper.maxBorrowers × (2 + assets) must be ≤ ${MAX_USER_SUBCALLS} (read budget)`);
+  if (cfg.keeper !== null && (cfg.oracle === null || cfg.readChain !== cfg.writeChain)) fail("the keeper needs the oracle on the write chain (reopen gate)");
   return cfg;
 }

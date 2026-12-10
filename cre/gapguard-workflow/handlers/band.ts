@@ -12,8 +12,8 @@ import { encodeBandReport, KIND_BAND, type BandUpdate } from "../lib/report";
 import { checkpointAt, CHECKPOINT_INDEX, type Closure } from "../lib/schedule";
 import { readerOf, type Ctx, type Planned } from "./dispatch";
 
-const fn = (abi: any, functionName: string, args: unknown[] = []): Hex => encodeFunctionData({ abi, functionName, args } as any);
-const dec = (abi: any, functionName: string, data: Hex): any => decodeFunctionResult({ abi, functionName, data } as any);
+export const fn = (abi: any, functionName: string, args: unknown[] = []): Hex => encodeFunctionData({ abi, functionName, args } as any);
+export const dec = (abi: any, functionName: string, data: Hex): any => decodeFunctionResult({ abi, functionName, data } as any);
 
 /** Checks the on-chain window equals the bundled closure, and returns lastScheduledAt(kind) of `receiver`. */
 export function checkWindow(ctx: Ctx, c: Closure, receiver: Address, kind: number, budget: Budget): bigint {
@@ -24,11 +24,16 @@ export function checkWindow(ctx: Ctx, c: Closure, receiver: Address, kind: numbe
     [{ target: reg, data: fn(BandRegistryAbi, "currentWindow") }, { target: receiver, data: fn(lastAbi, "lastScheduledAt", [kind]) }],
     cfg.readBlock, budget);
   if (!res[0]!.ok || !res[1]!.ok) throw new Error("on-chain window or lastScheduledAt read failed");
-  const [found, w] = dec(BandRegistryAbi, "currentWindow", res[0]!.data);
+  assertWindow(res[0]!.data, c);
+  return dec(lastAbi, "lastScheduledAt", res[1]!.data) as bigint;
+}
+
+/** Decodes BandRegistry.currentWindow() and throws unless it equals the bundled closure (D-015, C-8). */
+export function assertWindow(data: Hex, c: Closure): void {
+  const [found, w] = dec(BandRegistryAbi, "currentWindow", data);
   const same = found && Number(w.closureId) === c.closureId && Number(w.freezeStart) === c.freezeStart &&
     Number(w.resumeAt) === c.resumeAt && Number(w.crossEndsAt) === c.crossEndsAt;
   if (!same) throw new Error(`on-chain window ${found ? `${w.closureId} ${w.freezeStart} ${w.resumeAt} ${w.crossEndsAt}` : "not found"} ≠ bundled ${c.id}`);
-  return dec(lastAbi, "lastScheduledAt", res[1]!.data) as bigint;
 }
 
 export function planBand(ctx: Ctx, at: number, c: Closure): Planned[] {

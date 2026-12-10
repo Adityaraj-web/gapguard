@@ -109,10 +109,10 @@ describe("ENLIST (kind 2)", () => {
     expect(plans[0]!.hex).toBe(encodeEnlistReport(SEL, BigInt(T_ENLIST), TSLA, [A(6)]));
     expect(plans[1]!.hex).toBe(encodeEnlistReport(SEL, BigInt(T_ENLIST), AMZN, [A(3)]));
   });
-  test("batches of nEnlist (20): 45 users → 20, 20, 5 in address order", () => {
+  test("batches of nEnlist (20): 41 users → 20, 20, 1 in address order", () => {
     const us: Record<Address, U> = {};
-    for (let i = 45; i >= 1; i--) us[A(0x100 + i)] = bad(i);
-    const w = world(us, { config: cfg({ keeper: { market: MARKET, cross: CROSS, keeper: KEEPER, maxBorrowers: 64, nEnlist: 20 } }) });
+    for (let i = 41; i >= 1; i--) us[A(0x100 + i)] = bad(i);
+    const w = world(us, { config: cfg({ keeper: { market: MARKET, cross: CROSS, keeper: KEEPER, maxBorrowers: 42, nEnlist: 20 }, assets: [{ ticker: "TSLA", asset: TSLA }] }) });
     const plans = dispatch(w.ctx, T_ENLIST);
     const all = sorted(Object.keys(us) as Address[]);
     expect(plans.map((p) => p.hex)).toEqual([0, 20, 40].map((i) => encodeEnlistReport(SEL, BigInt(T_ENLIST), TSLA, all.slice(i, i + 20))));
@@ -235,5 +235,15 @@ describe("keeper misc", () => {
   });
   test("config: keeper needs oracle and the same read/write chain", () => {
     expect(() => cfg({ oracle: null })).toThrow();
+    expect(() => cfg({ readChain: "ethereum-mainnet-base-1" })).toThrow();
+  });
+  test("config: maxBorrowers × (2 + assets) ≤ 128 keeps user reads ≤ 7 calls; 32 users × 2 assets fits", () => {
+    const k = (n: number) => ({ keeper: { market: MARKET, cross: CROSS, keeper: KEEPER, maxBorrowers: n, nEnlist: 20 } });
+    expect(() => cfg(k(33))).toThrow();
+    const us: Record<Address, U> = {};
+    for (let i = 1; i <= 32; i++) us[A(0x400 + i)] = bad(i, { [TSLA]: 1n, [AMZN]: 1n });
+    const w = world(us, { config: cfg(k(32)) });
+    expect(dispatch(w.ctx, T_ENLIST).length).toBe(4);
+    expect(w.rh.calls).toBeLessThanOrEqual(9);
   });
 });
