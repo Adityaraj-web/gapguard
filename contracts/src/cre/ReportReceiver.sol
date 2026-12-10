@@ -9,7 +9,7 @@ import {IReceiver} from "./IReceiver.sol";
 /// @notice Reports arrive only from `forwarder` (MockKeystoneForwarder for `cre workflow simulate --broadcast`,
 ///         KeystoneForwarder for deployed workflows; addresses in contracts/README.md, never in code).
 ///         Envelope: abi.encode(uint8 kind, uint64 chainSelector, uint64 scheduledAt, bytes payload).
-///         Kind 1 = BAND (F04); kinds 2 and 3 are reserved for F06.
+///         Kind 1 = BAND (F04, BandRegistry); kinds 2 (ENLIST) and 3 (CLEAR) are handled by CrossKeeper (F06).
 /// @dev Replay protection (F04 plan, amendment A2): per kind, scheduledAt may not go backwards, and the exact report
 ///      bytes are accepted once. Equal scheduledAt is allowed because one keeper run sends one report per asset.
 abstract contract ReportReceiver is IReceiver, Ownable {
