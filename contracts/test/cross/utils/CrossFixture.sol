@@ -36,7 +36,7 @@ abstract contract CrossFixture is MarketFixture {
     function _position(address who, MockStock t, uint256 amount, uint256 pctBps) internal returns (uint256 debt) {
         _deposit(who, t, amount);
         uint256 p = oracle.price(address(t));
-        uint256 cf = t == tsla ? pT.collateralFactor : pA.collateralFactor;
+        uint256 cf = address(t) == address(tsla) ? pT.collateralFactor : pA.collateralFactor;
         debt = _maxDebt(amount, p, cf) * pctBps / 10_000;
         _borrow(who, debt);
     }
