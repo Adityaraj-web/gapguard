@@ -107,3 +107,68 @@ def test_random_properties(seed):
             assert sold_l + returned == x and returned >= 0
             if r.sold:
                 assert proceeds + 1 >= Fraction(sold_l * r.raised, r.sold)
+
+
+# ---------------------------------------------------------------------- contracts/test/vectors/cross.json
+
+_VECTORS = Path(__file__).parents[2] / "contracts" / "test" / "vectors" / "cross.json"
+_CASES = __import__("json").loads(_VECTORS.read_text())["cases"]
+EXPIRED, NOT_REOPENED = 7, 8
+
+
+def _solve(inp: dict) -> dict:
+    """Recompute one vector from the maths: floor, ticks, reserve, the rational clearing, fills and lot shares."""
+    cdec, udec = int(inp["collateralDecimals"]), int(inp["usdcDecimals"])
+    k = 10 ** (cdec + 8 - udec)
+    max_bonus = int(inp["maxBonus"])
+    fl = rc.floor_price(int(inp["lo"]), max_bonus)
+    delta = int(inp["anchor"]) * int(inp["tickBps"]) // rc.BPS
+    lots = [int(x) for x in inp["lots"]]
+    ticks = [int(x) for x in inp["bidTicks"]]
+    budgets = [int(x) for x in inp["bidBudgets"]]
+    limits = [rc.tick_price(fl, delta, t) for t in ticks]
+    supply = sum(lots)
+    out = {"floor": fl, "tickSize": delta, "k": k, "reserve": 0, "minTick": 0}
+    zero = rc.Result(0, 0, None, None, False, None, 0, 0, 0, 0, 0, 0, 0)
+    if inp["expired"]:
+        r, mode = zero, EXPIRED
+    elif supply == 0:
+        r, mode = zero, rc.NO_SUPPLY
+    elif not inp["reopened"]:
+        r, mode = zero, NOT_REOPENED
+    else:
+        reserve = rc.reserve_price(fl, int(inp["oraclePrice"]), max_bonus)
+        out["reserve"] = reserve
+        out["minTick"] = 0 if reserve <= fl else min(512, -(-(reserve - fl) // delta))
+        r = rc.clear(list(zip(limits, budgets)), supply, k, reserve)
+        mode = r.mode
+    out.update(mode=mode, price=r.price, supply=supply if mode != rc.NO_SUPPLY else 0, sold=r.sold, raised=r.raised,
+               aAbove=r.a_above, qAbove=r.q_above, qTick=r.q_tick, rTick=r.r_tick, bTick=r.b_tick)
+    filling = mode in (rc.PRO_RATA, rc.BETWEEN, rc.EXACT, rc.UNDER)
+    bids = []
+    for lim, b in zip(limits, budgets):
+        q, spent, refund = rc.fill(r, lim, b, k) if filling else (0, 0, b)
+        bids.append({"limitPrice": lim, "collateral": q, "spent": spent, "refund": refund})
+    out["bids"] = bids
+    out["lots"] = [{"sold": a, "proceeds": p, "returned": x} for a, p, x in rc.lot_shares(lots, r.sold, r.raised)]
+    out["usdcDust"] = sum(x["spent"] for x in bids) - r.raised
+    out["collateralDust"] = r.sold - sum(x["collateral"] for x in bids)
+    return out
+
+
+def _ints(e):
+    if isinstance(e, dict):
+        return {k: _ints(v) for k, v in e.items()}
+    if isinstance(e, list):
+        return [_ints(v) for v in e]
+    return int(e)
+
+
+def test_vectors_count_and_modes():
+    assert len(_CASES) >= 40
+    assert {int(c["expected"]["mode"]) for c in _CASES} == set(range(1, 9))
+
+
+@pytest.mark.parametrize("case", _CASES, ids=[c["id"] for c in _CASES])
+def test_vector_matches_reference(case):
+    assert _solve(case["inputs"]) == _ints(case["expected"])
