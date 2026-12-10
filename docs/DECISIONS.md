@@ -162,7 +162,8 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   **the cross never sells below Aave's max-bonus price at the reopened oracle price.** Unsold collateral returns, and
   the normal path applies after `crossEndsAt`.
 - **Reopen gate (amendment A1).** Enlisting needs the asset's feed to have reopened: feed `updatedAt ≥ resumeAt`.
-  `clear()` reads P only under the same condition.
+  `clear()` reads P only under the same condition. If lots exist but the feed doesn't count as reopened at clear (e.g. a
+  backdated ReplayFeed round), clear sells nothing and returns every lot (MODE_NOT_REOPENED).
 
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
