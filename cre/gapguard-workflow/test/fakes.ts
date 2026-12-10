@@ -86,3 +86,14 @@ export class Logs {
 export function candles(points: [number, string][]): Candle[] {
   return points.map(([tSec, c]) => ({ t: tSec * 1000, c }));
 }
+
+/** A zero value for an ABI output parameter (tuples as objects), so fakes only set the fields a test cares about. */
+export function zeroOf(p: any): any {
+  if (p.type.endsWith("]")) return [];
+  if (p.type === "tuple") return Object.fromEntries(p.components.map((c: any) => [c.name, zeroOf(c)]));
+  if (p.type === "bool") return false;
+  if (p.type === "address") return "0x0000000000000000000000000000000000000000";
+  if (p.type.startsWith("uint") || p.type.startsWith("int")) return 0n;
+  if (p.type.startsWith("bytes")) return "0x";
+  return "";
+}

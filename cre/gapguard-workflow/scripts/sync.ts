@@ -52,7 +52,7 @@ function scheduleTs(): string {
 }
 
 const ABI_PICK: [string, string[]][] = [
-  ["BandRegistry", ["currentWindow", "lastScheduledAt", "bandOf"]],
+  ["BandRegistry", ["currentWindow", "lastScheduledAt", "bandOf", "firstBandFor"]],
   ["GapguardOracle", ["feedOf"]],
   ["AggregatorV3Interface", ["latestRoundData", "decimals"]],
   ["GapguardMarket", ["borrowers", "healthFactor", "positionOf", "lotOf"]],

@@ -18,3 +18,4 @@ cre/**/node_modules/
 cre/**/*.wasm
 cre/**/dist/
 cre/**/demo.local.json
+cre/**/.cre_build_tmp.js
