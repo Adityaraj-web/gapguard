@@ -137,6 +137,33 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   the venue only while no lot is open (`VenueHasOpenLots`, invariant I5); Aave's liquidation config constants for the
   tests live in `contracts/test/market/utils/AaveParams.sol` (from D2), the per-asset parameters come from the CSV.
 
+### D-022 · 2026-12-10 · F06 opening cross (plan answers, amendment to D-016)
+- **Plan answers** (`docs/specs/F06-plan.md` §7–§8):
+  - Q1: the floor comes from the window's **first** band, via an additive `BandRegistry.firstBandFor(asset,
+    closureId)` stored once per window. Whoever opens the cross can't pick the floor.
+  - Q2: the clearing price may sit between ticks (CCA-style): `p* = ⌈A·k/S⌉` when the budgets above the margin already
+    cover the supply, also at the reserve. The spec's tick-only rule could sell more than the supply.
+  - Q3: band staleness at clearing is ignored. No band in the window means no cross; liquidation then waits for
+    `crossEndsAt`.
+  - Q5: rounding dust goes to the cross's `feeRecipient` through `sweepDust`, only after every bid is claimed and every
+    lot is settled. Never to the market, which would break F05 invariant I1.
+  - Q6: `bid(asset, maxPrice, budget)`; post-window functions take `(asset, closureId)`.
+  - Q7: a cross nobody clears before `crossEndsAt` expires: full refunds, full lot return, then the normal path.
+  - Q8: `minBidBudget` defaults to 10 USDC. MockUSDC's open mint means it is no anti-spam on testnet; production needs
+    a real cost or no cap.
+  - Q9: an independent `fractions.Fraction` reference in `py/scripts/ref_cross.py`.
+  - Q11: the Lesson 2 test uses `tickBps = 25`.
+- **Fee (F05 Q4): option A, no protocol fee in the cross.** The full `seized` amount, fee portion included, is sold for
+  the borrower. `lot.protocolFee` stays recorded for F08. D-017's text doesn't list fees; F06 spec §2 does ("fees on
+  the cross"), and this follows the spec.
+- **Amendment to D-016: clearing reserve.** `reserve = max(floor, ⌈P·10_000/maxBonus⌉)`, with `floor =
+  ⌈band.lo·(20_000 − maxBonus)/10_000⌉` (maxBonus in BPS above 10,000) and P the oracle's liquidation price read inside
+  `clear()`. The clearing walk stops at the reserve. Placement still uses the band floor and its ticks. Guarantee:
+  **the cross never sells below Aave's max-bonus price at the reopened oracle price.** Unsold collateral returns, and
+  the normal path applies after `crossEndsAt`.
+- **Reopen gate (amendment A1).** Enlisting needs the asset's feed to have reopened: feed `updatedAt ≥ resumeAt`.
+  `clear()` reads P only under the same condition.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -149,7 +176,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F03 Gap band model | Conformal band, calibration report, params and vectors | merged (PR #3) |
 | 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | in build |
 | | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
-| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | spec |
+| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | spec |
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | spec |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | spec |
