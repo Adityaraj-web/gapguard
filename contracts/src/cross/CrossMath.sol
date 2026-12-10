@@ -63,36 +63,48 @@ library CrossMath {
     // ------------------------------------------------------------------ units, floor, reserve, ticks
 
     function unitFactor(uint8 cDec, uint8 uDec) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        if (uint256(cDec) + 8 < uDec || uint256(cDec) + 8 - uDec > 38) revert BadUnits(cDec, uDec);
+        return 10 ** (uint256(cDec) + 8 - uDec);
     }
 
     /// floor = ⌈lo · (1 − (maxBonus − 1))⌉ = ⌈lo · (20_000 − maxBonus) / 10_000⌉, maxBonus in BPS above 10,000.
     function floorPrice(uint256 lo, uint256 maxBonus) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        if (maxBonus < BPS || maxBonus >= 2 * BPS) revert BadBonus(maxBonus);
+        return Math.mulDiv(lo, 2 * BPS - maxBonus, BPS, Math.Rounding.Ceil);
     }
 
     /// reserve = max(floor, ⌈P · 10_000 / maxBonus⌉): Aave's max-bonus price at the reopened oracle price (D-022).
     function reservePrice(uint256 floor, uint256 p, uint256 maxBonus) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        if (maxBonus < BPS) revert BadBonus(maxBonus);
+        uint256 aave = Math.mulDiv(p, BPS, maxBonus, Math.Rounding.Ceil);
+        return aave > floor ? aave : floor;
     }
 
     /// Δ = ⌊anchor · tickBps / 10_000⌋, > 0.
     function tickSize(uint256 anchor, uint256 tickBps) internal pure returns (uint256 d) {
-        revert("F06: CrossMath not implemented");
+        d = anchor * tickBps / BPS;
+        if (d == 0) revert BadTick(d);
     }
 
     function tickPrice(uint256 floor, uint256 delta, uint256 i) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        return floor + i * delta;
     }
 
     /// The tick of a limit price: below the floor reverts; at or above the top tick clamps to 511; else exact.
     function priceToTick(uint256 floor, uint256 delta, uint256 maxPrice) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        if (maxPrice < floor) revert BelowFloor(maxPrice, floor);
+        uint256 top = floor + (MAX_TICKS - 1) * delta;
+        if (maxPrice >= top) return MAX_TICKS - 1;
+        uint256 off = maxPrice - floor;
+        if (off % delta != 0) revert OffTick(maxPrice);
+        return off / delta;
     }
 
     /// The lowest tick whose price is >= reserve (MAX_TICKS if none).
     function minTickFor(uint256 floor, uint256 delta, uint256 reserve) internal pure returns (uint256) {
-        revert("F06: CrossMath not implemented");
+        if (reserve <= floor) return 0;
+        uint256 i = Math.ceilDiv(reserve - floor, delta);
+        return i > MAX_TICKS ? MAX_TICKS : i;
     }
 
     // ------------------------------------------------------------------ clearing walk (plan §3.5)
@@ -102,21 +114,74 @@ library CrossMath {
         pure
         returns (Walk memory w)
     {
-        revert("F06: CrossMath not implemented");
+        w.supply = supply;
+        w.k = k;
+        w.reserve = reserve;
+        w.minTick = minTick;
+        w.r.supply = supply;
+        w.r.proTick = NONE;
+        if (supply == 0) {
+            w.done = true;
+            w.r.mode = MODE_NO_SUPPLY;
+            w.r.fullFrom = MAX_TICKS;
+        }
     }
 
     /// One non-empty tick m (price p, budget b), visited top-down; m >= minTick.
     function step(Walk memory w, uint256 m, uint256 p, uint256 b) internal pure {
-        revert("F06: CrossMath not implemented");
+        if (w.done) return;
+        uint256 s = w.supply;
+        uint256 a = w.a;
+        if (a * w.k >= s * p) {
+            // 1. the bids above m already cover S at p_m: between-tick price
+            uint256 ps = Math.ceilDiv(a * w.k, s);
+            _full(w, MODE_BETWEEN, ps, m + 1, a);
+        } else if ((a + b) * w.k >= s * p) {
+            // 2. tick m covers the rest: p* = p_m, tick m pro-rata
+            _full(w, MODE_PRO_RATA, p, m + 1, a);
+            Result memory r = w.r;
+            uint256 cap = Math.mulDiv(b, w.k, p);
+            uint256 qt = s - r.qAbove;
+            if (cap < qt) qt = cap;
+            uint256 rt = Math.mulDiv(qt, p, w.k, Math.Rounding.Ceil);
+            r.proTick = m;
+            r.qTick = qt;
+            r.rTick = rt;
+            r.bTick = b;
+            r.sold = r.qAbove + qt;
+            r.raised = a + rt;
+        } else {
+            w.a = a + b;
+        }
     }
 
     /// After the last non-empty tick at or above minTick.
     function finish(Walk memory w) internal pure returns (Result memory) {
-        revert("F06: CrossMath not implemented");
+        if (!w.done) {
+            uint256 a = w.a;
+            if (a == 0) {
+                w.done = true;
+                w.r.mode = MODE_NO_DEMAND;
+                w.r.fullFrom = MAX_TICKS;
+            } else if (a * w.k >= w.supply * w.reserve) {
+                _full(w, MODE_EXACT, Math.ceilDiv(a * w.k, w.supply), w.minTick, a);
+            } else {
+                _full(w, MODE_UNDER, w.reserve, w.minTick, a);
+            }
+        }
+        return w.r;
     }
 
     function _full(Walk memory w, uint8 mode, uint256 price, uint256 fullFrom, uint256 a) private pure {
-        revert("F06: CrossMath not implemented");
+        w.done = true;
+        Result memory r = w.r;
+        r.mode = mode;
+        r.price = price;
+        r.fullFrom = fullFrom;
+        r.aAbove = a;
+        r.qAbove = Math.mulDiv(a, w.k, price);
+        r.sold = r.qAbove;
+        r.raised = a;
     }
 
     /// The whole clearing over per-tick budgets in memory (tests, vectors; the contract walks its storage).
@@ -125,7 +190,13 @@ library CrossMath {
         pure
         returns (Result memory)
     {
-        revert("F06: CrossMath not implemented");
+        uint256 minTick = minTickFor(floor, delta, reserve);
+        Walk memory w = startWalk(supply, k, reserve, minTick);
+        for (uint256 i = budgets.length; i > minTick && !w.done; --i) {
+            uint256 b = budgets[i - 1];
+            if (b != 0) step(w, i - 1, tickPrice(floor, delta, i - 1), b);
+        }
+        return finish(w);
     }
 
     // ------------------------------------------------------------------ fills and lot shares (plan §3.5–3.6)
@@ -136,7 +207,16 @@ library CrossMath {
         pure
         returns (uint256 q, uint256 spent, uint256 refund)
     {
-        revert("F06: CrossMath not implemented");
+        uint8 m = r.mode;
+        bool filling = m == MODE_PRO_RATA || m == MODE_BETWEEN || m == MODE_EXACT || m == MODE_UNDER;
+        if (filling && m == MODE_PRO_RATA && tick == r.proTick) {
+            q = Math.mulDiv(budget, r.qTick, r.bTick);
+            spent = Math.mulDiv(budget, r.rTick, r.bTick, Math.Rounding.Ceil);
+        } else if (filling && tick >= r.fullFrom) {
+            q = Math.mulDiv(budget, k, r.price);
+            spent = budget;
+        }
+        refund = budget - spent;
     }
 
     /// A lot's share by prefix floors over cumulative seized amounts: exact totals in any settlement order.
@@ -145,6 +225,12 @@ library CrossMath {
         pure
         returns (uint256 soldL, uint256 proceeds, uint256 returned)
     {
-        revert("F06: CrossMath not implemented");
+        uint256 seized = cum - cumPrev;
+        if (sold == 0 || supply == 0) return (0, 0, seized);
+        uint256 a = Math.mulDiv(cumPrev, sold, supply);
+        uint256 b = Math.mulDiv(cum, sold, supply);
+        soldL = b - a;
+        proceeds = Math.mulDiv(b, raised, sold) - Math.mulDiv(a, raised, sold);
+        returned = seized - soldL;
     }
 }
