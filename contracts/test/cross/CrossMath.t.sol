@@ -418,4 +418,30 @@ contract CrossMathTest is Test {
         assertEq(ts, sold);
         assertEq(tp, sold == 0 ? 0 : raised);
     }
+
+    function _wrapReserve(uint256 fl, uint256 p, uint256 bonus) external pure returns (uint256) {
+        return CM.reservePrice(fl, p, bonus);
+    }
+
+    function test_reserve_badBonus() public {
+        vm.expectRevert(abi.encodeWithSelector(CM.BadBonus.selector, 9_999));
+        this._wrapReserve(1e8, 1e8, 9_999);
+    }
+
+    /// The marginal tick's own budget caps its quantity when the fractional parts of A·k/p and b·k/p carry:
+    /// ⌊A·k/p⌋ + ⌊b·k/p⌋ < S although (A + b)·k = S·p. Here A = 1, b = 2 (USDC units) at p = $300, S = 1e10:
+    /// Q_above = 3,333,333,333, Q_t = ⌊2e20/3e10⌋ = 6,666,666,666 (not S − Q_above = 6,666,666,667); 1 unit returns.
+    function test_marginalTick_cappedByItsBudget() public pure {
+        uint256[] memory book = new uint256[](CM.MAX_TICKS);
+        book[1] = 1;
+        book[0] = 2;
+        CM.Result memory r = CM.clearTicks(book, 300e8, 1e8, 1e10, K18, 300e8);
+        assertEq(r.mode, CM.MODE_PRO_RATA);
+        assertEq(r.price, 300e8);
+        assertEq(r.qAbove, 3_333_333_333);
+        assertEq(r.qTick, 6_666_666_666);
+        assertEq(r.sold, 9_999_999_999);
+        assertEq(r.rTick, 2); // ⌈6,666,666,666 · 3e10 / 1e20⌉
+        assertEq(r.raised, 3);
+    }
 }

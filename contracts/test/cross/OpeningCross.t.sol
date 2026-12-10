@@ -13,6 +13,7 @@ import {MockUSDC} from "../../src/mocks/MockUSDC.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {CrossFixture} from "./utils/CrossFixture.sol";
 import {HookUSDC} from "./utils/HookUSDC.sol";
+import {MockStock} from "../mocks/MockStock.sol";
 
 /// OpeningCross bids, timing, access, enlisting (with the reopen gate), clearing, settlement, claims and dust
 /// (docs/specs/F06-plan.md §3, §8). Real F04/F05 contracts; closure CID from py/schedule.
@@ -547,5 +548,86 @@ contract OpeningCrossTest is CrossFixture {
         vm.prank(bidder1);
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
         x.withdraw(id);
+    }
+
+    // ------------------------------------------------------------------ remaining paths (coverage pass)
+
+    function test_bid_notAsset_reverts() public {
+        vm.warp(w.freezeStart);
+        _band(t, P_TSLA, LO, HI, FB, 0);
+        address stranger = makeAddr("notAnAsset");
+        usdc.mint(bidder1, 100e6);
+        vm.startPrank(bidder1);
+        usdc.approve(address(cross), type(uint256).max);
+        vm.expectRevert(abi.encodeWithSelector(IOpeningCross.NotAsset.selector, stranger));
+        cross.bid(stranger, 1e8, 100e6);
+        vm.stopPrank();
+        // a registry asset the market has not listed
+        MockStock unlisted = new MockStock("UNL", 18);
+        reg.addAsset(address(unlisted));
+        vm.prank(bidder1);
+        vm.expectRevert(abi.encodeWithSelector(IOpeningCross.NotAsset.selector, address(unlisted)));
+        cross.bid(address(unlisted), 1e8, 100e6);
+    }
+
+    /// A settle buffer as long as the window's cross would put clearAt at or before resumeAt: the cross refuses to open.
+    function test_open_settleBufferTooLong_reverts() public {
+        cross.setSettleBuffer(uint64(w.crossEndsAt - w.resumeAt));
+        _freezeWithBand();
+        uint256 p = _priceFor(t, 10);
+        usdc.mint(bidder1, 100e6);
+        vm.startPrank(bidder1);
+        usdc.approve(address(cross), type(uint256).max);
+        vm.expectRevert(IOpeningCross.BadParams.selector);
+        cross.bid(t, p, 100e6);
+        vm.stopPrank();
+    }
+
+    function test_setFeeRecipient_routesDust() public {
+        address bin2 = makeAddr("dustBin2");
+        cross.setFeeRecipient(bin2);
+        assertEq(cross.feeRecipient(), bin2);
+    }
+
+    function test_settleLots_and_previewLot_beforeClear() public {
+        vm.expectRevert(IOpeningCross.CrossNotOpen.selector);
+        cross.settleLots(t, CID, 0, 1);
+        _bookAndLots();
+        (uint256 sold, uint256 proceeds, uint256 returned) = cross.previewLot(t, CID, 0);
+        assertEq(sold + proceeds + returned, 0);
+        vm.expectRevert(IOpeningCross.NotSettleable.selector);
+        cross.settleLots(t, CID, 0, 1);
+    }
+
+    /// Several odd budgets on one pro-rata tick leave USDC and collateral rounding dust; sweepDust moves both, exactly,
+    /// to the current feeRecipient.
+    function test_sweepDust_nonZeroDust() public {
+        _freezeWithBand();
+        uint256 first = _bid(bidder1, t, 30, 30_000_000_007);
+        _bid(bidder2, t, 30, 25_000_000_013);
+        _bid(bidder3, t, 30, 17_000_000_019);
+        uint256 last = _bid(dave, t, 30, 11_000_000_023);
+        _reopen(9_000);
+        cross.enlist(alice, t);
+        cross.enlist(bob, t);
+        vm.warp(_clearAt());
+        cross.clear(t);
+        assertEq(_cx(t).result.mode, CM.MODE_PRO_RATA);
+        cross.settleLots(t, CID, 0, 2);
+        _claimAll(first, last);
+        IOpeningCross.Cross memory c = _cx(t);
+        uint256 u = c.claimedSpent - c.paidToLots;
+        uint256 q = c.supply - c.returnedToLots - c.claimedCollateral;
+        assertGt(u, 0);
+        assertGt(q, 0);
+        assertLe(u, 4 + 1);
+        assertLe(q, 4 + 1);
+        address bin2 = makeAddr("dustBin2");
+        cross.setFeeRecipient(bin2);
+        cross.sweepDust(t, CID);
+        assertEq(usdc.balanceOf(bin2), u);
+        assertEq(tsla.balanceOf(bin2), q);
+        assertEq(usdc.balanceOf(address(cross)), 0);
+        assertEq(tsla.balanceOf(address(cross)), 0);
     }
 }
