@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Address, Hex } from "viem";
+import { getAddress, type Address, type Hex } from "viem";
 import { compute, modeFor, type BandParams } from "../lib/bandmath";
 import { encodeBandReport, type BandUpdate } from "../lib/report";
 import { SCHEDULE } from "../generated/schedule";
@@ -20,12 +20,12 @@ const SYNTH = JSON.parse(VECTORS_JSON).synthetic_params as BandParams;
 const SEL = 2032988798112970440n;
 const C = SCHEDULE.find((c) => c.id === "2026-12-04_2026-12-07")!;
 const AT = C.freezeStart + 300; // the :05 slot after the freeze
-const TSLA = "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E" as Address;
-const AMZN = "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02" as Address;
-const REG = "0x00000000000000000000000000000000000000E1" as Address;
-const ORACLE = "0x00000000000000000000000000000000000000E2" as Address;
-const FEED_T = "0x00000000000000000000000000000000000000F1" as Address;
-const FEED_A = "0x00000000000000000000000000000000000000F2" as Address;
+const TSLA = getAddress("0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E");
+const AMZN = getAddress("0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02");
+const REG = getAddress("0x00000000000000000000000000000000000000E1");
+const ORACLE = getAddress("0x00000000000000000000000000000000000000E2");
+const FEED_T = getAddress("0x00000000000000000000000000000000000000F1");
+const FEED_A = getAddress("0x00000000000000000000000000000000000000F2");
 const P_T = 40_588_400_000n;
 const P_A = 25_590_000_000n;
 const RH = "robinhood-testnet";
@@ -200,7 +200,7 @@ describe("shadow (Base reads, no receiver)", () => {
     const base = new FakeChain();
     for (const a of cfg.assets) {
       base.feed(a.feed!, { latestRoundData: () => round(a.ticker === "TSLA" ? anchor : 10_000_000_000n, C.freezeStart - 120), decimals: () => 8 });
-      base.pool(a.pool!, { slot0: a.ticker === "TSLA" ? slot0 : () => [79228162514264337593543950336n * 10n ** 5n, 0, 0, 0, 0, true] });
+      base.pool(a.pool!, { slot0: a.ticker === "TSLA" ? slot0 : () => [79228162514264337593543950336n /* sqrtP = 2^96 → D = 10^10 (100 USD) */, 0, 0, 0, 0, true] });
     }
     const rh = new FakeChain();
     const logs = new Logs();
