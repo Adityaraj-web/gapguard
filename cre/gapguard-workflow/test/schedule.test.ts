@@ -64,7 +64,8 @@ describe("T-S3 phase and checkpoint boundaries", () => {
   test("MIDWEEK closure has no mid checkpoint", () => {
     const c = byId("2027-11-24_2027-11-26");
     expect(c.checkpoints.map((k) => k.name)).toEqual(["freeze", "late", "resume"]);
-    expect(checkpointAt(c, c.freezeStart + 3600 * 23)).toBe("freeze");
+    expect(checkpointAt(c, c.freezeStart + 3600 * 16 - 1)).toBe("freeze"); // late = Thu 12:00 ET = freeze + 16 h
+    expect(checkpointAt(c, c.freezeStart + 3600 * 16)).toBe("late");
   });
   test("checkpoint indices match Types.sol (freeze 0, mid 1, late 2, resume 3)", () => {
     expect(CHECKPOINT_INDEX).toEqual({ freeze: 0, mid: 1, late: 2, resume: 3 });
@@ -74,7 +75,11 @@ describe("T-S3 phase and checkpoint boundaries", () => {
 describe("Q5 cron slots (:05 and :52)", () => {
   test("the :52 slot falls inside [clearAt, crossEndsAt) and the :05 slot inside [resumeAt, clearAt) for all 58 windows", () => {
     expect(SLOT_MINUTES).toEqual([5, 52]);
-    expect(SETTLE_BUFFER).toBeLessThanOrEqual(480); // the :52 slot assumes clearAt ≤ crossEndsAt − 8 min
+    // :52 ≥ clearAt needs crossEndsAt − settleBuffer ≤ crossEndsAt − 8 min, i.e. settleBuffer ≥ 480 s;
+    // :05 < clearAt needs settleBuffer < 55 min (crossEndsAt = resumeAt + 60 min). D-023 records this (the
+    // amendment's "≤ 480 s" wording had the inequality reversed).
+    expect(SETTLE_BUFFER).toBeGreaterThanOrEqual(480);
+    expect(SETTLE_BUFFER).toBeLessThan(3300);
     for (const c of SCHEDULE) {
       const clearAt = c.crossEndsAt - SETTLE_BUFFER;
       const hour = Math.floor(c.resumeAt / 3600) * 3600;
