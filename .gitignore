@@ -12,3 +12,9 @@ py/data/raw/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+# F07 CRE workflow
+cre/**/.env
+cre/**/node_modules/
+cre/**/*.wasm
+cre/**/dist/
+cre/**/demo.local.json
