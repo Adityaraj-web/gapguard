@@ -1,0 +1,21 @@
+# Gapguard CRE project (F07). Targets:
+#   demo   — Robinhood Chain testnet (46630): band + keeper reports via the MockForwarder (owner --broadcast only).
+#   shadow — live Base (8453) prices, read-only; writes only once F09 sets a shadow receiver on 46630.
+#   local  — an Anvil fork of 46630 on 127.0.0.1:8545 (Claude Code dry runs, cre/scripts/local-fixture.sh).
+# RPC URLs come from environment variables (cre/.env or the shell); no URL with a key is committed.
+demo:
+  rpcs:
+    - chain-name: robinhood-testnet
+      url: ${RH_TESTNET_RPC_URL}
+
+shadow:
+  rpcs:
+    - chain-name: ethereum-mainnet-base-1
+      url: ${BASE_RPC_URL}
+    - chain-name: robinhood-testnet
+      url: ${RH_TESTNET_RPC_URL}
+
+local:
+  rpcs:
+    - chain-name: robinhood-testnet
+      url: http://127.0.0.1:8545

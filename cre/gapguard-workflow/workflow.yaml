@@ -1,0 +1,24 @@
+# Gapguard workflow settings per target (see ../project.yaml).
+demo:
+  user-workflow:
+    workflow-name: "gapguard-demo"
+  workflow-artifacts:
+    workflow-path: "./main.ts"
+    config-path: "./config/demo.json"
+    secrets-path: ""
+
+shadow:
+  user-workflow:
+    workflow-name: "gapguard-shadow"
+  workflow-artifacts:
+    workflow-path: "./main.ts"
+    config-path: "./config/shadow.json"
+    secrets-path: ""
+
+local:
+  user-workflow:
+    workflow-name: "gapguard-local"
+  workflow-artifacts:
+    workflow-path: "./main.ts"
+    config-path: "./config/demo.local.json"
+    secrets-path: ""

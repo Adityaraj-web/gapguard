@@ -71,14 +71,22 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   │                    CrossKeeper (CRE kinds 2, 3)}, mocks/MockUSDC,
     │   │                    interfaces/{AggregatorV3Interface, IBandRegistry, IGapguardOracle, IGapguardMarket,
     │   │                    ICrossVenue, IOpeningCross}, lib/Types
-    │   ├── test/            *.t.sol (unit + fuzz), market/ (+ utils/{MarketFixture, AaveParams, MockCrossVenue}),
+    │   ├── test/            *.t.sol (unit + fuzz), cre/F07Fixtures.t.sol, cross/KeeperReportGas.t.sol (F07), market/ (+ utils/{MarketFixture, AaveParams, MockCrossVenue}),
     │   │                    cross/ (CrossMath, OpeningCross, CrossKeeper, e2e, CrossVectors, CrossGas, ReopenGate.diag;
     │   │                    utils/{CrossFixture, HookUSDC}),
     │   │                    invariant/ (MarketHandler, MarketInvariants, CrossHandler, CrossInvariants), fork/ (Base fork: CoinbaseFeed, ForkMechanics,
     │   │                    AaveLiquidationParity, utils/{AaveV4, CaseReplay}), utils/{Reports, Schedule, LiquidationPath},
-    │   │                    mocks/, vectors/{liquidation.json (F08), cross.json (F06 → F08)}, fixtures/ (band report, aave_liquidations.json,
+    │   │                    mocks/, vectors/{liquidation.json (F08), cross.json (F06 → F08)}, fixtures/ (band report, F07 enlist/clear
+    │   │                    reports, windows_58.hex, f07_reports.json, aave_liquidations.json,
     │   │                    aave_cases/<tx>.json: replay fixture, no borrower addresses)
     │   └── script/          fork_parity.sh (read-only Base fork runner, chain 8453 only), diag/ForwarderDirectory.md
+    ├── cre/                 F07 CRE TypeScript workflow (Bun; README.md: runbook, guards, gas, dry-run results, Deviations)
+    │   ├── project.yaml     targets demo / shadow / local (RPCs only as ${VAR}); .env.example (names only; cre/.env gitignored)
+    │   ├── scripts/         run.sh (owner entry point, --broadcast guards), local-fixture.sh (Anvil 127.0.0.1 only)
+    │   └── gapguard-workflow/  main.ts (CRE adapter), handlers/{dispatch, band, keeper, selftest},
+    │                        lib/{bandmath (F03 float64 port), report, schedule, chain (Multicall3, budget), config,
+    │                        dex, hip3, isotime, abi, chains}, generated/ (sync.ts output, committed),
+    │                        config/{demo, shadow}.json, scripts/sync.ts, test/ (bun, offline; fixtures/dex_slot0.json)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
         ├── config/          addresses.json (every address with source/status), abi/
@@ -120,6 +128,14 @@ From `contracts/` (after `git submodule update --init contracts/lib/forge-std co
   `scripts/diag_aave_liquidation.py --block 65944386` (D2), `scripts/diag_aave_liquidations.py` (replay fixture).
 - No broadcasts: Claude Code runs tests and dry runs only (D-019).
 
+From `cre/gapguard-workflow/` (Bun ≥ 1.2.21 at `~/.bun/bin`; `cre login` for simulate):
+- `bun install` · `bun test` (offline) · `bun run typecheck` · `bun run sync [--check]` (after `forge build`)
+From `cre/` (see `cre/README.md`):
+- `scripts/run.sh <demo|shadow|local> <cron|clear|now|at <unix>|selftest>` — dry run; `selftest` prints `selftest 85/85 28/28`
+- `--broadcast` only by the owner (D-019); run.sh refuses local, selftest, any write chain but 46630, and shadow without a receiver
+- `scripts/local-fixture.sh start|deploy|warp|push|deliver|stop` — Anvil fork of 46630 on 127.0.0.1, unlocked dev accounts
+- F07 diagnostics (read-only): `cd py && uv run python scripts/diag_rh_cre_reads.py` (G8/G9), `scripts/diag_cre_dex_fixture.py` (T-D1)
+
 From `research/spike/`:
 - `uv sync` — install
 - `uv run pytest` — unit tests (offline)
@@ -137,3 +153,4 @@ From `research/spike/`:
 - 2026-12-07 — F04 built on `f04-band-registry` (plan `docs/specs/F04-plan.md` + owner amendments A1–A4). Docs: D-020 (band target stays g, was O-11), the F04 `fallbackLo` invariant amended, F03 run history in `py/results/f03/runs.jsonl`. D1 GATE PASS: MockKeystoneForwarder and KeystoneForwarder have code on 46630; selector 2032988798112970440; evm prague (osaka also accepted). 87 unit and fuzz tests pass; Base fork at block 65,944,386: GapguardOracle = Coinbase source = AaveOracle = 41403960322 for TSLAc. Awaiting owner review.
 - 2026-12-08 — F05 built on `f05-market-risk-mode` (plan `docs/specs/F05-plan.md` §8 Q1–Q8 + amendments; D-021). D1: hub impl verified by local recompile (STRONG PASS). Parity HARD GATE on Base forks, exact 0 wei: Tier A 11 real liquidations 242/242, Tier B 228/228 (+ dust scenario 19/19); MustNotLeaveDust and collateral dust unreachable on the fork, covered by L1 and the vectors. Replay detector counts out-of-gas halts; `0x469c7aa5` restored. GapguardMarket (risk mode, Aave-mirror liquidation, UseOpeningCross, enlist/settle, bad debt), invariants I1–I5, 155 vectors for F08. Awaiting owner review; PR text after confirmation.
 - 2026-12-10 — F06 built on `f06-opening-cross` (plan `docs/specs/F06-plan.md` §7–§8, D-022 amends D-016). OpeningCross (uniform-price batch, first-band floor, clearing reserve max(floor, P/maxBonus), reopen gate via feed `updatedAt ≥ resumeAt`, expiry, dust sweep), CrossKeeper (kinds 2, 3), additive `BandRegistry.firstBandFor` (F04; fork_parity still exit 0). Invariants X1–X5 + F05 I1–I5 with the real venue; 47 cross vectors matched exactly by `py/scripts/ref_cross.py`; F05 vectors byte-identical. Awaiting owner review; PR text after confirmation.
+- 2026-12-10 — F07 built on `f07-cre-workflow` (plan `docs/specs/F07-plan.md` §8 + amendments; D-023). Gates G0–G10 pass (no key needed for dry runs). Float64 band port: 85/85 + 28/28 in `bun test` and `selftest 85/85 28/28` inside WASM (HARD GATE). Band handler (Multicall3, window = bundle, replay pre-check, fail closed per asset), keeper (ENLIST in batches of 20, CLEAR + settle, C-8), crons :05/:52 + HTTP `at`, shadow logs only (no receiver until F09). 230 bun tests; forge 290 (274 + 16), vectors byte-identical, `src/` comment-only change (C-9). Full local cycle on an Anvil fork: band → enlist → clear delivered. Deviation: all reads at `latest` (finality lag 46630 ≈ 22 min). Awaiting owner review.

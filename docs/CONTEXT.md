@@ -95,6 +95,25 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - *Verified 2026-12-04 (F01 S7):* CLI v1.42.0; this tenant lists 58 chains including `robinhood-testnet`, `ethereum-testnet-sepolia-base-1`, `ethereum-testnet-sepolia-arbitrum-1` and `ethereum-testnet-sepolia`. `cre whoami`: Deploy Access "Not enabled"; access requested, pending (owner, 2026-12-04).
   - Triggers: cron, HTTP, EVM log.
   - *Verified 2026-12-07 (F04 D1/D3, `py/scripts/diag_cre_forwarder.py`, Robinhood testnet block 162,335,205 at 23:30:53Z):* for `robinhood-testnet` the CRE CLI JSON (v1.42.0) and the docs Forwarder Directory (docs.chain.link/cre/guides/workflow/using-evm-client/forwarder-directory-ts, read 2026-12-07) agree: MockKeystoneForwarder `0x0b93082D9b3C7C97fAcd250082899BAcf3af3885` (4,579 bytes of code, `typeAndVersion()` = "MockKeystoneForwarder 1.0.0") and KeystoneForwarder `0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19` (8,591 bytes, "KeystoneForwarder 1.0.0"). Chain selector `2032988798112970440` (CLI JSON only; the docs page lists no selectors). D-010 holds.
+  - *Verified 2026-12-10 (F07 G1–G10, CLI v1.42.0, `@chainlink/cre-sdk` 1.25.0, Bun 1.4.5; D-023):*
+    - `cre workflow simulate` needs a `cre login` session (free account), not a key: with no `CRE_ETH_PRIVATE_KEY` it
+      prints "Using default private key for chain write simulation" and dry-runs writes.
+    - A dry-run `writeReport` returns `txStatus` SUCCESS without executing the receiver (a receiver with no
+      `onReport` also "succeeds"). `rawReport` = a 109-byte metadata header + the `encodedPayload` bytes unchanged.
+    - A cron trigger's `scheduledExecutionTime` in simulate is the **next** slot (run 15:16Z with `0 5 * * * *` →
+      16:05:00Z), not the wall clock.
+    - Workflows run on Javy/QuickJS: no `btoa`, `fetch` or `node:*` (use the SDK's `bytesToBase64`); `TextEncoder`
+      works; IEEE-754 float maths matches Bun (the F03 vectors pass inside WASM).
+    - `callContract` on `ethereum-mainnet-base-1` works through a `project.yaml` RPC `${BASE_RPC_URL}`; an HTTP
+      `candleSnapshot` call to Hyperliquid with identical consensus returns the same closes as curl.
+    - `project.yaml` accepts `http://127.0.0.1:8545` as the `robinhood-testnet` RPC (an Anvil fork), and needs at least
+      one RPC per target; an unset `${VAR}` fails at settings load.
+    - `cre workflow limits export`: ChainRead 15 calls and 5 kb `PayloadSizeLimit`, ChainWrite 10 targets and 10,000,000
+      gas, HTTP 15 calls, report 50 kb, 5 min execution. Simulate does **not** enforce the 5 kb read limit on
+      `callContract` (`aggregate3` with 400 sub-calls: 76,868-byte request, 115,264-byte response accepted).
+    - Chain selectors (SDK `SUPPORTED_CHAIN_SELECTORS`): `robinhood-testnet` 2032988798112970440,
+      `ethereum-mainnet-base-1` 15971525489660198786.
+    - Key format (CRE getting-started docs, TS and Go): `CRE_ETH_PRIVATE_KEY` is 64 hex characters without `0x`.
 - **Robinhood Chain testnet** — chain id `46630` (verified 2026-12-04 via `robinhood-testnet.g.alchemy.com`). Faucet: `faucet.testnet.chain.robinhood.com` (test ETH + Stock Tokens TSLA, AMZN, PLTR, NFLX, AMD). Contract list: docs.robinhood.com/chain/contracts. Dev wallet received 0.01 test ETH. ~~**Testnet stock-token addresses: unresolved.**~~ *superseded 2026-12-04: resolved in F01 S7.* The two addresses copied from the docs (`0x12f190a9…bF54`, `0x322F0929…3b2d`) have no code on the testnet or on Arbitrum One.
   - *Verified 2026-12-10 (F06, read-only JSON-RPC through the `.env` endpoint `RH_TESTNET_RPC_URL`, an Alchemy endpoint, not a public RPC; chain id checked = 46630; block 163,305,706 at 08:48:28Z, all calls at that block):* **gas limits. Sizing input for F07's CRE write gas limit and kind-2 batch size** (`/tmp/pr-f06.md` §F07 and its successor in the F07 plan).
     - Block gasLimit: `eth_getBlockByNumber("latest").gasLimit` = **1,125,899,906,842,624 (2^50)**. That is the Arbitrum Nitro nominal header value, not a usable bound. The same value was seen at block 163,304,655 (08:44:39Z).
@@ -102,6 +121,9 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
     - Same block: `getGasAccountingParams()` = (speedLimitPerSecond 7,000,000; gasPoolMax 32,000,000; maxBlockGasLimit 32,000,000). The interface comment says `gasPoolMax` "is always zero". Here it reads 32,000,000, so the field is not relied on.
     - ArbOS version 61: `ArbSys(0x64).arbOSVersion()` returned 116, and the interface documents an offset of 55. `getMaxTxGasLimit` exists from ArbOS 50.
     - Interface source: github.com/OffchainLabs/nitro-precompile-interfaces @ `7849a47` (`ArbGasInfo.sol` L53–61, `ArbSys.sol` L35–38), read 2026-12-10.
+  - *Verified 2026-12-10 (F07 G8/G9, `py/scripts/diag_rh_cre_reads.py`, read-only, block 163,407,162 at 14:42:58Z):*
+    Multicall3 `0xcA11bde05977b3631167028862bE2a173976CA11` has 3,808 bytes of code. Finality lag (latest − finalized
+    timestamps, 3 samples): 1,331 / 1,353 / 1,373 s (≈ 22 min; `safe` ≈ 16 min). Base's lag the same day: 1,033 s.
   - *Verified 2026-12-07 (F04 D2, `py/scripts/diag_rh_evm.py`, block 162,335,394):* creation code compiled with solc 0.8.39 runs under `eth_call` for evm_version cancun (TSTORE/MCOPY), prague (BLS12-381 G1ADD precompile 0x0b returns 128 bytes) and osaka (CLZ); a 0xfe control reverts. `contracts/` uses osaka.
   - *Verified 2026-12-04 (F01 S7, testnet block 160,912,205):* faucet stock tokens (minted from 0x0 to the dev wallet, 5 each, 18 decimals, same deployer `0x2DD5b0Ea7c29006bA9450B9a4f3ADc234409e5Da`): TSLA `0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E`, AMZN `0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02`, AMD `0x71178BAc73cBeb415514eB542a8995b82669778d`, PLTR `0x1FBE1a0e43594b3455993B5dE5Fd0A7A266298d0`, NFLX `0x3b8262A63d25f0477c4DDE23F83cfe22Cb768C93`. The explorer also lists "Aave Stock …" and "Edel …" lending tokens (unverified).
 - **Uniswap CCA** (Continuous Clearing Auction, a uniform-price auction run in continuous time) is live on Ethereum, Unichain, Arbitrum and Base.

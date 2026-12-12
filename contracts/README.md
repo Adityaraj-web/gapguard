@@ -130,7 +130,7 @@ Mechanism, timeline, Lesson 2 and the reopen gate: `docs/notes/opening-cross.md`
 Each phase starts at its boundary second, inclusive. `maxBandAge` defaults to 2 h (owner-set). `maxWidthBps` defaults to 2,000 (owner-set).
 
 ## Report encoding (F07 must produce these bytes)
-- Envelope: `abi.encode(uint8 kind, uint64 chainSelector, uint64 scheduledAt, bytes payload)`. Kind 1 is BAND; kinds 2 and 3 are reserved for F06.
+- Envelope: `abi.encode(uint8 kind, uint64 chainSelector, uint64 scheduledAt, bytes payload)`. Kind 1 is BAND (BandRegistry); kinds 2 (ENLIST, `abi.encode(address asset, address[] users)`) and 3 (CLEAR, `abi.encode(address asset, uint64 closureId)`) go to CrossKeeper (F06). The F07 workflow (`cre/`) produces all three.
 - BAND payload: `abi.encode(BandUpdate[])`, 1–16 updates, where
   `BandUpdate(address asset, uint64 closureId, uint256 anchor, uint256 lo, uint256 hi, uint256 fallbackLo, uint8 mode, uint8 checkpoint, bool signalUsed)`.
 - `Window(uint64 closureId, uint64 freezeStart, uint64 resumeAt, uint64 crossEndsAt)`. `closureId` is the yyyymmdd of `d_prev`; the three times are `freeze_utc`, `resume_utc` and `cross_ends_utc` of `py/schedule/closures_upcoming.json` in unix seconds. Example: 2026-12-11_14 → `(20261211, 1797037200, 1797210000, 1797213600)`.
@@ -139,6 +139,10 @@ Each phase starts at its boundary second, inclusive. `maxBandAge` defaults to 2 
   - Asset: RH testnet TSLA `0xC9f9…3Bd4E`; closure 20261204.
   - anchor 40588400000, lo 37448630613, hi 42446902477, fallbackLo 34928941043; mode 0, checkpoint 0, signalUsed false.
   - Selector 2032988798112970440, scheduledAt 1796432400.
+- F07 fixtures (`test/cre/F07Fixtures.t.sol`; inputs in `test/fixtures/f07_reports.json`): `enlist_report_example.hex`
+  (352 bytes, kind 2), `clear_report_example.hex` (224 bytes, kind 3), both delivered through CrossKeeper, and
+  `windows_58.hex` = `abi.encode(Window[58])` of `py/schedule` (= `Schedule.load()`). The TS encoders in
+  `cre/gapguard-workflow/lib/` reproduce every fixture byte for byte.
 - Replay protection: per kind, `scheduledAt` may not decrease (`StaleReport`), and the same report bytes are accepted only once (`ReplayedReport`).
 
 ## Fork test result (2026-12-07)
@@ -198,3 +202,13 @@ Base block 65,944,386 (timestamp 1796379252), TSLAc source `0xFaf869185383a24F8c
 9. **Commit order:** CrossKeeper (plan commit 9) was built before the end-to-end tests (plan commit 6), because the e2e
    tests use keeper reports. Extra commits beyond the plan: `a449acc` (A1 reopen-gate diagnostic, asked for by the
    owner) and `9e15b1d` (tests for the paths the coverage run found untested).
+
+## Deviations (F07; decisions in D-023)
+1. **Kind-3 `closureId` is not checked on chain (C-8).** F06's planned `WrongClosure` check (`docs/specs/F06-plan.md`)
+   was not implemented: `CrossKeeper` acts on the `(asset, closureId)` it receives. The F07 workflow takes `closureId`
+   from the bundled schedule and sends nothing unless `BandRegistry.currentWindow()` equals that window. No contract
+   change.
+2. **Stale comments fixed (C-9):** this README and `src/cre/ReportReceiver.sol`'s NatSpec said kinds 2 and 3 were
+   "reserved for F06". Comment only; no logic changed.
+3. **Gas for CRE writes:** `test/cross/KeeperReportGas.t.sol` measures `onReport` per kind; the table and the chosen
+   gas limits are in `cre/README.md` and D-023.

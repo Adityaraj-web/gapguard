@@ -1,0 +1,78 @@
+{
+ "source": "py/scripts/diag_cre_dex_fixture.py",
+ "chain": 8453,
+ "block": 67074121,
+ "timestamp": 1796605199,
+ "pools": [
+  {
+   "ticker": "AAPL",
+   "pool": "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "42615026188525656172257597293",
+   "priceFloat": 345.64768152729846,
+   "D": "34564768152"
+  },
+  {
+   "ticker": "AMZN",
+   "pool": "0x532e0f46d1e528507fc9454d5847c231f23bddf6",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "49722706155635302973801812286",
+   "priceFloat": 253.89237218869798,
+   "D": "25389237218"
+  },
+  {
+   "ticker": "GOOGL",
+   "pool": "0x16c70f04c3080a127486cdf5a4c33c066bbf47c3",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "46863090669346804839341253923",
+   "priceFloat": 285.82309178478295,
+   "D": "28582309178"
+  },
+  {
+   "ticker": "META",
+   "pool": "0xd072410fa13d242e1d53721bcf7af02e3455dc96",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "31788209126922429679041934869",
+   "priceFloat": 621.1937028220647,
+   "D": "62119370282"
+  },
+  {
+   "ticker": "MSFT",
+   "pool": "0x2740c0faab738f6e346e545fde02aef9b1a01ee7",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "37345719246067259177442783704",
+   "priceFloat": 450.06735330248813,
+   "D": "45006735330"
+  },
+  {
+   "ticker": "NVDA",
+   "pool": "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "67410755908990506373514779167",
+   "priceFloat": 138.13405891243207,
+   "D": "13813405891"
+  },
+  {
+   "ticker": "TSLA",
+   "pool": "0x7a33000372f3f028f074182ccb9d16cbeefbf920",
+   "token0IsUsdc": true,
+   "dec0": 6,
+   "dec1": 8,
+   "sqrtPriceX96": "39062349782650501915041294442",
+   "priceFloat": 411.37930329521714,
+   "D": "41137930329"
+  }
+ ]
+}

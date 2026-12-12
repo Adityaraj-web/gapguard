@@ -1,0 +1,8 @@
+{
+ "note": "F07 golden fixtures. Hex files made with cast abi-encode from these inputs; contracts/test/cre/F07Fixtures.t.sol rebuilds and delivers them, cre/gapguard-workflow/test/report.test.ts encodes the same inputs.",
+ "chainSelector": "2032988798112970440",
+ "band": {"file": "band_report_example.hex", "scheduledAt": 1796432400, "updates": [{"asset": "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E", "closureId": 20261204, "anchor": "40588400000", "lo": "37448630613", "hi": "42446902477", "fallbackLo": "34928941043", "mode": 0, "checkpoint": 0, "signalUsed": false}]},
+ "enlist": {"file": "enlist_report_example.hex", "scheduledAt": 1796605230, "asset": "0x2e234DAe75C793f67A35089C9d99245E1C58470b", "users": ["0x328809Bc894f92807417D2dAD6b7C998c1aFdac6", "0xA4d4c1f8a763Ef6a0140D04291eCEef913Ffc272", "0x1D96F2f6BeF1202E4Ce1Ff6Dad0c2CB002861d3e"]},
+ "clear": {"file": "clear_report_example.hex", "scheduledAt": 1796608200, "asset": "0x2e234DAe75C793f67A35089C9d99245E1C58470b", "closureId": 20261204},
+ "windows": {"file": "windows_58.hex", "count": 58, "source": "py/schedule/closures_upcoming.json"}
+}

@@ -1,0 +1,69 @@
+{
+ "target": "shadow",
+ "writeChain": "robinhood-testnet",
+ "readChain": "ethereum-mainnet-base-1",
+ "readBlock": "latest",
+ "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
+ "schedule": "bundled",
+ "registry": null,
+ "bandReceiver": null,
+ "oracle": null,
+ "assets": [
+  {
+   "ticker": "AAPL",
+   "asset": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+   "feed": "0x787f13dea48db0897cbcdd985de77809d837f988",
+   "pool": "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6",
+   "hlCoin": "xyz:AAPL"
+  },
+  {
+   "ticker": "AMZN",
+   "asset": "0xb200000000000000000000d9192b6B456483C2E8",
+   "feed": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
+   "pool": "0x532e0f46d1e528507fc9454d5847c231f23bddf6",
+   "hlCoin": "xyz:AMZN"
+  },
+  {
+   "ticker": "GOOGL",
+   "asset": "0xb2000000000000000000002D0BA3164cc74f58B7",
+   "feed": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
+   "pool": "0x16c70f04c3080a127486cdf5a4c33c066bbf47c3",
+   "hlCoin": "xyz:GOOGL"
+  },
+  {
+   "ticker": "META",
+   "asset": "0xb2000000000000000000008bC8786B856E61707C",
+   "feed": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
+   "pool": "0xd072410fa13d242e1d53721bcf7af02e3455dc96",
+   "hlCoin": "xyz:META"
+  },
+  {
+   "ticker": "MSFT",
+   "asset": "0xB200000000000000000000Ab99cFa739E253872B",
+   "feed": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
+   "pool": "0x2740c0faab738f6e346e545fde02aef9b1a01ee7",
+   "hlCoin": "xyz:MSFT"
+  },
+  {
+   "ticker": "NVDA",
+   "asset": "0xb20000000000000000000078ee7ce2fE4908108C",
+   "feed": "0x04689a41629776563e6822f76f2e57d148d28513",
+   "pool": "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec",
+   "hlCoin": "xyz:NVDA"
+  },
+  {
+   "ticker": "TSLA",
+   "asset": "0xb2000000000000000000001e800a7f5189430cD0",
+   "feed": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
+   "pool": "0x7a33000372f3f028f074182ccb9d16cbeefbf920",
+   "hlCoin": "xyz:TSLA"
+  }
+ ],
+ "gasLimit": {
+  "band": "5000000",
+  "enlist": "10000000",
+  "clear": "10000000"
+ },
+ "keeper": null,
+ "hip3Url": "https://api.hyperliquid.xyz/info"
+}

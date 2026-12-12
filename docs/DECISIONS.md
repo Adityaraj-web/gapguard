@@ -165,6 +165,47 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   `clear()` reads P only under the same condition. If lots exist but the feed doesn't count as reopened at clear (e.g. a
   backdated ReplayFeed round), clear sells nothing and returns every lot (MODE_NOT_REOPENED).
 
+### D-023 · 2026-12-10 · F07 CRE workflow (plan answers, deviations, gate outcomes)
+- **Plan answers** (`docs/specs/F07-plan.md` §7–§8):
+  - Q1: the band maths is a **float64 port of `band.py`**, operation for operation, with bigint only at the edges
+    (prices ≤ 2^53). **Supersedes spec W4** (integer-exact). HARD GATE passed with no tuning: T-B1 85/85 and T-B2 28/28
+    under `bun test`, and T-B4 `selftest 85/85 28/28` inside WASM via `cre workflow simulate`.
+  - Q2: shadow writes only kind-1 reports to a shadow BandRegistry on 46630, only with the owner's `--broadcast`. In F07
+    its receiver stays unset: shadow logs the report hex and never calls `writeReport`. `run.sh` refuses shadow
+    `--broadcast` while the receiver is unset, and any write chain other than 46630. F09 deploys the shadow registry.
+  - Q3: HIP-3 is fetched only when the selected checkpoint has `use_signal=true` (never under the shipped params). A
+    missing signal follows F03's `no_signal` fallback. The demo scenario file moves to F09.
+  - Q4: `mode = 1` only if `params.checkpoints[k].use_signal` and `reason ∈ {no_signal, stale}`, else 0; `stress_width`
+    dropped. Under the shipped params `compute` returns `fallback/use_signal_false` at every checkpoint, so every
+    shipped band is mode 0 (tested on all 36 shipped vectors).
+  - Q5: crons at :05 and :52. **Wording correction:** the :52 slot lies in `[clearAt, crossEndsAt)` iff
+    `settleBuffer ≥ 480 s` (the amendment said "≤ 480"); :05 stays before `clearAt` iff `settleBuffer < 3300 s`. With
+    `settleBuffer = 600` a test checks the slot for all 58 bundled windows.
+  - Q6: the HTTP payload carries an explicit `at`. Q7: option A, Multicall3 (G8: code on 46630). Q9: a failed DEX read
+    omits the asset. Q10: checkpoint 255 is never sent. Q11: `cre/scripts/local-fixture.sh`, 127.0.0.1 only, Anvil's
+    unlocked dev accounts (no key in the repo or the command line). Q12: the owner installed Bun 1.4.5.
+- **Q8 deviation: every read uses `latest`** (config `readBlock`), not finalized for band reads. Finality lag on
+  2026-12-10: 46630 1,331–1,373 s (G9), Base 1,033 s. A finalized `currentWindow()` read fails for ~22 min after a
+  freeze, and a finalized Base read misses rounds from the last ~17 min before it. Safety stays on chain (every
+  receiver re-checks) and in the band handler's `updatedAt < freezeStart` check.
+- **C-8:** F06's planned `WrongClosure` check on kind 3 was not implemented; CrossKeeper acts on `(asset, closureId)`
+  as sent. The workflow takes `closureId` from the bundle and asserts that `BandRegistry.currentWindow()` equals it
+  (else nothing is sent). No contract change. **C-9:** stale "reserved for F06" lines fixed (comments only).
+- **Gas** (`contracts/test/cross/KeeperReportGas.t.sol`, cold, `onReport` only): ENLIST n = 1/8/16/20/24/32 →
+  945,559 / 3,278,767 / 5,945,874 / 7,279,675 / 8,613,609 / 11,281,974; BAND 2/7/16 → 555,209 / 1,719,806 /
+  3,821,002; CLEAR worst case (256 bids, 64 lots) 9,454,874 at a 9.7M cap with 8 lots left, follow-up 1,558,569.
+  `nEnlist = 20` (largest n ≤ 8M = 10M CRE cap − 20%); gasLimit BAND 5,000,000, ENLIST 10,000,000, CLEAR 10,000,000
+  (an exception to ×1.25: CrossKeeper stops settling at `settleGasReserve` 300k).
+- **Other build decisions:** CLEAR's replay pre-check skips at `at ≤ lastScheduledAt(3)` (its payload repeats, so an
+  equal `at` would revert `ReplayedReport`); ENLIST skips at `at < last`. At most 10 writes per run. Keeper config:
+  `maxBorrowers × (2 + assets) ≤ 128` (≤ 7 user reads + 2 of the 15-call budget). HIP-3 uses 5-minute candles only.
+- **CRE facts (verified 2026-12-10, CLI v1.42.0, SDK 1.25.0):** in simulate a cron `scheduledExecutionTime` is the
+  **next** slot, so broadcasts use the HTTP trigger with `at` = now (`run.sh … now`); a dry-run `writeReport` returns
+  SUCCESS without executing the receiver (acceptance is proven by the Foundry fixtures and local delivery); with no
+  `CRE_ETH_PRIVATE_KEY` the simulator uses a default key for dry-run writes; ChainRead's 5 kb limit is not enforced on
+  `callContract` in simulate. Key format per the CRE getting-started docs: 64 hex characters without `0x`.
+- **Pinned dependencies:** `@chainlink/cre-sdk` 1.25.0, `viem` 2.58.10, `typescript` 5.9.3 (`bun.lock`).
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -178,7 +219,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | in build |
 | | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
 | | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
-| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | spec |
+| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | spec |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | spec |
 | | F10 Dashboard | Static site on Vercel's free tier | spec |
