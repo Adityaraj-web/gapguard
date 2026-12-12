@@ -206,6 +206,28 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   `callContract` in simulate. Key format per the CRE getting-started docs: 64 hex characters without `0x`.
 - **Pinned dependencies:** `@chainlink/cre-sdk` 1.25.0, `viem` 2.58.10, `typescript` 5.9.3 (`bun.lock`).
 
+### D-024 · 2026-12-13 · S8 snapshot closure source (deviation from D-014)
+- **Change:** `research/spike/src/spike/snapshot.py` (S8) no longer builds closures from the Yahoo price calendar.
+  It reads the committed `py/data/closures.csv` ∪ `py/schedule/closures_upcoming.json` (`load_closures`). The two
+  files must agree on type/freeze/resume/open for a shared id, and the type must equal `timeutil.closure_type`.
+  `check_coverage` requires every Saturday from launch (2026-09-25) to the head time to lie inside a closure, and
+  fails when the head is past the last scheduled freeze ("extend schedule_end … rerun `uv run gg data build`").
+  Boundaries are unchanged (`timeutil.boundaries`) and equal closures.csv: freeze = freeze_utc, pre_resume =
+  resume_utc − 5 min, post_resume = resume_utc + 1 h, post_open = open_utc + 1 h (tested for every post-launch closure).
+- **Reason:** S8 called `gaps.fetch_prices()` with `refresh=False`, and the CLI `--refresh` flag never reached it.
+  The cache ended 2026-12-03, so 2026-12-04_07 and 2026-12-11_14 got only daily points (commit f27ce47). A price
+  calendar can also never contain the current closure before its d_next has traded. PR #4 fixed the same problem on
+  the py side only.
+- **Why this option:** refetching the Yahoo tail inside S8 would still miss the current closure, would add yfinance
+  to the weekly routine, and would rewrite F01's raw price cache. Copying py's holiday logic into the spike would
+  duplicate code. The committed py calendar is already the repo's source of truth (P2, F04–F07).
+- **Coupling:** the spike now reads two py files (not an import). They must stay committed, and the schedule must be
+  extended before 2027-12-31.
+- **Not changed:** `oracle.py` (S6) and `census.py` (S3 `liquidations_by_session`) also use the cached calendar.
+  They are F01 one-shot steps run only by `spike all`, and are left as F01 shipped them. A rerun with a stale cache
+  would make S6 pick older closures and make S3 label weekend liquidations after the cache end as "weekday".
+  `spike s1 --refresh` (steps.py) does refresh.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
