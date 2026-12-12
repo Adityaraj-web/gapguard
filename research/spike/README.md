@@ -40,6 +40,13 @@ candles: ~3.5 days at 1m, ~17 days at 5m), the HIP-3 order book when run inside 
 API's own view for the day. It is idempotent: existing points are skipped, so a second run writes nothing.
 It prints an Alchemy CU estimate first and stops if a run would exceed 2M CU.
 
+Closures come from the committed py calendar, `py/data/closures.csv` ∪ `py/schedule/closures_upcoming.json`
+(D-024), not from the Yahoo cache. This means the current closure's points appear as soon as each boundary has
+passed (freeze Fri 20:00 ET, pre_resume Sun 19:55, post_resume Sun 21:00, post_open Mon 10:30). The run prints the
+source line (`closures: N from closures.csv ∪ schedule …`). It fails, naming the fix, if a py file is missing, if the
+files leave an uncovered weekend since launch, or if the schedule has run out (it ends 2027-12-31: extend
+`schedule_end` in `py/config/params.json` and run `uv run gg data build`).
+
 Re-run it after any closure (ideally within 3 days, for 1m candles) and commit the new files under
 `data/snapshots/`. Skipping a run loses only candle detail and order books, never positions.
 

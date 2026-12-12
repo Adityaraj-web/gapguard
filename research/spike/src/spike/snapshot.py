@@ -9,10 +9,10 @@ import math
 import os
 import subprocess
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from spike import timeutil
+from spike import config, timeutil
 
 UTC = timezone.utc
 KINDS = ("freeze", "pre_resume", "post_resume", "post_open")
@@ -39,6 +39,57 @@ def points(closures, launch: date, now: datetime) -> list[Point]:
                 out.append(Point(k, t, c.id))
     out += [Point("daily", t) for t in timeutil.daily_points(launch, now)]
     return sorted(out, key=lambda p: (p.t, p.kind))
+
+
+# Closure source (D-024): the committed py calendar, not the Yahoo price cache. closures.csv holds history (from the
+# price calendar, checked against holidays.json by `gg data check`); the schedule holds closures from 2026-12-01 on
+# (from holidays.json), so it knows the current closure before its d_next has traded.
+CLOSURES_CSV = config.REPO / "py" / "data" / "closures.csv"
+SCHEDULE_JSON = config.REPO / "py" / "schedule" / "closures_upcoming.json"
+_TIME_FIELDS = ("type", "freeze_utc", "resume_utc", "open_utc")
+
+
+def load_closures(closures_csv: Path = CLOSURES_CSV, schedule_json: Path = SCHEDULE_JSON) -> list:
+    """Union of py/data/closures.csv and py/schedule/closures_upcoming.json, by closure id, sorted by d_prev.
+    Raises if a file is missing, if both files carry different times/type for one id, or if a file's type differs
+    from timeutil.closure_type."""
+    for p in (closures_csv, schedule_json):
+        if not Path(p).exists():
+            raise FileNotFoundError(f"S8 closure source {p} is missing: run `uv run gg data build` in py/")
+    rows: dict[str, dict] = {}
+    with open(closures_csv, newline="") as f:
+        csv_rows = list(csv.DictReader(f))
+    sched_rows = json.loads(Path(schedule_json).read_text())["closures"]
+    for src, rs in (("closures.csv", csv_rows), ("schedule", sched_rows)):
+        for r in rs:
+            cid = r["closure_id"]
+            if cid in rows:
+                diff = [k for k in _TIME_FIELDS if rows[cid][k] != r[k]]
+                if diff:
+                    raise RuntimeError(f"S8: closures.csv and schedule disagree on {cid}: {diff}")
+            rows[cid] = r
+    out = []
+    for cid, r in rows.items():
+        c = timeutil.Closure.from_id(cid)
+        if c.type != r["type"]:
+            raise RuntimeError(f"S8: closure {cid} type {r['type']} != computed type {c.type}")
+        out.append(c)
+    return sorted(out, key=lambda c: c.d_prev)
+
+
+def check_coverage(closures, launch: date, now: datetime) -> None:
+    """From `launch` to `now`, every Saturday lies strictly inside a closure, and `now` is not past the last known
+    closure's freeze (else the schedule has run out)."""
+    if not closures or now > timeutil.boundaries(closures[-1])["freeze"]:
+        raise RuntimeError(f"S8: no known closure after {now.isoformat()}: the schedule has run out; "
+                           "extend schedule_end in py/config/params.json and rerun `uv run gg data build`")
+    today = timeutil.to_et(now).date()
+    d = launch + timedelta(days=(5 - launch.weekday()) % 7)
+    while d <= today:
+        if not any(c.d_prev < d < c.d_next for c in closures):
+            raise RuntimeError(f"S8: no closure covers Saturday {d.isoformat()}: py/data/closures.csv and the schedule "
+                               "leave a gap; run `uv run gg data build` in py/")
+        d += timedelta(days=7)
 
 
 def _atomic_write(path: Path, text: str):
@@ -127,7 +178,7 @@ def merge_candle_file(path: Path, new: list[dict]) -> bool:
 def run(out: Path | None = None, backfill_only: bool = False, collect_only: bool = False, dry_run: bool = False) -> dict:
     import pandas as pd
 
-    from spike import aave_api, aave_chain, census, config, gaps, hl, http, results
+    from spike import aave_api, aave_chain, census, results
     from spike.chain import blocks
     from spike.chain import rpc as R
 
@@ -157,14 +208,15 @@ def run(out: Path | None = None, backfill_only: bool = False, collect_only: bool
         (config.RAW / "aave" / "census_users.json").write_text(json.dumps(raw_users))
     earliest = (s3.get("activities_earliest") or "2026-09-25")[:10]
     launch = min(date(2026, 9, 25), date.fromisoformat(earliest))
-    prices, _ = gaps.fetch_prices()
-    closures = timeutil.closures_from_days(gaps.calendar(prices))
-    # include closures whose d_next is in the future but whose boundaries have passed (calendar from price data
-    # only knows past trading days): add the current one if now is inside a weekend/holiday
+    # closures from the committed py calendar (D-024), not the Yahoo cache: includes the current closure, whose
+    # boundaries are offered once they have passed (points() keeps t <= head time)
+    closures = load_closures()
     head = rpc.block_number()
-    head_ts = rpc.block_ts(head)
+    head_t = datetime.fromtimestamp(rpc.block_ts(head), UTC)
+    check_coverage(closures, launch, head_t)
+    print(f"  S8: closures: {len(closures)} from closures.csv ∪ schedule (last {closures[-1].id}), head {head} {head_t.isoformat()}")
     deploy = (s7.get("logs") or {}).get("deploy_block")
-    pts = [p for p in points(closures, launch, datetime.fromtimestamp(head_ts, UTC))]
+    pts = points(closures, launch, head_t)
     w = Writer(out)
     pend = w.pending(pts)
     reserves = pd.read_csv(config.DATA / "aave_reserves.csv")
@@ -261,7 +313,7 @@ def collect_offchain(out: Path, closures, now: datetime, spoke: str, spoke_id: s
         for cid, sel in per_closure.items():
             if sel and merge_candle_file(hip / f"{cid}_{iv}.csv.gz", sel):
                 n += 1
-    # order book if now is inside a capture window (closure in progress may be missing from the price calendar)
+    # order book if now is inside a capture window (closures include the one in progress, D-024)
     in_win = any(a <= now < b for c in closures for a, b in [timeutil.capture_window(c)])
     et_now = timeutil.to_et(now)
     weekend_now = (et_now.weekday() == 4 and et_now.hour >= 16) or et_now.weekday() in (5, 6) or (et_now.weekday() == 0 and et_now.hour * 60 + et_now.minute < 630)
