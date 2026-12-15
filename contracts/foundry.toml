@@ -14,6 +14,8 @@ fs_permissions = [
   { access = "read", path = "./test/fixtures" },
   { access = "read", path = "../research/spike/data" },   # F05: TSLAc/AMZNc market parameters (aave_reserves.csv)
   { access = "read-write", path = "./test/vectors" },     # F05 L5: liquidation.json (written with GG_WRITE_VECTORS=1)
+  { access = "read", path = "./script/config" },          # F09: generated script configs (gg demo params)
+  { access = "read-write", path = "../deployments" },      # F09: deployments/<network>.json, seed plans
 ]
 
 [profile.default.fuzz]
