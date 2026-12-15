@@ -56,3 +56,60 @@ def expected_text(p: dict, header: str = "expected (predictor, F08 code)") -> st
              f"{s['surplus_borrowers']} borrower(s), fallback calls {s['fallback_calls']}, bad debt {p['badDebt']}, "
              f"positions under HF 1 after {s['hf_below_one_after']}")
     return "\n".join(L)
+
+
+def run_summary(pred: dict, obs: dict, diffs: list, inv: list, gas: dict, mode: str, network: str, w: dict,
+                txs: list, explorer: str | None) -> str:
+    """summary.md for one run. Expected lines come from the predictor (F2); observed lines from the chain."""
+    from gapguard.demo import scenario as SCN
+    s = SCN.load(pred["scenario"])
+    L = [f"# Demo run: {pred['scenario']} ({pred['closure_id']})", "", f"**{SC.LABEL}**", "",
+         f"- mode: {'dry run, Anvil fork of 46630 at 127.0.0.1 (no key, no broadcast to a remote RPC)' if mode == 'dry' else 'Robinhood Chain testnet (46630)'}",
+         f"- network: `{network}`; demo window {w['closureId']}: freezeStart {w['freezeStart']}, resumeAt {w['resumeAt']}, "
+         f"crossEndsAt {w['crossEndsAt']}",
+         f"- scenario kind: {s['kind']}; sources: " + "; ".join(f"{k}: {v}" for k, v in s["sources"].items()), ""]
+    for n in s.get("notes", []):
+        L.append(f"> {n}")
+    L += ["", "## Expected (predictor, F08 code, before the run)", "```", expected_text(pred), "```", "",
+          "## Observed on chain"]
+    rm = obs["riskMode"]
+    L.append(f"- risk mode: tb's borrow reverted with `HealthFactorBelowOne({rm.get('riskHf')})` at borrow price "
+             f"{rm.get('borrowPrice')} (transaction reverted: {rm.get('reverted')})")
+    fb = obs["frozenBid"]
+    if fb:
+        L.append(f"- FROZEN: bid at {fb['price']} for {usdc(fb['budget'])} placed and withdrawn (TSLA floor {fb['floor']})")
+    for t, c in obs["crosses"].items():
+        if not c["supply"]:
+            L.append(f"- {t} cross: no lots")
+            continue
+        L.append(f"- {t} cross: {len(c['lots'])} lot(s), supply {tok(c['supply'])}; mode {MODE.get(c['mode'], c['mode'])}, "
+                 f"price {c['price']}, sold {tok(c['sold'])}, raised {usdc(c['raised'])}; dust {c['usdcDust']} USDC units, "
+                 f"{c['collateralDust']} collateral units")
+        for st in c["settlements"]:
+            L.append(f"  - lot {st['who']}: sold {st['sold']}, proceeds {st['proceeds']}, returned {st['returned']}, "
+                     f"paid {st['paid']}, unpaid {st['unpaid']}, surplus {st['surplus']}")
+    for f in obs["fallback"]:
+        L.append(f"- after crossEndsAt, normal path: {f['who']} {f['asset']} repay {f['repay']} seized {f['seized']} "
+                 f"fee {f['protocolFee']}")
+    L.append(f"- surplus withdrawn: {sum(obs['surplusPaid'].values())} USDC units to {len(obs['surplusPaid'])} borrower(s); "
+             f"bad debt added: {obs['badDebt']}")
+    L += ["", "## Model ↔ chain (E4)",
+          "EXACT: every compared field equal in integer units." if not diffs else
+          f"**{len(diffs)} difference(s)** (run stopped):"]
+    for d in diffs[:50]:
+        L.append(f"- `{d['path']}`: predicted {d['predicted']}, observed {d['observed']}")
+    L += ["", "## Invariants (read-only, F05 I1–I5, F06 X1–X5)", "", "| check | ok | detail |", "|---|---|---|"]
+    for i in inv:
+        L.append(f"| {i['invariant']} | {'yes' if i['ok'] else '**NO**'} | {i['detail']} |")
+    L += ["", "## Gas (per step)", "", "| step | txs | gas |", "|---|---|---|"]
+    for st in gas["steps"]:
+        L.append(f"| {st['step']} | {st['txs']} | {st['gas']:,} |")
+    L += ["", "## Gas (per wallet)", "", "| wallet | gas |", "|---|---|"]
+    for r, g in sorted(gas["wallets"].items()):
+        L.append(f"| {r} | {g:,} |")
+    if explorer:
+        L += ["", "## Transactions", ""]
+        for t in txs:
+            L.append(f"- {t['step']}: [{t['hash'][:12]}…]({explorer.rstrip('/')}/tx/{t['hash']})"
+                     f"{' (reverted, expected)' if t['status'] != 1 else ''}")
+    return "\n".join(L) + "\n"

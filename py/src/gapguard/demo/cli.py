@@ -13,6 +13,25 @@ def register(sub) -> None:
     pr.add_argument("--scenario", required=True)
     pr.add_argument("--wallets", default="", help="wallets JSON (role → address); default: placeholder addresses")
 
+    def target(p):
+        g = p.add_mutually_exclusive_group(required=True)
+        g.add_argument("--dry-run", action="store_true", help="Anvil fork of 46630 at 127.0.0.1 (local-fixture.sh start)")
+        g.add_argument("--chain", type=int, help="46630 only: the owner's testnet run (D-019)")
+        p.add_argument("--rpc", default="http://127.0.0.1:8545", help="dry run only; must be http://127.0.0.1")
+
+    target(dm.add_parser("deploy", help="Deploy.s.sol + Schedule.s.sol live (shadow registry only, Q7)"))
+    f = dm.add_parser("fund", help="Fund.s.sol: top every wallet up to its 3x budget from the deployer")
+    target(f)
+    r = dm.add_parser("run", help="one demo weekend: predict, seed, window, bands, cross, fallback, compare")
+    target(r)
+    r.add_argument("--scenario", required=True)
+    target(dm.add_parser("reset", help="close positions and return stock tokens to the deployer (Q8)"))
+    target(dm.add_parser("verify", help="code hashes and wiring of the deployment (read-only)"))
+    b = dm.add_parser("budget", help="ETH per wallet: Anvil gas x gas price x 3 (F4)")
+    b.add_argument("--live", action="store_true", help="read-only on 46630: eth_gasPrice and eth_estimateGas of the creations")
+    w = dm.add_parser("wallets", help="write deployments/wallets.robinhood-testnet.json (public addresses only)")
+    w.add_argument("--cre-address", required=True, help="the CRE wallet's address (its key stays in cre/.env)")
+
 
 def dispatch(args: argparse.Namespace) -> int:
     if args.sub == "params":
@@ -38,5 +57,99 @@ def dispatch(args: argparse.Namespace) -> int:
         p = predict.predict(scenario.load(args.scenario), w)
         print(summary.expected_text(p))
         return 0
+    if args.sub in ("deploy", "fund", "run", "reset", "verify"):
+        return _chain_cmd(args)
+    if args.sub == "budget":
+        return _budget(args)
+    if args.sub == "wallets":
+        return _wallets(args)
     print("usage: gg demo <subcommand> (see gg demo -h)")
     return 2
+
+
+def _ctx(args):
+    from gapguard.demo import runner
+    if not args.dry_run and args.chain != 46630:
+        raise SystemExit(f"refusing chain {args.chain}: only --dry-run (Anvil) or --chain 46630 (D-019, E7)")
+    return runner.Ctx(dry=args.dry_run, rpc_url=args.rpc if args.dry_run else None)
+
+
+def _chain_cmd(args) -> int:
+    import json
+    from gapguard.demo import budget, runner
+    cx = _ctx(args)
+    if args.sub == "deploy":
+        out = runner.deploy(cx)
+        print(json.dumps(out["wallets"], indent=1))
+    elif args.sub == "fund":
+        if cx.dry:
+            bal = runner.fund(cx, {r: runner.DRY_FUND_TARGET for r in cx.wallets}, 0)
+        else:
+            rep = budget.report(cx.rpc.gas_price())
+            tg = rep["budget_wei_per_wallet"]
+            bal = runner.fund(cx, {r: tg.get(r, 0) for r in cx.wallets if r != "deployer"}, tg.get("deployer", 0))
+        print(json.dumps(bal, indent=1))
+    elif args.sub == "run":
+        res = runner.run(cx, args.scenario)
+        print(json.dumps({k: v for k, v in res.items() if k != "gas"}, indent=1))
+    elif args.sub == "reset":
+        runner.reset(cx)
+    elif args.sub == "verify":
+        res = budget.verify(cx.rpc, cx.dep())
+        for r in res:
+            print(f"{'PASS' if r['ok'] else 'FAIL'} {r['check']} {r['detail']}")
+        return 0 if all(r["ok"] for r in res) else 1
+    return 0
+
+
+def _budget(args) -> int:
+    import json
+    import os
+    from gapguard.demo import budget, chain
+    from gapguard.demo import runner
+    if args.live:
+        url = os.environ.get("RH_TESTNET_RPC_URL") or ""
+        if not url:
+            raise SystemExit("RH_TESTNET_RPC_URL is not set")
+        rpc = chain.Rpc(url)
+        if rpc.chain_id() != chain.TESTNET:
+            raise SystemExit("not chain 46630")
+        gp = rpc.gas_price()
+        dep = json.loads((runner.DEPLOYMENTS / "local-fork.json").read_text())
+        txs = json.loads((budget.RUNS / "deploy" / "txs.json").read_text())
+        est = budget.live_estimates(rpc, dep, txs)
+        transfer = int(rpc.call("eth_estimateGas", [{"from": dep["deployer"], "to": dep["deployer"], "value": "0x1"}]), 16)
+    else:
+        gp = json.loads(budget.DIAG_GAS.read_text())["gas_price_wei"]
+        est, transfer = None, None
+    rep = budget.report(gp)
+    rep["live_creation_estimates"] = est
+    rep["live_plain_transfer_estimate"] = transfer
+    out = budget.RUNS / "budget.json"
+    out.write_text(json.dumps(rep, indent=1) + "\n")
+    print(json.dumps(rep, indent=1))
+    return 0 if rep["ok"] else 1
+
+
+def _wallets(args) -> int:
+    import json
+    import os
+    import subprocess
+    from gapguard.demo import book, runner
+    pw = os.environ.get("ETH_PASSWORD")
+    if not pw:
+        raise SystemExit("ETH_PASSWORD (path of the keystore password file) is not set")
+    w, ks = {}, {}
+    for r in book.ROLES:
+        if r == "cre":
+            continue
+        ks[r] = f"gapguard-{r}"
+        out = subprocess.run(["cast", "wallet", "address", "--account", ks[r], "--password-file", pw],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        w[r] = out
+    w["cre"] = args.cre_address
+    p = runner.DEPLOYMENTS / "wallets.robinhood-testnet.json"
+    p.write_text(json.dumps({"note": "public addresses only; keys stay in the encrypted keystores and cre/.env",
+                             "wallets": w, "keystores": ks}, indent=1) + "\n")
+    print(f"wrote {p}")
+    return 0
