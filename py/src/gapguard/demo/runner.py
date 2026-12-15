@@ -55,6 +55,19 @@ def testnet_wallets() -> tuple[dict[str, str], dict[str, str]]:
     return w, acc
 
 
+def live_testnet_gas_price() -> dict:
+    """Dry run only: one read-only eth_gasPrice on 46630 (owner-approved), used as the fork tip so the fork charges
+    about the testnet price. The RPC URL is never printed or recorded."""
+    url = os.environ.get("RH_TESTNET_RPC_URL") or ""
+    if not url:
+        raise SystemExit("dry run: RH_TESTNET_RPC_URL is not set (needed for one read-only eth_gasPrice on 46630)")
+    rpc = CH.Rpc(url)
+    CH.guard_testnet(url, rpc.client(), rpc.chain_id())
+    b = rpc.block("latest")
+    return {"eth_gasPrice_wei": rpc.gas_price(), "source": "eth_gasPrice on 46630 (read-only), used as the dry-run tip",
+            "block": int(b["number"], 16), "timestamp": int(b["timestamp"], 16)}
+
+
 # ---------------------------------------------------------------- context
 class Ctx:
     def __init__(self, dry: bool, rpc_url: str | None, log=print):
@@ -69,6 +82,8 @@ class Ctx:
             self.network, self.mode = "local-fork", "dry"
             self.wallets, accounts = dry_wallets(), {}
             self.rpc.call("anvil_autoImpersonateAccount", [True])
+            self.fee = live_testnet_gas_price()
+            tip = self.fee["eth_gasPrice_wei"]
         else:
             url = os.environ.get("RH_TESTNET_RPC_URL") or ""
             if not url:
@@ -78,7 +93,8 @@ class Ctx:
             self.network, self.mode = "robinhood-testnet", "testnet"
             self.wallets, accounts = testnet_wallets()
             url = "$RH_TESTNET_RPC_URL"
-        self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log)
+            self.fee, tip = {"source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"}, None
+        self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log, tip=tip)
         self.dep_path = DEPLOYMENTS / f"{self.network}.json"
         self.runs = RUNS / ("anvil" if dry else "testnet")
 
@@ -100,7 +116,7 @@ def deploy(cx: Ctx) -> dict:
     dep = cx.w("deployer")
     x.step("deploy", x.forge, "script/Deploy.s.sol:Deploy", "run(string)", [cx.network], [dep])
     x.step("schedule-live", x.forge, "script/Schedule.s.sol:ScheduleScript", "live(string)", [cx.network], [dep])
-    out = {"steps": GS.per_step(x.records), "wallets": _roles(cx, GS.per_wallet(x.records))}
+    out = {"fee": cx.fee, "steps": GS.per_step(x.records), "wallets": _roles(cx, GS.per_wallet(x.records))}
     _write(cx.runs / "deploy" / "gas.json", out)
     _write(cx.runs / "deploy" / "txs.json", [{"step": r["step"], **t} for r in x.records for t in r["txs"]])
     return out
@@ -224,7 +240,7 @@ def run(cx: Ctx, sid: str, stop_on_mismatch: bool = True) -> dict:
     obs = OB.observe(ch, _events(cx, ch), ctx)
     diffs = CMP.diff(expect, obs)
     inv = INV.check(ch, [cx.w(r) for r in BK.ROLES], bad0)
-    gas = {"steps": GS.per_step(x.records), "wallets": _roles(cx, GS.per_wallet(x.records))}
+    gas = {"fee": cx.fee, "steps": GS.per_step(x.records), "wallets": _roles(cx, GS.per_wallet(x.records))}
     txs = [{"step": r["step"], **t} for r in x.records for t in r["txs"]]
     _write(out_dir / "observed.json", obs)
     _write(out_dir / "compare.json", {"label": SC.LABEL, "exact": not diffs, "differences": diffs,

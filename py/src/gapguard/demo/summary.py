@@ -107,6 +107,10 @@ def run_summary(pred: dict, obs: dict, diffs: list, inv: list, gas: dict, mode: 
     L += ["", "## Gas (per wallet)", "", "| wallet | gas |", "|---|---|"]
     for r, g in sorted(gas["wallets"].items()):
         L.append(f"| {r} | {g:,} |")
+    fee = gas.get("fee") or {}
+    if "eth_gasPrice_wei" in fee:
+        L += ["", f"Dry-run fee: tip = {fee['eth_gasPrice_wei']:,} wei, the live 46630 eth_gasPrice at block "
+                  f"{fee['block']:,} (read-only); maxFee = fork base fee + tip."]
     if explorer:
         L += ["", "## Transactions", ""]
         for t in txs:

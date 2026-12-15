@@ -98,16 +98,61 @@ def test_parse_cre_reports():
 
 # ---------------------------------------------------------------- forge arguments (no secret ever)
 def test_forge_args_dry_and_testnet():
-    d = ST.forge_args("dry", "http://127.0.0.1:8545", [A, B], {})
+    d = ST.forge_args("dry", "http://127.0.0.1:8545", [A, B], {}, tip=10_000_000)
     assert d[:4] == ["--rpc-url", "http://127.0.0.1:8545", "--broadcast", "--unlocked"] and "--sender" in d
     t = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A, B], {A: "gapguard-dev", B: "gapguard-b1"},
                       password_env="ETH_PASSWORD")
     assert t.count("--account") == 2 and t.count("--password-file") == 2
     assert "gapguard-dev" in t and "gapguard-b1" in t and "--unlocked" not in t
     with pytest.raises(CH.GuardError):
-        ST.forge_args("dry", "https://remote", [A], {})
+        ST.forge_args("dry", "https://remote", [A], {}, tip=1)
     with pytest.raises(KeyError):
         ST.forge_args("testnet", "$X", [A], {})
+
+
+# ---------------------------------------------------------------- dry-run fees: tip = live 46630 eth_gasPrice
+def test_dry_fee_fields_use_live_price_as_tip():
+    tip = 10_000_000                                  # 0.01 gwei, as read from 46630
+    f = ST.dry_fee_fields(base_fee=767, tip=tip)
+    assert f == {"maxPriorityFeePerGas": hex(tip), "maxFeePerGas": hex(767 + tip)}
+    for bad in (None, 0, -1):
+        with pytest.raises(ValueError):
+            ST.dry_fee_fields(767, bad)
+
+
+def test_forge_args_dry_priority_fee_and_testnet_never_hardcodes_a_tip():
+    d = ST.forge_args("dry", "http://127.0.0.1:8545", [A], {}, tip=10_000_000)
+    i = d.index("--priority-gas-price")
+    assert d[i + 1] == "10000000"
+    for bad in (None, 0):
+        with pytest.raises(ValueError):
+            ST.forge_args("dry", "http://127.0.0.1:8545", [A], {}, tip=bad)
+    t = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A], {A: "gapguard-dev"})
+    assert not any("price" in x or "fee" in x for x in t)      # testnet fees come from the RPC
+    with pytest.raises(ValueError):
+        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A], {A: "gapguard-dev"}, tip=1)
+
+
+def test_dry_send_carries_fee_fields():
+    sent = []
+
+    class FakeRpc:
+        def block(self, tag="latest"):
+            return {"baseFeePerGas": hex(767)}
+
+        def call(self, m, p=None):
+            sent.append((m, p))
+            return "0x" + "ab" * 32
+
+        def receipt(self, h):
+            return {"status": "0x1"}
+
+    x = ST.Exec("dry", FakeRpc(), "http://127.0.0.1:8545", "local-fork", {"cre": A}, tip=10_000_000)
+    x.send(A, B, "0x", gas=21_000)
+    tx = sent[-1][1][0]
+    assert tx["maxPriorityFeePerGas"] == hex(10_000_000) and tx["maxFeePerGas"] == hex(767 + 10_000_000)
+    with pytest.raises(ValueError):
+        ST.Exec("dry", FakeRpc(), "http://127.0.0.1:8545", "local-fork", {"cre": A})
 
 
 # ---------------------------------------------------------------- compare (E4)

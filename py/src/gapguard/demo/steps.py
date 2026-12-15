@@ -50,16 +50,33 @@ def parse_cre_reports(text: str) -> list[tuple[int, str, str]]:
     return out
 
 
+def _check_tip(tip) -> int:
+    if not isinstance(tip, int) or isinstance(tip, bool) or tip <= 0:
+        raise ValueError("dry run needs a positive tip: the live 46630 eth_gasPrice")
+    return tip
+
+
+def dry_fee_fields(base_fee: int, tip) -> dict[str, str]:
+    """Dry run only: tip = the live 46630 eth_gasPrice (read once per command), so the fork charges about the
+    testnet price, not Anvil's default 1 gwei tip and not its (falling) base fee alone. maxFee = base + tip."""
+    tip = _check_tip(tip)
+    return {"maxPriorityFeePerGas": hex(tip), "maxFeePerGas": hex(base_fee + tip)}
+
+
 def forge_args(mode: str, rpc_url: str, senders: list[str], accounts: dict[str, str],
-               password_env: str = "ETH_PASSWORD") -> list[str]:
+               password_env: str = "ETH_PASSWORD", tip: int | None = None) -> list[str]:
     """Wallet and RPC arguments for `forge script`. senders[0] is msg.sender. No secret is ever an argument:
-    the password file path is read from the environment by the caller."""
+    the password file path is read from the environment by the caller. Dry run: --priority-gas-price = the live
+    46630 gas price. Testnet: no fee argument at all; forge takes fees from the RPC."""
     if mode == "dry":
         if not CH._is_local(rpc_url):
             raise CH.GuardError("dry run: forge may only broadcast to http://127.0.0.1 (Q11)")
-        return ["--rpc-url", rpc_url, "--broadcast", "--unlocked", "--sender", senders[0], "--slow", "--non-interactive"]
+        return ["--rpc-url", rpc_url, "--broadcast", "--unlocked", "--sender", senders[0], "--slow", "--non-interactive",
+                "--priority-gas-price", str(_check_tip(tip))]
     if mode != "testnet":
         raise ValueError(mode)
+    if tip is not None:
+        raise ValueError("testnet: fees come from the RPC; a tip is never passed")
     out = ["--broadcast", "--slow", "--non-interactive", "--sender", senders[0]]
     pw = f"${password_env}"
     for s in dict.fromkeys(senders):
@@ -69,8 +86,13 @@ def forge_args(mode: str, rpc_url: str, senders: list[str], accounts: dict[str, 
 
 class Exec:
     def __init__(self, mode: str, rpc: CH.Rpc, rpc_url: str, network: str, wallets: dict[str, str],
-                 accounts: dict[str, str] | None = None, log=print):
+                 accounts: dict[str, str] | None = None, log=print, tip: int | None = None):
         self.mode, self.rpc, self._url, self.network = mode, rpc, rpc_url, network
+        if mode == "dry":
+            _check_tip(tip)
+        elif tip is not None:
+            raise ValueError("testnet: fees come from the RPC; a tip is never passed")
+        self.tip = tip
         self.wallets = {r: a.lower() for r, a in wallets.items()}
         self.accounts = {a.lower(): n for a, n in (accounts or {}).items()}
         self.log = log
@@ -101,7 +123,7 @@ class Exec:
             env["ETH_RPC_URL"] = env.get("RH_TESTNET_RPC_URL", "")
             if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
                 raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
-        wargs = forge_args(self.mode, self._url, senders, self.accounts)
+        wargs = forge_args(self.mode, self._url, senders, self.accounts, tip=self.tip)
         if self.mode == "testnet":
             wargs = [x if x != "$ETH_PASSWORD" else env["ETH_PASSWORD"] for x in wargs]
         cmd = ["forge", "script", script, "--sig", sig, *args, *wargs]
@@ -145,7 +167,8 @@ class Exec:
     def send(self, frm: str, to: str, data: str, gas: int | None = None) -> dict:
         if self.mode != "dry":
             raise RuntimeError("raw sends are dry-run only; the testnet path uses forge script or cast")
-        tx = {"from": frm, "to": to, "data": data}
+        tx = {"from": frm, "to": to, "data": data,
+              **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}
         if gas:
             tx["gas"] = hex(gas)
         h = self.rpc.call("eth_sendTransaction", [tx])
