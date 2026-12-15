@@ -22,6 +22,8 @@ METRIC_NAMES = {"m1_usd": "M1 liquidatable debt at resume", "m2a_usd": "M2a stuc
 def money(x: float | None) -> str:
     if x is None:
         return "n/a"
+    if x != x:                                   # NaN: no eligible position in that closure (presentation)
+        return "—"
     a = abs(x)
     s = "-" if x < 0 else ""
     if a >= 1e6:
@@ -186,11 +188,12 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
            f"{money(a8.get('a8_actual_bonus_usd'))} (sold part {money(a8.get('a8_actual_bonus_sold_usd'))}); at the max "
            f"bonus {money(a8.get('a8_max_bonus_usd'))} (sold part {money(a8.get('a8_max_bonus_sold_usd'))}).",
            f"- Tokens whose freeze-band cross floor sits above P_resume (the cross cannot sell): "
-           f"{s.get('floor_above_resume')} token-closures.", "",
+           f"{s.get('floor_above_resume')} token-closures.", *no_demand_lines(ctx), "",
            "## M5 and M6", ""]
     m5 = s["m5"]
-    md += [_table([[k, money(v["sum"]), money(v["mean"]), money(v["max"])] for k, v in m5.items() if isinstance(v, dict)],
-                  ["quantity", "sum over closures", "mean / closure", "max"]), "",
+    md += [_table([[k, money(v["mean"]), money(v["min"]), money(v["p5"]), money(v["p95"]), money(v["max"])]
+                   for k, v in m5.items() if isinstance(v, dict)],
+                  ["quantity (per weekend)", "mean", "min", "P5", "P95", "max"]), "",
            f"Risk levels: STRESS tokens (max per closure) {m5.get('stress_tokens_max')}. Borrow-cap context: Aave's USDC "
            "borrow cap was $21M at block 65,965,204 (stale).", "",
            _table([[k, f"{v:.2%}" if isinstance(v, float) else v] for k, v in s["m6"].items()], ["M6 coverage", "value"]), ""]
@@ -256,6 +259,14 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
            "the spike snapshot (a D-014 deviation like D-024).",
            "- The port assumes drawnIndex = RAY (on-chain 1.0063 RAY at block 69,234,122; totals unaffected) and "
            "premium = 0 (SPCX has risk premium 1000); the HF check confirms total debt (D3).",
+           "", "## Presentation-only changes after the run", "",
+           "No rule, parameter or metric definition changed after the first real run (F08-plan.md §10). Changes:",
+           "- `fix(f08)`: the per-closure cross count is kept in the run CSV (it was dropped with the traced per-cross "
+           "list), so the cross diagnostics above are filled in. A rerun left every other CSV column and every "
+           "summary.json value identical; run ids unchanged.",
+           "- Missing values (no eligible position in a closure) are shown as \"—\" instead of \"$nan\".",
+           "- The M5 table has no sum over closures (D2): mean, min, P5, P95 and max per weekend.",
+           "- The no-demand crosses are broken down (floor-blocked, under the 10-USDC minimum bid, other).",
            "", "## Charts", "", "1. `charts/1_m3_per_closure.png` · 2. `charts/2_stuck_vs_gap.png` · "
            "3. `charts/3_worst_closure.png` · 4. `charts/4_m5_per_closure.png`", ""]
     text = "\n".join(md) + "\n"
@@ -263,6 +274,58 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
                if write_if_changed(out / n, t)]
     changed += charts(df, summary, out, ctx)
     return {"changed": changed, "headline": headline_sentence(h)}
+
+
+def no_demand_breakdown(ctx=None) -> dict:
+    """Presentation only: replay the primary with tracing (same model, inputs and rules) and classify every cross that
+    found no demand: floor above P_resume (D4), whole-cross demand under the 10-USDC minimum bid (B1), or other."""
+    from gapguard.replay import bands as BD
+    from gapguard.replay import cross as X
+    from gapguard.replay import depth as DP
+    from gapguard.replay import engine as EN
+    from gapguard.replay import inputs as IN
+    ctx = ctx or RN.context(real=False)
+    book = ctx.book(IN.PRIMARY)
+    mk = IN.market_for(book, ctx.reserves)
+    res, post = IN.summary_curves("latest_pre_resume"), ctx.post_open[1]
+    out = {"crosses": 0, "no_demand": 0, "floor_blocked": 0, "under_min_bid": 0, "other": 0,
+           "floor_blocked_supply_usd": 0.0, "under_min_bid_supply_usd": 0.0, "under_min_bid_max_usd": 0.0,
+           "other_supply_usd": 0.0}
+    for c in ctx.closures:
+        pr = IN.resume_prices(book.prices, ctx.gaps.get(c, {}))
+        lo = tuple(BD.bands_for(ctx.loco, c, t, book.prices[j])[("freeze", "normal")].lo for j, t in enumerate(IN.TICKERS))
+        ci = EN.ClosureInputs(c, book.prices, pr, lo, {t: DP.make_pool(res[t], pr[j]) for j, t in enumerate(IN.TICKERS)},
+                              {t: DP.make_pool(post[t], pr[j]) for j, t in enumerate(IN.TICKERS)})
+        r = EN.replay_closure(book, mk, ci, RN.order_size, trace=True)
+        for x in ((r.get("worlds") or {}).get("gg") or {}).get("crosses", []):
+            if not x["supply"]:
+                continue
+            out["crosses"] += 1
+            if x["mode"] != X.NO_DEMAND:
+                continue
+            out["no_demand"] += 1
+            j = IN.TICKERS.index(x["ticker"])
+            usd = EN.coll_usd(x["supply"], pr[j])
+            if x["floor"] > pr[j]:
+                out["floor_blocked"] += 1
+                out["floor_blocked_supply_usd"] += usd
+            elif x["stats"]["dropped_total"]:
+                out["under_min_bid"] += 1
+                out["under_min_bid_supply_usd"] += usd
+                out["under_min_bid_max_usd"] = max(out["under_min_bid_max_usd"], usd)
+            else:
+                out["other"] += 1
+                out["other_supply_usd"] += usd
+    return out
+
+
+def no_demand_lines(ctx=None) -> list[str]:
+    b = no_demand_breakdown(ctx)
+    return [f"- Crosses with no demand: {b['no_demand']} of {b['crosses']}. Floor above P_resume: {b['floor_blocked']} "
+            f"({money(b['floor_blocked_supply_usd'])} of collateral at P_resume); whole-cross pool demand under the "
+            f"10-USDC minimum bid: {b['under_min_bid']} ({money(b['under_min_bid_supply_usd'])} in all, largest "
+            f"{money(b['under_min_bid_max_usd'])}); other: {b['other']} ({money(b['other_supply_usd'])}). Their lots go to "
+            "the normal path at post_open. (Presentation-only breakdown, traced replay of the primary.)"]
 
 
 def RN_joint(df: pd.DataFrame) -> str:
