@@ -7,6 +7,7 @@ Testnet: chain id 46630, not localhost, not anvil. Every other chain is refused.
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -141,6 +142,17 @@ class Rpc:
 
 
 # ---------------------------------------------------------------- ABI from contracts/out
+def _arg(t: str, a):
+    """ret()/decode_log shape bytesN as 0x strings; accept them back as call arguments (exact length only)."""
+    m = re.fullmatch(r"bytes(\d+)", t)
+    if m and isinstance(a, str):
+        n = int(m.group(1))
+        if not re.fullmatch(r"0x[0-9a-fA-F]{%d}" % (2 * n), a):
+            raise ValueError(f"{t} argument must be 0x + {2 * n} hex digits")
+        return bytes.fromhex(a[2:])
+    return a
+
+
 def _canon(t: dict) -> str:
     if t["type"].startswith("tuple"):
         return "(" + ",".join(_canon(c) for c in t["components"]) + ")" + t["type"][5:]
@@ -204,7 +216,7 @@ class Abi:
         f = self.fns[fn]
         types = [_canon(i) for i in f["inputs"]]
         sel = keccak(text=f"{fn}({','.join(types)})")[:4]
-        return "0x" + (sel + encode(types, list(args))).hex()
+        return "0x" + (sel + encode(types, [_arg(t, a) for t, a in zip(types, args)])).hex()
 
     def ret(self, fn: str, data: str):
         f = self.fns[fn]

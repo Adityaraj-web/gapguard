@@ -67,6 +67,17 @@ def test_abi_round_trip_and_log_decode():
     assert (d["anchor"], d["lo"], d["hi"], d["fallbackLo"], d["checkpoint"]) == (1, 2, 3, 4, 1)
 
 
+def test_bytes32_hex_string_round_trips_into_calls():
+    cx = CH.Abi.load("OpeningCross")
+    xid = "0x" + "2f" * 32                                   # how ret()/decode_log shape a bytes32
+    data = cx.call("tickBudget", xid, 7)
+    assert data == cx.call("tickBudget", bytes.fromhex("2f" * 32), 7)
+    assert data[10:74] == "2f" * 32
+    for bad in ("0x" + "2f" * 31, "0x" + "2f" * 33, "0x" + "zz" * 32):
+        with pytest.raises(ValueError):
+            cx.call("tickBudget", bad, 7)
+
+
 def test_tuple_event_decodes_struct():
     cx = CH.Abi.load("OpeningCross")
     ev = cx.events_by_name["Cleared"]
