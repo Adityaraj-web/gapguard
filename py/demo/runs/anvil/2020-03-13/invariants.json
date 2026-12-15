@@ -1,0 +1,72 @@
+[
+ {
+  "invariant": "I1 usdc accounting",
+  "ok": true,
+  "detail": "100000000000 == 100000000000"
+ },
+ {
+  "invariant": "I2 collateral AMZN",
+  "ok": true,
+  "detail": "total 1807808093551167901 = \u03a3 users 1807808093551167901 = balance 1807808093551167901"
+ },
+ {
+  "invariant": "I2 collateral TSLA",
+  "ok": true,
+  "detail": "total 1613204068228613410 = \u03a3 users 1613204068228613410 = balance 1613204068228613410"
+ },
+ {
+  "invariant": "I3 borrowers()",
+  "ok": true,
+  "detail": "3 owing, 3 listed"
+ },
+ {
+  "invariant": "I3 totalDebt",
+  "ok": true,
+  "detail": "295998648 == 295998648"
+ },
+ {
+  "invariant": "I3 totalPending",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "I3 totalSurplus",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "I4 bad debt never decreases",
+  "ok": true,
+  "detail": "0 \u2192 0"
+ },
+ {
+  "invariant": "I5 lots at current venue",
+  "ok": true,
+  "detail": "openLots 0, open 0"
+ },
+ {
+  "invariant": "X3 lots settled once AMZN 90000001",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000001",
+  "ok": true,
+  "detail": "2 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X1 cross USDC held",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "X2 cross AMZN held",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "X2 cross TSLA held",
+  "ok": true,
+  "detail": "0 == 0"
+ }
+]
