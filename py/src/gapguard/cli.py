@@ -68,6 +68,36 @@ def cmd_model(args) -> int:
     return 0
 
 
+def cmd_replay(args) -> int:
+    from gapguard import io
+    io.set_offline(True)
+    if args.sub == "run":
+        from gapguard.replay import run as RN
+        cfgs = RN.select({"positions": args.positions if args.positions != "latest" else "",
+                          "depth": args.depth if args.depth != "latest" else "",
+                          "order": args.order if args.order != "size" else "", "m": args.m if args.m != "1" else ""})
+        r = RN.run(cfgs)
+        print({"seconds": r["seconds"], "runs": r["runs"]})
+        return 0
+    if args.sub == "report":
+        from gapguard.replay import report
+        r = report.run()
+        print(r["changed"])
+        print(r["headline"])
+        return 0
+    if args.sub == "check":
+        from gapguard.replay import check
+        r = check.run()
+        for s in r["snapshots"]:
+            print(f"  {s['snapshot']:32s} n_debt {s['n_debt']:4d}  max|dHF| {s['max_abs_diff']:.3e}  "
+                  f"max|d avg_cf| {s['max_avg_cf_diff']:.3e}  fails {s['n_fails']}")
+        print(f"  price mismatches {len(r['price_mismatches'])}  B7 missing {r['b7_missing_depth']}  "
+              f"non-concave curves {len(r['non_concave'])}  free-money violations {r['free_money_violations']}")
+        print("OK" if r["ok"] else "FAIL: stop and report (F08-plan §2.2)")
+        return 0 if r["ok"] else 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="gg")
     sub = ap.add_subparsers(dest="cmd")
@@ -82,7 +112,17 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("model").add_subparsers(dest="sub")
     for name in ("fit", "eval", "vectors", "report"):
         m.add_parser(name)
+    rp = sub.add_parser("replay").add_subparsers(dest="sub")
+    rr = rp.add_parser("run")
+    rr.add_argument("--positions", choices=["latest", "all3"], default="latest")
+    rr.add_argument("--depth", choices=["latest", "median", "worst", "qty"], default="latest")
+    rr.add_argument("--order", choices=["size", "random"], default="size")
+    rr.add_argument("--m", default="1", help="comma list, e.g. 1,2,4")
+    rp.add_parser("report")
+    rp.add_parser("check")
     args = ap.parse_args(argv)
+    if args.cmd == "replay" and args.sub:
+        return cmd_replay(args)
     if args.cmd == "model" and args.sub:
         return cmd_model(args)
     if args.cmd == "data" and args.sub == "build":
