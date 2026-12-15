@@ -370,4 +370,9 @@ Not changed by D1 (diagnostic only, reported as a limitation): positions without
 
 Follow-up (not F08): the spike snapshot should store the on-chain collateral-enabled flag (a future D-014 deviation like D-024).
 
-After the first real run: (none yet).
+After the first real run (no rule, parameter or metric definition changed):
+- `fix(f08)` 70a8872: the integer cross count was dropped from the run CSV together with the traced per-cross list,
+  so summary.json had no cross diagnostics. Reporting only: a rerun left every other CSV column and every
+  summary.json value identical, run ids unchanged (compared against the owner's copy and a regenerated pre-fix run).
+- Presentation-only report edits (2cb96cb), listed in REPORT.md: "—" for missing values, the M5 table per weekend
+  without a sum (D2), a traced breakdown of the no-demand crosses.

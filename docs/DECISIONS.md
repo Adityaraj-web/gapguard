@@ -228,6 +228,35 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   would make S6 pick older closures and make S3 label weekend liquidations after the cache end as "weekday".
   `spike s1 --refresh` (steps.py) does refresh.
 
+### D-025 · 2026-12-15 · F08 replay backtest (plan answers, checkpoint answers, outcome)
+- **Plan:** `docs/specs/F08-plan.md`, pre-registered and committed (ea02009) before any real position was replayed;
+  owner answers Q1–Q18 and amendments B1–B9; spec amendments A1–A11 logged in its §10.
+- **B8 checkpoint answers (2026-12-15, before the real run, commit 55ef428):**
+  - D1: the HF ground-truth check failed on 62 positions in 10 of 13 snapshots, all because a supplied token is not
+    enabled as collateral (the snapshot has no flag). For each failure the not-enabled token set is inferred as the
+    unique subset whose removal reproduces both `hf` and `avg_cf`, and is excluded from HF and seizure; no unique
+    match stops the run. 62/62 unique (72 token rows, `py/results/f08/collateral_off.csv`). Deviation from plan §2.2.
+    Follow-up (not F08): the spike snapshot should store the on-chain collateral-enabled flag (a D-014 deviation like D-024).
+  - D2: M5 in the headline is the mean per weekend over the 653 closures with min–max and P5–P95; no sum.
+  - D3: the owner ran `diag_aave_liquidation.py` at blocks 63,186,122 / 66,210,122 / 69,234,122: liquidation config
+    (1.24e18, 0.9e18, 9000) and every reserve's CF / maxBonus / fee equal the port's inputs; oracle prices equal the
+    snapshot sidecars; AMENDMENT 3 PASS. Limitations: the port assumes drawnIndex = RAY (on-chain 1.0063 RAY at
+    69,234,122; totals unaffected) and premium = 0 (SPCX has risk premium 1000); the HF check confirms total debt.
+  - D4: floor-blocked crosses are counted on their own line and named in "not better on" when they make Gapguard worse.
+- **Outcome (labelled historical replay, primary run `c037b1e82e18`, git 2cb96cb, manifest `1dc48c30909f1884…`):**
+  liquidatable debt at resume $157,049 summed over 653 closures. Stuck at resume: status quo
+  $0, Gapguard $101,215 (all but $32 from 19
+  floor-blocked crosses in 7 closures: the gap fell through the freeze band's floor, so no pool bid reached it;
+  D-022). Unresolved after the open and bad debt: $0 in both worlds. Borrower cost $8,036
+  vs $5,278. M5 $448,206 per weekend.
+  **Gapguard is not better on M2a.** Real weekends since launch: 13, 2 with eligible positions, $693 liquidatable,
+  nothing stuck in either world.
+- **Post-run changes (reporting only, no rule change):** `fix(f08)` keeps the per-closure cross count in the run
+  CSV (a rerun left every other column and every summary value identical; run ids unchanged); presentation edits to
+  REPORT.md listed there.
+- **Read with:** the replay is a model (48 of 51 real liquidations through F01 were on weekdays); today's positions
+  are small relative to measured pool depth, so the status-quo race never stalls on liquidity in this replay.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -242,7 +271,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
 | | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
-| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | spec |
+| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | built (D-025), awaiting review |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | spec |
 | | F10 Dashboard | Static site on Vercel's free tier | spec |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
