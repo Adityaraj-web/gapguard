@@ -89,3 +89,11 @@ def test_real_weekend_path_uses_own_inputs():
     assert notes["price_mismatches"] == []
     assert df.dex_widened.iloc[0] == 1                               # NVDA's DEX price under lo widens its band
     assert df.cov_n.iloc[0] == 7
+
+
+def test_cross_count_reaches_the_csv_and_summary():
+    df, _ = RN.execute(ctx(), RN.PRIMARY)
+    gg = df[df.world == "gg"]
+    assert "crosses" in gg.columns and gg.crosses.fillna(0).sum() > 0      # the crash closure enlists lots
+    s = RN.summarize(df, RN.PRIMARY)
+    assert s["gg"]["cross"]["crosses"] == int(gg.crosses.fillna(0).sum())

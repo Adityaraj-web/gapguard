@@ -157,7 +157,7 @@ def _closure(ctx: Context, cfg: RunConfig, book: IN.Book, mk: IN.Market, c: str,
                                          if math.ceil(lo[j] * (20_000 - mk.tokens[j].max_bonus) / 10_000) > prices_r[j])
     rows = []
     for w, r in (out.get("worlds") or {}).items():
-        rows.append({**base, "world": w, **{k: v for k, v in r.items() if k not in ("trace", "crosses")}})
+        rows.append({**base, "world": w, **{k: v for k, v in r.items() if k != "trace" and not (k == "crosses" and isinstance(v, list))}})
     if not rows:
         rows = [{**base, "world": w} for w in (("sq", "gg") if gg else ("sq",))]
     return rows
