@@ -141,11 +141,10 @@ def test_dry_send_carries_fee_fields():
             return {"baseFeePerGas": hex(767)}
 
         def call(self, m, p=None):
+            if m == "eth_getTransactionReceipt":
+                return {"transactionHash": p[0], "status": "0x1"}
             sent.append((m, p))
             return "0x" + "ab" * 32
-
-        def receipt(self, h):
-            return {"status": "0x1"}
 
     x = ST.Exec("dry", FakeRpc(), "http://127.0.0.1:8545", "local-fork", {"cre": A}, tip=10_000_000)
     x.send(A, B, "0x", gas=21_000)
@@ -153,6 +152,50 @@ def test_dry_send_carries_fee_fields():
     assert tx["maxPriorityFeePerGas"] == hex(10_000_000) and tx["maxFeePerGas"] == hex(767 + 10_000_000)
     with pytest.raises(ValueError):
         ST.Exec("dry", FakeRpc(), "http://127.0.0.1:8545", "local-fork", {"cre": A})
+
+
+# ---------------------------------------------------------------- dry sends wait for the receipt and check status
+H = "0x" + "ab" * 32
+
+
+class _ReceiptRpc:
+    def __init__(self, receipts):
+        self.receipts, self.polls = list(receipts), 0
+
+    def block(self, tag="latest"):
+        return {"baseFeePerGas": hex(767)}
+
+    def call(self, m, p=None):
+        if m == "eth_sendTransaction":
+            return H
+        assert m == "eth_getTransactionReceipt" and p == [H]
+        self.polls += 1
+        return self.receipts.pop(0) if len(self.receipts) > 1 else self.receipts[0]
+
+
+def _exec(rpc):
+    return ST.Exec("dry", rpc, "http://127.0.0.1:8545", "local-fork", {"cre": A}, tip=10_000_000)
+
+
+def test_dry_send_polls_null_receipts_until_mined():
+    ok = {"transactionHash": H, "status": "0x1"}
+    rpc = _ReceiptRpc([None, None, ok])
+    assert _exec(rpc).send(A, B, "0x", poll=0) == ok and rpc.polls == 3
+
+
+def test_dry_send_times_out_with_hash_and_last_response():
+    rpc = _ReceiptRpc([None])
+    with pytest.raises(ST.ReceiptTimeout) as e:
+        _exec(rpc).send(A, B, "0x", poll=0, timeout=0.01)
+    assert H in str(e.value) and "last response: None" in str(e.value) and rpc.polls >= 1
+
+
+def test_dry_send_status_zero_raises_with_hash():
+    bad = {"transactionHash": H, "status": "0x0"}
+    with pytest.raises(ST.Reverted) as e:
+        _exec(_ReceiptRpc([None, bad])).send(A, B, "0x", poll=0)
+    assert H in str(e.value)
+    assert _exec(_ReceiptRpc([bad])).send(A, B, "0x", poll=0, allow_revert=True) == bad   # the over-borrow evidence tx
 
 
 # ---------------------------------------------------------------- compare (E4)

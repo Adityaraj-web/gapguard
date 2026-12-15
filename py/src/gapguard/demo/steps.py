@@ -50,6 +50,26 @@ def parse_cre_reports(text: str) -> list[tuple[int, str, str]]:
     return out
 
 
+class ReceiptTimeout(RuntimeError):
+    pass
+
+
+class Reverted(RuntimeError):
+    pass
+
+
+def wait_receipt(rpc, h: str, poll: float = 0.1, timeout: float = 30.0) -> dict:
+    """Poll eth_getTransactionReceipt until it is non-null; on timeout raise with the hash and the last response."""
+    deadline = time.monotonic() + timeout
+    while True:
+        rec = rpc.call("eth_getTransactionReceipt", [h])
+        if rec:
+            return rec
+        if time.monotonic() >= deadline:
+            raise ReceiptTimeout(f"no receipt for {h} after {timeout:g} s; last response: {rec!r}")
+        time.sleep(poll)
+
+
 def _check_tip(tip) -> int:
     if not isinstance(tip, int) or isinstance(tip, bool) or tip <= 0:
         raise ValueError("dry run needs a positive tip: the live 46630 eth_gasPrice")
@@ -164,7 +184,10 @@ class Exec:
         return self.send(self.role("cre"), CH.FORWARDER, "0x" + data.hex(), gas=12_000_000)
 
     # ------------------------------------------------------------ plain transactions
-    def send(self, frm: str, to: str, data: str, gas: int | None = None) -> dict:
+    def send(self, frm: str, to: str, data: str, gas: int | None = None, *, allow_revert: bool = False,
+             poll: float = 0.1, timeout: float = 30.0) -> dict:
+        """Dry run only. Anvil returns the hash before the auto-mined block is indexed, so the receipt is polled
+        until it exists. A status-0 receipt raises (with the hash) unless allow_revert (the over-borrow evidence)."""
         if self.mode != "dry":
             raise RuntimeError("raw sends are dry-run only; the testnet path uses forge script or cast")
         tx = {"from": frm, "to": to, "data": data,
@@ -172,11 +195,14 @@ class Exec:
         if gas:
             tx["gas"] = hex(gas)
         h = self.rpc.call("eth_sendTransaction", [tx])
-        return self.rpc.receipt(h)
+        rec = wait_receipt(self.rpc, h, poll=poll, timeout=timeout)
+        if int(rec["status"], 16) != 1 and not allow_revert:
+            raise Reverted(f"transaction {h} reverted (status {rec['status']})")
+        return rec
 
     def send_expect_revert(self, role: str, to: str, data: str, gas: int) -> dict:
         if self.mode == "dry":
-            return self.send(self.role(role), to, data, gas=gas)
+            return self.send(self.role(role), to, data, gas=gas, allow_revert=True)
         env = dict(os.environ, ETH_RPC_URL=os.environ.get("RH_TESTNET_RPC_URL", ""))
         cmd = ["cast", "send", "--account", self.accounts[self.role(role)], "--password-file", env["ETH_PASSWORD"],
                "--gas-limit", str(gas), to, data]
