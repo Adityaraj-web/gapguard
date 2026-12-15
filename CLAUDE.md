@@ -54,11 +54,16 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── src/gapguard/    paths, io (layered cache over the spike), util, build (Ctx), cli,
     │   │                    data/{closures, prices, signals, oracle_reopen, dex, depth, positions, manifest},
     │   │                    model/{dataset, conformal, band (compute: the single band implementation), fit,
-    │   │                    evaluate (LOCO + M3 rules), analysis (report-only A/A2/B), vectors, report}  (F03)
-    │   ├── scripts/         diag_*.py and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only),
+    │   │                    evaluate (LOCO + M3 rules), analysis (report-only A/A2/B), vectors, report}  (F03),
+    │   │                    replay/{aavemath (int LiquidationMath port), cross (ref_cross wrapper, settlement), depth
+    │   │                    (curves, pools, pool-arbitrage bids), bands (LOCO params, risk mode), inputs (snapshots as
+    │   │                    integers, pins, HF check, D1), engine (both worlds, M1–M6), run (grid, run ids), report,
+    │   │                    check, synthetic (test/timing fixtures)}  (F08)
+    │   ├── scripts/         diag_*.py (incl. diag_f08_timing.py: grid runtime on synthetic books) and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only),
     │   │                    ref_cross.py (F06: independent Fraction reference for the opening cross, test-only)
     │   ├── tests/           unit tests + fixtures (no network)
     │   ├── params/          band_params.json, band_vectors.json (F03, committed; F07/F04 consume)
+    │   ├── results/f08/     REPORT.md, headline.json, summary.json, runs/<run_id>.csv, check.json, collateral_off.csv, charts/
     │   ├── results/f03/     REPORT.md, runs.jsonl (append-only run history), charts/, metrics.csv, loco_pairs.csv, fallback_all.csv, fit/decisions/analysis.json
     │   ├── data/            closures, gaps (F03 M0), signals, oracle_reopen, dex_weekend, depth, depth_summary CSVs, manifest.json
     │   │                    (committed); data/raw/ (gitignored cache, diag output)
@@ -108,6 +113,11 @@ From `py/` (env vars come from the repo-root `.env`):
 - `uv run gg model fit && uv run gg model eval && uv run gg model vectors && uv run gg model report` — F03, offline,
   deterministic (a rerun changes no byte); each refuses if `data/manifest.json` hashes don't match
 - `uv run gg data check` prints closures whose d_next session is still open as "P2 pending" (not a failure)
+- `uv run gg replay check` (F08: HF ground truth on all 13 freeze snapshots + D1, real-weekend prices, B7 depth,
+  curve checks → `results/f08/check.json`, `collateral_off.csv`) · `uv run gg replay run [--positions all3]
+  [--depth median|worst|qty] [--order random] [--m 1,2,4]` (no flags = the full pre-registered grid, ~75 s, offline,
+  byte-identical reruns; refuses unless the manifest sha equals the F08 pin) · `uv run gg replay report`
+  (REPORT.md, headline.json, charts) · `uv run python scripts/diag_f08_timing.py` (synthetic full-size timing)
 - `uv run python scripts/diag_cre_forwarder.py` (F04 D1 gate + D3) · `uv run python scripts/diag_rh_evm.py` (F04 D2); both read-only on 46630
 - `uv run python scripts/diag_<name>.py` (incl. `diag_pending_closure.py [--now ISO]`), `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
 
@@ -144,6 +154,15 @@ From `research/spike/`:
 - `uv run spike snapshot [--dry-run | --backfill-only | --collect-only] [--out DIR]` — S8 position snapshots; idempotent. Re-run after each closure (ideally within 3 days) and commit `data/snapshots/`. Closures come from the committed `py/data/closures.csv` ∪ `py/schedule/closures_upcoming.json` (D-024), not Yahoo
 - `uv run python scripts/diag_<name>.py` — diagnostics (output in `data/raw/diag/`)
 
+## Weekly routine (after each closure, ideally within 3 days)
+1. `cd research/spike && uv run spike snapshot` → commit `data(spike): …`
+2. `cd py && uv run gg data build` → data commit
+3. `uv run gg model fit && uv run gg model eval && uv run gg model vectors && uv run gg model report`
+   → "chore(f03): refit on data manifest <sha8>"
+4. `cd cre/gapguard-workflow && bun run sync --check`. If out of sync: `forge build` in `contracts/`, then
+   `bun run sync`, `bun test`, and commit as `chore(cre): …` (B9, F08).
+F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a labelled re-run (F08-plan §1).
+
 ## Status (keep updated)
 - 2026-12-04 — F00: repo created (github.com/Adityaraj-web/gapguard), context files being added. Next: F01 spec.
 - 2026-12-04 — F01 built on `f01-validation-spike` (plan `docs/specs/F01-plan.md` + owner amendments). Full run done; REPORT verdict **DISCUSS** (pooled Pearson 0.617, n = 59 closures, 408 pairs; A(i), A(ii) false). 114 S8 snapshots committed. Awaiting owner review and merge. Open: CRE deploy access (requested, pending); re-run `uv run spike snapshot` within 3 days after each closure (next: 2026-12-04 → 12-07).
@@ -155,3 +174,4 @@ From `research/spike/`:
 - 2026-12-10 — F06 built on `f06-opening-cross` (plan `docs/specs/F06-plan.md` §7–§8, D-022 amends D-016). OpeningCross (uniform-price batch, first-band floor, clearing reserve max(floor, P/maxBonus), reopen gate via feed `updatedAt ≥ resumeAt`, expiry, dust sweep), CrossKeeper (kinds 2, 3), additive `BandRegistry.firstBandFor` (F04; fork_parity still exit 0). Invariants X1–X5 + F05 I1–I5 with the real venue; 47 cross vectors matched exactly by `py/scripts/ref_cross.py`; F05 vectors byte-identical. Awaiting owner review; PR text after confirmation.
 - 2026-12-10 — F07 built on `f07-cre-workflow` (plan `docs/specs/F07-plan.md` §8 + amendments; D-023). Gates G0–G10 pass (no key needed for dry runs). Float64 band port: 85/85 + 28/28 in `bun test` and `selftest 85/85 28/28` inside WASM (HARD GATE). Band handler (Multicall3, window = bundle, replay pre-check, fail closed per asset), keeper (ENLIST in batches of 20, CLEAR + settle, C-8), crons :05/:52 + HTTP `at`, shadow logs only (no receiver until F09). 230 bun tests; forge 290 (274 + 16), vectors byte-identical, `src/` comment-only change (C-9). Full local cycle on an Anvil fork: band → enlist → clear delivered. Deviation: all reads at `latest` (finality lag 46630 ≈ 22 min). Awaiting owner review.
 - 2026-12-13 — fix on `fix-snapshot-calendar` (D-024, deviation from D-014): `spike snapshot` took its closures from the stale Yahoo cache (ending 2026-12-03), so 2026-12-04_07 and 2026-12-11_14 had no closure points. S8 now reads `py/data/closures.csv` ∪ `py/schedule/closures_upcoming.json`, with agreement, coverage-since-launch and schedule-expiry guards. Spike tests 71 → 84; py 478 unchanged. Dry run 2026-12-12T22:46Z: 11 pending (12-04_07 × 4, 12-11_14 freeze, 6 daily). S6/S3 unchanged (F01 one-shot). Owner runs the real snapshot in Tuesday's routine.
+- 2026-12-15 — F08 built on `f08-replay-backtest` (plan `docs/specs/F08-plan.md`, Q1–Q18, B1–B9; checkpoint answers D1–D4; D-025). Integer ports match 155/155 liquidation and 47/47 cross vectors. HF check passes on all 13 freeze snapshots after D1 (62 positions with not-enabled collateral inferred, `collateral_off.csv`). Full grid offline in ~75 s, byte-identical reruns. Labelled historical replay, primary run `c037b1e82e18`: stuck at resume $0 (status quo) vs $101,215 (Gapguard; 19 floor-blocked crosses in 7 closures), unresolved and bad debt $0 in both, borrower cost $8,036 vs $5,278, M5 $448,206 per weekend; Gapguard is not better on M2a. py tests 478 → 830; spike 84 unchanged; no contract or CRE change. Awaiting owner review.

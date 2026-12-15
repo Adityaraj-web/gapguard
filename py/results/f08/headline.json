@@ -1,0 +1,80 @@
+{
+ "A_sq_stuck_at_resume_usd": 0.0,
+ "B_gg_stuck_at_resume_usd": 101214.60142627615,
+ "C_sq_unresolved_usd": 0.0,
+ "D_gg_unresolved_usd": 0.0,
+ "E_sq_worst_closure_stuck": [
+  null,
+  0.0
+ ],
+ "F_gg_worst_closure_stuck": [
+  "2020-03-13_2020-03-16",
+  34347.34072311141
+ ],
+ "G_sq_borrower_cost_usd": 8035.885945985807,
+ "H_gg_borrower_cost_usd": 5278.24720653501,
+ "I_sq_bad_debt_usd": 0.0,
+ "J_gg_bad_debt_usd": 0.0,
+ "K_capacity_removed_usd_per_weekend": {
+  "max": 456851.62398822466,
+  "mean": 448205.8670199372,
+  "min": 403928.6631735147,
+  "p5": 444835.2997929848,
+  "p95": 449224.26996155776
+ },
+ "M1_liquidatable_usd": 157049.2497306353,
+ "data_manifest_sha256": "1dc48c30909f188488902b597385aacb906c3fe4d8859bc5a8898325ab484aa6",
+ "equal_on": [
+  "M2b",
+  "M4"
+ ],
+ "floor_blocked": {
+  "closures": 7,
+  "crosses": 19,
+  "gg_minus_sq": {
+   "m2a_usd": 101182.68836322961,
+   "m2b_usd": 0.0,
+   "m3_usd": -1907.1464179133436,
+   "m4_usd": 0.0
+  }
+ },
+ "git_commit": "2cb96cb",
+ "label": "Labelled historical replay",
+ "n_closures": 653,
+ "not_better_on": [
+  "M2a",
+  "M2a in the 7 closures with floor-blocked crosses (+$101.2k)"
+ ],
+ "positions_block": 69234122,
+ "primary_run_id": "c037b1e82e18",
+ "real_weekends": {
+  "closures_with_eligible": 2,
+  "gg_m1_usd": 693.367583534416,
+  "gg_m2a_usd": 0.4516931791924,
+  "gg_m2b_usd": 0.0,
+  "gg_m3_usd": 0.7519667639143532,
+  "gg_m4_usd": 0.0,
+  "n": 13,
+  "run_id": "92117fb492c9",
+  "sq_m1_usd": 693.367583534416,
+  "sq_m2a_usd": 0.0,
+  "sq_m2b_usd": 0.0,
+  "sq_m3_usd": 34.32196335353028,
+  "sq_m4_usd": 0.0
+ },
+ "run_ids": {
+  "depth-median": "5e9fc5759e38",
+  "depth-qty": "22187e0a27e8",
+  "depth-worst_250k": "0414bed1e3aa",
+  "m-2": "af372bb89e23",
+  "m-4": "b10a85c6156e",
+  "order-random": "efd90fd097d8",
+  "pos-63186122": "fda0ceade6cd",
+  "pos-66210122": "377fabbcb9b0",
+  "primary": "c037b1e82e18",
+  "real-weekends": "92117fb492c9",
+  "spcx-paused": "d92bed14de7d",
+  "stale-band": "164962c6ec9e",
+  "usdc-1e8": "2efa3f8e4aa8"
+ }
+}

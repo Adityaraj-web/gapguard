@@ -12,6 +12,14 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - *Verified 2026-12-04 (F01):* each c-token's price source is an AggregatorV3 proxy described as "Coinbase <TICKER>" (version 6, 8 decimals, `latestRoundData` works); the USDC source "Capped USDC/USD" exposes only `latestAnswer`. CONTEXT's "Chainlink 24/5 feeds" label is not what the contracts call themselves; freeze timing is in F01 REPORT S6.
   - *Verified 2026-12-04 (F01 S3, Base blocks 65,953,217–65,965,204):* census U = 1,569 users (Aave API activities since 2026-09-25 12:48 UTC ∪ current reserve holders; |H \ A| = 1); 586 positions, 379 borrowing, $8.76M USDC debt (on-chain sum within 2e-11 of the reserve total). 2 positions below HF 1.05 (~$1 debt), 10 below HF 1.10. API vs on-chain per position: median relative difference ~1e-6. 51 liquidations since launch.
   - *Verified 2026-12-04:* `UserAccountData` on-chain fields are `totalDebtValueRay` (USD × 1e26 × 1e27) and `borrowCount`; `totalCollateralValue` is USD × 1e26 (aave/aave-v4@c1856d5 `ISpoke.sol`).
+  - *Verified 2026-12-15 (F08 HF check, 13 freeze snapshots 2026-09-26 → 2026-12-12):* some supplied tokens are not
+    enabled as collateral; the S8 snapshot does not record the flag. Inferred from `hf` and `avg_cf`: 62 positions with
+    debt across 10 snapshots (9 in block 69,234,122); 15 positions without debt in 69,234,122 show the same pattern.
+    The spoke's drawnIndex was 1.0063 RAY at block 69,234,122, and SPCX carries risk premium 1000 (owner's
+    `diag_aave_liquidation.py`, D-025). SPCXc has no oracle price in the snapshots before 2026-11-07 (not yet listed).
+  - *Verified 2026-12-15 (F08, block 69,234,122):* 618 positions, 402 with debt ($9.13M). The liquidation config
+    (target HF 1.24e18, HF for max bonus 0.9e18, bonus factor 9000) and every reserve's CF / maxBonus / fee are
+    unchanged since block 65,944,386 (checked also at 63,186,122 and 66,210,122).
 - **Aave V4 mechanics**
   - Health factor = Σ(collateral value × CF) / debt. A position is liquidatable below 1.0.
   - A liquidation repays only enough debt to reach a spoke-level Target Health Factor.
