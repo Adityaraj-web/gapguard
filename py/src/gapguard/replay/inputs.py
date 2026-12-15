@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 from pathlib import Path
 
 import pandas as pd
@@ -149,6 +149,65 @@ def hf_check(book: Book, mk: Market) -> dict:
             fails.append({"key": key, "hf_port": hf, "hf": book.hf[i], "diff": diff, "tol": tol})
     return {"snapshot": book.name, "block": book.block, "n_debt": n, "max_abs_diff": max_diff,
             "max_avg_cf_diff": max_acf, "fails": fails, "ok": not fails}
+
+
+def _match(book: Book, mk: Market, i: int, amt, sp) -> bool:
+    from gapguard.replay import engine as EN
+    acct = EN.account(amt, book.debts[i], sp, book.prices, mk)
+    hf = acct.health_factor / 1e18
+    e_spcx = 0.55 * (5e-7 + 5e-9 * book.spcx_px / 1e8) / book.debt_usd[i] if sp else 0.0
+    tol = 1e-8 + book.hf[i] * 2 / book.debts[i] + e_spcx
+    acf = acct.weighted / (1e4 * acct.total_collateral_value) if acct.total_collateral_value else 0.0
+    return abs(hf - book.hf[i]) <= tol and book.avg_cf[i] is not None and abs(acf - book.avg_cf[i]) <= 1e-12
+
+
+def infer_off(book: Book, mk: Market) -> list[dict]:
+    """D1 (owner, B8 checkpoint): for each HF-check failure, the supplied tokens that are not enabled as collateral are
+    the unique subset whose removal reproduces both the snapshot's hf and avg_cf. No unique match: PinError."""
+    import itertools
+    fails = {f["key"] for f in hf_check(book, mk)["fails"]}
+    out = []
+    for i, key in enumerate(book.keys):
+        if key not in fails:
+            continue
+        if not book.debts[i] or book.hf[i] is None:
+            raise PinError(f"{book.name}: HF-check failure without debt/hf (row {i})")
+        held = [j for j in range(len(TICKERS)) if book.amounts[i][j]] + ([SPCX] if book.spcx[i] else [])
+        hits = []
+        for r in range(1, len(held)):
+            for off in itertools.combinations(held, r):
+                amt = tuple(0 if j in off else a for j, a in enumerate(book.amounts[i]))
+                if _match(book, mk, i, amt, 0 if SPCX in off else book.spcx[i]):
+                    hits.append(off)
+        if len(hits) != 1:
+            raise PinError(f"{book.name}: row {i} has {len(hits)} collateral-off matches (need exactly 1)")
+        for j in hits[0]:
+            out.append({"snapshot": book.name, "position_key": key, "token": SPCX if j == SPCX else TICKERS[j],
+                        "debt_usd": book.debt_usd[i], "hf": book.hf[i], "_i": i, "_j": j})
+    return out
+
+
+def apply_off(book: Book, off: list[dict]) -> Book:
+    """Remove not-enabled collateral from HF and from seizure (it stays the borrower's, outside the model)."""
+    amounts, spcx = [list(a) for a in book.amounts], list(book.spcx)
+    for o in off:
+        if o["_j"] == SPCX:
+            spcx[o["_i"]] = 0
+        else:
+            amounts[o["_i"]][o["_j"]] = 0
+    return replace(book, amounts=tuple(tuple(a) for a in amounts), spcx=tuple(spcx))
+
+
+def load_book_enabled(name: str, d: Path | None = None, reserves: dict | None = None) -> Book:
+    """The book the replay uses: load_book, then D1. Refuses unless the corrected book passes the HF check."""
+    b = load_book(name, d)
+    mk = market_for(b, reserves or load_reserves())
+    off = infer_off(b, mk)
+    b2 = apply_off(b, off)
+    r = hf_check(b2, mk)
+    if not r["ok"]:
+        raise PinError(f"{name}: HF check still fails after D1 ({len(r['fails'])} rows)")
+    return b2
 
 
 # ---------------------------------------------------------------- dataset pin, gaps

@@ -164,6 +164,7 @@ def test_band_floor_above_reopen_price_blocks_the_cross():
     c = gg["crosses"][0]
     assert c["floor"] > 0.999 * 80e8 and c["sold"] == 0 and c["mode"] == X.NO_DEMAND
     assert gg["m2a_usd"] == pytest.approx(gg["m1_usd"])
+    assert gg["floor_blocked_crosses"] == len([x for x in gg["crosses"] if x["supply"]]) >= 1
 
 
 def test_settlement_conservation():
@@ -288,3 +289,4 @@ def test_coverage_counts_only_tokens_with_a_price():
     bands = {t: {(k, m): _band(90, 110, 80) for k in BD.CHECKPOINTS for m in ("normal", "stress")} for t in TICKERS}
     cov = EN.coverage(bands, (100, 100, 120, 100, 100, 100, 100), {"AAPL", "GOOGL"})
     assert cov["cov_n"] == 2 and cov["cov_freeze_normal"] == 1
+

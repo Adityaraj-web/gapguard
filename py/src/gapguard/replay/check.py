@@ -42,6 +42,19 @@ def curve_checks(curves: dict, price: int) -> dict:
     return out
 
 
+def no_debt_acf(book, mk) -> int:
+    """Diagnostic only (D1 covers HF-check failures): positions without debt whose avg_cf disagrees with the port."""
+    from gapguard.replay import engine as EN
+    n = 0
+    for i in range(len(book.keys)):
+        if book.debts[i] or book.avg_cf[i] is None:
+            continue
+        a = EN.account(book.amounts[i], 0, book.spcx[i], book.prices, mk)
+        if a.total_collateral_value and abs(a.weighted / (1e4 * a.total_collateral_value) - book.avg_cf[i]) > 1e-9:
+            n += 1
+    return n
+
+
 def run() -> dict:
     ds = IN.load_dataset()
     reserves = IN.load_reserves()
@@ -49,12 +62,23 @@ def run() -> dict:
     res = {"manifest_sha256": ds.manifest_sha256, "snapshots": [], "price_mismatches": [], "b7_missing_depth":
            IN.check_real_depth([r.closure_id for r in real]), "curves": {}}
     names = sorted({r.snapshot for r in real} | {IN.PRIMARY, *IN.SENSITIVITY})
+    off_rows = []
     for n in names:
         b = IN.load_book(n)
-        r = IN.hf_check(b, IN.market_for(b, reserves))
+        mk = IN.market_for(b, reserves)
+        r = IN.hf_check(b, mk)
         r["n_fails"] = len(r["fails"])
         r["fails"] = r["fails"][:20]
+        off = IN.infer_off(b, mk)                       # D1; raises if any failure has no unique match
+        b2 = IN.apply_off(b, off)
+        r2 = IN.hf_check(b2, mk)
+        r["after_d1"] = {"ok": r2["ok"], "n_fails": len(r2["fails"]), "max_abs_diff": r2["max_abs_diff"],
+                         "max_avg_cf_diff": r2["max_avg_cf_diff"], "n_off_rows": len({o["position_key"] for o in off})}
+        r["no_debt_avg_cf_mismatch"] = no_debt_acf(b, mk)
+        r["ok"] = r2["ok"]
         res["snapshots"].append(r)
+        off_rows += [{k: v for k, v in o.items() if not k.startswith("_")} for o in off]
+    res["collateral_off_rows"] = len(off_rows)
     for rw in real:
         b = IN.load_book(rw.snapshot)
         for j, t in enumerate(TICKERS):
@@ -75,5 +99,10 @@ def run() -> dict:
                                     if v["max_excess_units"] is not None and v["max_excess_units"] > 0]
     res["non_concave"] = [(n, t) for n, cs in res["curves"].items() for t, v in cs.items() if not v["concave"]]
     from gapguard.util import write_if_changed
+    import pandas as pd
+    cols = ["snapshot", "position_key", "token", "debt_usd", "hf"]
+    write_if_changed(RN.RESULTS / "collateral_off.csv",
+                     pd.DataFrame(off_rows, columns=cols).sort_values(["snapshot", "position_key", "token"])
+                     .to_csv(index=False, float_format="%.8g"))
     write_if_changed(RN.RESULTS / "check.json", json.dumps(res, indent=1, sort_keys=True) + "\n")
     return res

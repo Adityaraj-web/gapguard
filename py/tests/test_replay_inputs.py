@@ -154,3 +154,43 @@ def test_snapshot_before_spcx_listing(tmp_path):
     df.to_csv(tmp_path / "early_freeze_1.csv", index=False)
     with pytest.raises(IN.PinError):
         IN.load_book("early_freeze_1", tmp_path)
+
+
+def _disable(book, mk, i, js):
+    """Snapshot hf/avg_cf for row i as if tokens js were supplied but not enabled."""
+    amt = tuple(0 if j in js else a for j, a in enumerate(book.amounts[i]))
+    a = EN.account(amt, book.debts[i], book.spcx[i], book.prices, mk)
+    return round(a.health_factor / 1e18, 8), a.weighted / (1e4 * a.total_collateral_value)
+
+
+def test_d1_infers_the_unique_disabled_token(tmp_path):
+    b = SY.book(n=80, seed=5)
+    mk = IN.market_for(b, IN.load_reserves())
+    i = next(i for i in range(80) if b.debts[i] and sum(1 for a in b.amounts[i] if a) >= 3)
+    j = max(range(7), key=lambda j: b.amounts[i][j] * b.prices[j])
+    hf, acf = _disable(b, mk, i, {j})
+
+    def edit(df):
+        df.loc[i, "hf"], df.loc[i, "avg_cf"] = hf, acf
+    write_snapshot(tmp_path, "s_freeze_7", b, mk, edit)
+    lb = IN.load_book("s_freeze_7", tmp_path)
+    assert not IN.hf_check(lb, mk)["ok"]
+    off = IN.infer_off(lb, mk)
+    assert [(o["position_key"], o["token"]) for o in off] == [(b.keys[i], TICKERS[j])]
+    fixed = IN.load_book_enabled("s_freeze_7", tmp_path)
+    assert fixed.amounts[i][j] == 0 and IN.hf_check(fixed, mk)["ok"]
+    assert sum(map(sum, fixed.amounts)) == sum(map(sum, lb.amounts)) - lb.amounts[i][j]
+
+
+def test_d1_stops_without_a_unique_match(tmp_path):
+    b = SY.book(n=80, seed=5)
+    mk = IN.market_for(b, IN.load_reserves())
+    i = next(i for i in range(80) if b.debts[i])
+
+    def edit(df):
+        df.loc[i, "hf"] = float(df.loc[i, "hf"]) * 0.5 + 0.0123   # no subset reproduces this
+    write_snapshot(tmp_path, "s_freeze_7", b, mk, edit)
+    with pytest.raises(IN.PinError):
+        IN.infer_off(IN.load_book("s_freeze_7", tmp_path), mk)
+    with pytest.raises(IN.PinError):
+        IN.load_book_enabled("s_freeze_7", tmp_path)

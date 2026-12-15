@@ -320,6 +320,7 @@ def replay_closure(book: Book, mk: Market, ci: ClosureInputs, order_fn, trace: b
         bad_g += sweep_bad(g)
         row = _row(m1, elig_debt, m2a_g, stuck_g, g, pr, mk, bad_g, None, r2g, crosses)
         row["lot_cap_hits"] = cap_hits
+        row["floor_blocked_crosses"] = sum(1 for c in crosses if c.supply and c.floor > pr[TICKERS.index(c.ticker)])
         worlds["gg"] = row
         if trace:
             worlds["gg"]["crosses"] = [c.__dict__ for c in crosses]

@@ -36,7 +36,8 @@ def _runs(summary: dict) -> dict:
 
 
 def not_better(prim: dict) -> tuple[list[str], list[str]]:
-    """Plan §5: not better if the Gapguard sum is larger (M2a, M2b, M3, M4) or M5 ≤ 0. Also lists ties."""
+    """Plan §5: not better if the Gapguard sum is larger (M2a, M2b, M3, M4) or M5 ≤ 0. Also lists ties.
+    D4: a metric on which the floor-blocked closures make Gapguard worse is named too, even if the total is better."""
     worse, equal = [], []
     for m in ("m2a_usd", "m2b_usd", "m3_usd", "m4_usd"):
         a, b = prim["sq"][m]["sum"], prim["gg"][m]["sum"]
@@ -46,6 +47,11 @@ def not_better(prim: dict) -> tuple[list[str], list[str]]:
             equal.append(METRIC_NAMES[m].split(" ", 1)[0])
     if prim["m5"]["m5_usd"]["mean"] <= 0:
         worse.append("M5")
+    fb = prim.get("floor_blocked") or {}
+    for m, d in (fb.get("gg_minus_sq") or {}).items():
+        if d > 0:
+            worse.append(f"{METRIC_NAMES[m].split(' ', 1)[0]} in the {fb['closures']} closures with floor-blocked "
+                         f"crosses (+{money(d)})")
     return worse, equal
 
 
@@ -64,7 +70,8 @@ def headline(summary: dict, commit: str) -> dict:
         "F_gg_worst_closure_stuck": [s["gg"]["m2a_usd"]["worst_closure"], s["gg"]["m2a_usd"]["max"]],
         "G_sq_borrower_cost_usd": s["sq"]["m3_usd"]["sum"], "H_gg_borrower_cost_usd": s["gg"]["m3_usd"]["sum"],
         "I_sq_bad_debt_usd": s["sq"]["m4_usd"]["sum"], "J_gg_bad_debt_usd": s["gg"]["m4_usd"]["sum"],
-        "K_capacity_removed_usd_mean_per_closure": s["m5"]["m5_usd"]["mean"],
+        "K_capacity_removed_usd_per_weekend": {k: s["m5"]["m5_usd"][k] for k in ("mean", "min", "max", "p5", "p95")},
+        "floor_blocked": s.get("floor_blocked"),
         "M1_liquidatable_usd": s["sq"]["m1_usd"]["sum"],
         "not_better_on": worse, "equal_on": equal,
         "run_ids": {k: v["run_id"] for k, v in R.items()},
@@ -79,7 +86,8 @@ def headline(summary: dict, commit: str) -> dict:
 
 
 def headline_sentence(h: dict) -> str:
-    worse = ", ".join(h["not_better_on"]) or "none"
+    worse = "; ".join(h["not_better_on"]) or "none"
+    k = h["K_capacity_removed_usd_per_weekend"]
     return (f"{LABEL}: applying the {h['n_closures']} weekend and holiday gaps of 2015–2026 to today's Aave V4 positions "
             f"(Base block {h['positions_block']:,}) and today's measured pool depth, **{money(h['A_sq_stuck_at_resume_usd'])}** "
             f"of liquidatable debt would have been stuck at the reopen under the status quo, against "
@@ -90,8 +98,9 @@ def headline_sentence(h: dict) -> str:
             f"on weekdays. Borrowers would have paid **{money(h['G_sq_borrower_cost_usd'])}** vs "
             f"**{money(h['H_gg_borrower_cost_usd'])}** in liquidation cost, lenders would have lost "
             f"**{money(h['I_sq_bad_debt_usd'])}** vs **{money(h['J_gg_bad_debt_usd'])}**, and risk mode removes "
-            f"**{money(h['K_capacity_removed_usd_mean_per_closure'])}** of weekend borrowing capacity on frozen prices "
-            f"(mean per closure). Gapguard is not better on: **{worse}**.")
+            f"**{money(k['mean'])}** of borrowing capacity on frozen prices per weekend (mean; min–max "
+            f"{money(k['min'])}–{money(k['max'])}, P5–P95 {money(k['p5'])}–{money(k['p95'])}). "
+            f"Gapguard is not better on: **{worse}**.")
 
 
 def _table(rows: list[list], head: list[str]) -> str:
@@ -115,6 +124,13 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
     p = R["primary"]
     s, rid = p["summary"], p["run_id"]
     df = _load(out, rid)
+    ck = out / "check.json"
+    off_note = "n/a"
+    if ck.exists():
+        cj = json.loads(ck.read_text())
+        prim_ck = [x for x in cj["snapshots"] if x["snapshot"] == "2026-12-12_freeze_69234122"]
+        if prim_ck:
+            off_note = f"{prim_ck[0]['no_debt_avg_cf_mismatch']} (primary snapshot)"
     md = [f"# F08 — {LABEL}: status quo vs Gapguard", "",
           f"Data manifest `{summary['manifest_sha256'][:16]}…`, git `{commit}`, primary run `{rid}`. "
           "Pre-registration: `docs/specs/F08-plan.md`. Every number below is from `summary.json` / `runs/<run_id>.csv`.", "",
@@ -128,8 +144,12 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
                   f"{money(rw.get('sq_m1_usd'))}; stuck at resume {money(rw.get('sq_m2a_usd'))} (status quo) vs "
                   f"{money(rw.get('gg_m2a_usd'))} (Gapguard); bad debt {money(rw.get('sq_m4_usd'))} vs "
                   f"{money(rw.get('gg_m4_usd'))}.")
-    md.append(f"- M5 is nearly flat across closures (positions are fixed; only the LOCO band changes): mean "
-              f"{money(s['m5']['m5_usd']['mean'])}, max {money(s['m5']['m5_usd']['max'])} per closure.")
+    fb = s.get("floor_blocked") or {}
+    md.append(f"- Floor-blocked crosses (lots enlisted, freeze-band floor above P_resume, nothing sells; D-022): "
+              f"{fb.get('crosses', 0)} crosses in {fb.get('closures', 0)} closures; Gapguard − status quo there: "
+              + ", ".join(f"{METRIC_NAMES[m].split(' ', 1)[0]} {'+' if v > 0 else ''}{money(v)}"
+                          for m, v in (fb.get("gg_minus_sq") or {}).items()) + ".")
+    md.append("- M5 is nearly flat across weekends (positions are fixed; only the LOCO band changes).")
     md += ["", "## Method and inputs", "",
            "- Positions: freeze snapshot `2026-12-12_freeze_69234122` (Base block 69,234,122), integers; SPCX counted in "
            "HF at its frozen price, never seized (plan §2.3).",
@@ -228,7 +248,14 @@ def build(out: Path = RN.RESULTS, commit: str | None = None, ctx=None) -> dict:
            "- No gas, no MEV, no partial-block timing; liquidators are rational at κ = 0.5 %.",
            "- Lots are enlisted largest collateral first; the F07 keeper enlists in bundle asset order (F09 limitation).",
            "- The cross fallback is modelled at post_open, not at crossEndsAt (resume + 1 h).",
-           "- Snapshots have no premium/drawn split and no collateral-enabled flag (verified against `hf`, plan §2.2).",
+           "- Not-enabled collateral (D1, deviation from §2.2): the snapshot has no collateral-enabled flag. For every "
+           "HF-check failure the disabled token is inferred as the unique one whose removal reproduces both the "
+           "snapshot's hf and avg_cf, and is left out of HF and seizure (`collateral_off.csv`). Positions without debt "
+           f"cannot be checked by HF; {off_note} of them show an avg_cf mismatch of the same kind and are left as "
+           "supplied, which overstates M5 capacity for those positions. Follow-up (not F08): store the on-chain flag in "
+           "the spike snapshot (a D-014 deviation like D-024).",
+           "- The port assumes drawnIndex = RAY (on-chain 1.0063 RAY at block 69,234,122; totals unaffected) and "
+           "premium = 0 (SPCX has risk premium 1000); the HF check confirms total debt (D3).",
            "", "## Charts", "", "1. `charts/1_m3_per_closure.png` · 2. `charts/2_stuck_vs_gap.png` · "
            "3. `charts/3_worst_closure.png` · 4. `charts/4_m5_per_closure.png`", ""]
     text = "\n".join(md) + "\n"

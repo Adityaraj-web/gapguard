@@ -28,6 +28,9 @@ def test_report_builds_and_cites_run_ids(tmp_path):
     assert h["git_commit"] == "abc1234" and h["primary_run_id"] in md
     assert set(h["run_ids"]) == {"primary", "usdc-1e8", "order-random", "real-weekends"}
     assert r["headline"].startswith("Labelled historical replay:") and "This is a model: 48 of 51" in r["headline"]
+    assert "per weekend (mean; min–max" in r["headline"] and "P5–P95" in r["headline"]
+    assert set(h["K_capacity_removed_usd_per_weekend"]) == {"mean", "min", "max", "p5", "p95"}
+    assert "Floor-blocked crosses" in md
     exec_summary = md.split("## Executive summary")[1].split("## Method")[0]
     assert len([x for x in exec_summary.strip().splitlines() if x.strip()]) <= 10
     assert "Labelled historical replay" in exec_summary
@@ -43,6 +46,9 @@ def test_not_better_rule():
             "m5": {"m5_usd": {"mean": 0.0}}}
     worse, equal = RP.not_better(prim)
     assert worse == ["M2b", "M5"] and equal == ["M3", "M4"]
+    prim["floor_blocked"] = {"crosses": 3, "closures": 2, "gg_minus_sq": {"m2a_usd": 0.0, "m3_usd": 1500.0}}
+    worse, _ = RP.not_better(prim)
+    assert worse[-1] == "M3 in the 2 closures with floor-blocked crosses (+$1.5k)"
 
 
 def test_money_format():

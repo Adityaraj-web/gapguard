@@ -122,7 +122,7 @@ class Context:
 
     def book(self, name: str) -> IN.Book:
         if name not in self._books:
-            self._books[name] = (self.book_loader or IN.load_book)(name)
+            self._books[name] = (self.book_loader or IN.load_book_enabled)(name)
         return self._books[name]
 
 
@@ -236,6 +236,8 @@ def _stats(s: pd.Series, ids: pd.Series) -> dict:
     s = s.fillna(0.0)
     top = s.sort_values(ascending=False, kind="mergesort").head(10)
     return {"sum": float(s.sum()), "mean": float(s.mean()) if len(s) else 0.0,
+            "min": float(s.min()) if len(s) else 0.0, "p5": float(np.percentile(s, 5)) if len(s) else 0.0,
+            "p95": float(np.percentile(s, 95)) if len(s) else 0.0,
             "p99": float(np.percentile(s, 99)) if len(s) else 0.0, "max": float(s.max()) if len(s) else 0.0,
             "worst_closure": str(ids[s.idxmax()]) if len(s) and s.max() > 0 else None,
             "n_positive": int((s > 0).sum()), "worst10": [[str(ids[i]), float(v)] for i, v in top.items() if v > 0]}
@@ -279,6 +281,14 @@ def summarize(df: pd.DataFrame, cfg: RunConfig) -> dict:
         out["m6"]["n_token_closures"] = int(n)
         out["floor_above_resume"] = int(one.floor_above_resume.sum())
         out["dex_widened"] = int(one.dex_widened.sum())
+    if "floor_blocked_crosses" in df.columns and {"sq", "gg"} <= set(df.world):
+        sq = df[df.world == "sq"].set_index("closure_id")
+        gg = df[df.world == "gg"].set_index("closure_id")
+        fb = gg.floor_blocked_crosses.reindex(sq.index).fillna(0)
+        ids = fb.index[fb > 0]
+        out["floor_blocked"] = {"crosses": int(fb.sum()), "closures": int(len(ids)),
+                                "gg_minus_sq": {m: float((gg.loc[ids, m].fillna(0) - sq.loc[ids, m].fillna(0)).sum())
+                                                for m in ("m2a_usd", "m2b_usd", "m3_usd", "m4_usd") if m in gg.columns}}
     out["n_closures"] = int(df.closure_id.nunique())
     out["closures_with_eligible"] = int((df[df.world == "sq"].n_eligible.fillna(0) > 0).sum())
     return out

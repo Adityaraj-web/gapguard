@@ -360,5 +360,14 @@ From the spec (logged before the run):
 | B1–B9 | — | as above | owner amendments |
 | — | spec §6 "nearest depth point" | each real weekend's own points; no fallback | B7 |
 | — | spec F06 "worked example" | 47/47 vectors (superset) | F06 |
+| D1 | §2.2 "every supplied token is enabled collateral" | not-enabled collateral inferred per HF-check failure: the unique subset of held tokens whose removal reproduces both the snapshot's `hf` and `avg_cf` (avg_cf to 1e-12); excluded from HF and seizure; no unique match stops the run. 62 rows over 10 snapshots (primary 9), all unique; every snapshot passes after D1. Rows in `py/results/f08/collateral_off.csv` | B8 checkpoint: 62/62 failures were disabled collateral; the snapshot has no `usingAsCollateral` flag |
+| D2 | §5 [K] (sum) | M5 in the headline = mean per weekend over the 653 closures, with min–max and P5–P95, labelled "per weekend"; no sum | owner, B8 checkpoint |
+| D3 | Q7 | config check passed at 63,186,122 / 66,210,122 / 69,234,122 (owner ran `diag_aave_liquidation.py`): liquidation config (1.24e18, 0.9e18, 9000) and every reserve's CF / maxBonus / fee equal the port's inputs; oracle prices equal the sidecars; AMENDMENT 3 PASS. Limitations: drawnIndex = RAY assumed (on-chain 1.0063 RAY at 69,234,122; totals unaffected), premium = 0 (SPCX has risk premium 1000); the HF check confirms total debt | owner, B8 checkpoint |
+| D4 | — | floor-blocked crosses (lots enlisted, freeze-band floor > P_resume) counted on their own line; if Gapguard − status quo summed over those closures is > 0 on a metric, that metric is named in the "not better on" line | owner, B8 checkpoint |
+| — | — | freezes before SPCXc was listed (2026-09-26 … 10-31): SPCX price 0, refused if any row holds SPCX | sidecar has `SPCXc: null`, `coll_other_usd` all 0 |
+
+Not changed by D1 (diagnostic only, reported as a limitation): positions without debt cannot be HF-checked; 15 of them in the primary snapshot show the same avg_cf mismatch and are kept as supplied (M5 capacity overstated for those).
+
+Follow-up (not F08): the spike snapshot should store the on-chain collateral-enabled flag (a future D-014 deviation like D-024).
 
 After the first real run: (none yet).

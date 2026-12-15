@@ -90,7 +90,9 @@ def cmd_replay(args) -> int:
         r = check.run()
         for s in r["snapshots"]:
             print(f"  {s['snapshot']:32s} n_debt {s['n_debt']:4d}  max|dHF| {s['max_abs_diff']:.3e}  "
-                  f"max|d avg_cf| {s['max_avg_cf_diff']:.3e}  fails {s['n_fails']}")
+                  f"max|d avg_cf| {s['max_avg_cf_diff']:.3e}  fails {s['n_fails']}  "
+                  f"after D1: off rows {s['after_d1']['n_off_rows']} fails {s['after_d1']['n_fails']} "
+                  f"max|dHF| {s['after_d1']['max_abs_diff']:.2e}  no-debt avg_cf mismatch {s['no_debt_avg_cf_mismatch']}")
         print(f"  price mismatches {len(r['price_mismatches'])}  B7 missing {r['b7_missing_depth']}  "
               f"non-concave curves {len(r['non_concave'])}  free-money violations {r['free_money_violations']}")
         print("OK" if r["ok"] else "FAIL: stop and report (F08-plan §2.2)")
