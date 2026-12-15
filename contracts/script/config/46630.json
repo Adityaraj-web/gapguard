@@ -1,0 +1,21 @@
+{
+ "_source": "forwarder: CONTEXT F04 D1 (diag_cre_forwarder.py, MockKeystoneForwarder 1.0.0); selector: F04 D3; stocks: research/spike/config/addresses.json rh_testnet_* (F01 S7, re-read in F09 D1); shadowAssets: cre/gapguard-workflow/config/shadow.json (the Base c-tokens the shadow target reads); explorer: docs.robinhood.com/chain/connecting (F09 D4)",
+ "chainId": 46630,
+ "network": "robinhood-testnet",
+ "forwarder": "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885",
+ "chainSelector": "2032988798112970440",
+ "stocks": {
+  "TSLA": "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E",
+  "AMZN": "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02"
+ },
+ "shadowAssets": [
+  "0xb200000000000000000000C2e324d24d7eEcd1fb",
+  "0xb200000000000000000000d9192b6B456483C2E8",
+  "0xb2000000000000000000002D0BA3164cc74f58B7",
+  "0xb2000000000000000000008bC8786B856E61707C",
+  "0xB200000000000000000000Ab99cFa739E253872B",
+  "0xb20000000000000000000078ee7ce2fE4908108C",
+  "0xb2000000000000000000001e800a7f5189430cD0"
+ ],
+ "explorer": "https://explorer.testnet.chain.robinhood.com"
+}

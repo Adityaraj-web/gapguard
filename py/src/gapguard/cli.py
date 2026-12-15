@@ -122,7 +122,11 @@ def main(argv: list[str] | None = None) -> int:
     rr.add_argument("--m", default="1", help="comma list, e.g. 1,2,4")
     rp.add_parser("report")
     rp.add_parser("check")
+    from gapguard.demo import cli as demo_cli
+    demo_cli.register(sub)
     args = ap.parse_args(argv)
+    if args.cmd == "demo":
+        return demo_cli.dispatch(args)
     if args.cmd == "replay" and args.sub:
         return cmd_replay(args)
     if args.cmd == "model" and args.sub:
