@@ -7,14 +7,21 @@ mode "dry":     Anvil fork of 46630 at 127.0.0.1 (cre/scripts/local-fixture.sh s
 mode "testnet": the owner's run (D-019: Claude Code never runs it). forge uses the encrypted keystores
                 (--account gapguard-<role>, --password-file from $ETH_PASSWORD); CRE runs `run.sh demo now --broadcast`;
                 time is waited for. The RPC URL comes from the environment and is never printed.
+
+Accounting (both modes): every transaction is tracked by hash (forge's broadcast/<file>/<chain>/<fn>-latest.json,
+our sends, the CRE forwarder tx) and its receipt is polled until it exists; status must be 1 except the over-borrow
+evidence tx, which must be 0. No block-range scanning.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import tempfile
 import time
+
+from eth_utils import keccak
 
 from gapguard import paths
 from gapguard.demo import chain as CH
@@ -70,6 +77,73 @@ def wait_receipt(rpc, h: str, poll: float = 0.1, timeout: float = 30.0) -> dict:
         time.sleep(poll)
 
 
+_WRITE = re.compile(r"kind (\d+) → (0x[0-9a-fA-F]{40}) gasLimit \d+: (\w+) txStatus (\d+) receiverStatus \S+ tx (\S+)")
+_TXHASH = re.compile(r"0x[0-9a-fA-F]{64}")
+ACCEPTED_T0 = "0x" + keccak(text="ReportAccepted(uint8,uint64,bytes32)").hex()
+LOG_WINDOW = 10            # eth_getLogs block range of the free RPC tier on 46630
+MAX_LOG_SPAN = 20_000      # blocks searched for one report before giving up
+
+
+def parse_cre_writes(text: str) -> list[dict]:
+    """One entry per writeReport the workflow logged (main.ts evmWriter): kind, receiver, ok, txStatus, tx (None for
+    "none", which is what a simulation without --broadcast prints)."""
+    out = []
+    for line in text.splitlines():
+        m = _WRITE.search(line)
+        if m:
+            tx = m.group(5)
+            out.append({"kind": int(m.group(1)), "receiver": m.group(2).lower(), "ok": m.group(3) == "ok",
+                        "txStatus": int(m.group(4)), "tx": tx if _TXHASH.fullmatch(tx) else None})
+    return out
+
+
+def accepted_in(rec: dict, receiver: str, kind: int, report_hex: str) -> bool:
+    """ReportAccepted(kind, scheduledAt, keccak(report)) from `receiver` for exactly this report, in this receipt."""
+    want = keccak(bytes.fromhex(report_hex[2:])).hex()
+    for lg in rec.get("logs") or []:
+        t = lg.get("topics") or []
+        if (lg["address"].lower() == receiver.lower() and len(t) == 2 and t[0].lower() == ACCEPTED_T0
+                and int(t[1], 16) == kind and lg["data"][2:].lower()[64:128] == want):
+            return True
+    return False
+
+
+def forge_broadcast_file(script: str, sig: str, chain_id: int):
+    """forge writes broadcast/<file>/<chain>/<function>-latest.json for `--sig <function>(...)`."""
+    return CONTRACTS / "broadcast" / script.split(":")[0].split("/")[-1] / str(chain_id) / f"{sig.split('(')[0]}-latest.json"
+
+
+def forge_hashes(path, before_mtime_ns: int | None, output: str) -> list[str]:
+    """Hashes of this forge run, in broadcast order. The file must be newer than before the run, so a stale file
+    from an earlier run is never counted. "No transactions to broadcast." means none."""
+    if "No transactions to broadcast" in output:
+        return []
+    if not path.exists():
+        raise RuntimeError(f"forge broadcast file missing: {path.name}")
+    if before_mtime_ns is not None and os.stat(path).st_mtime_ns <= before_mtime_ns:
+        raise RuntimeError(f"forge broadcast file {path.name} was not rewritten by this run")
+    hs = [t.get("hash") for t in json.loads(path.read_text())["transactions"]]
+    if not all(isinstance(h, str) and _TXHASH.fullmatch(h) for h in hs):
+        raise RuntimeError(f"forge broadcast file {path.name} has a transaction without a hash")
+    return hs
+
+
+def cast_send_args(account: str, password_file: str, gas: int, to: str, data: str) -> list[str]:
+    """Testnet only. --async prints the hash and returns; the receipt is polled by us. --gas-limit skips estimation
+    (which would fail on a revert)."""
+    return ["cast", "send", "--async", "--account", account, "--password-file", password_file,
+            "--gas-limit", str(gas), to, data]
+
+
+def parse_cast_hash(returncode: int, out: str) -> str:
+    if returncode != 0:
+        raise RuntimeError(f"cast send failed (exit {returncode}): {out.strip()[-300:]}")
+    m = _TXHASH.search(out)
+    if not m:
+        raise RuntimeError(f"cast send printed no transaction hash: {out.strip()[-300:]}")
+    return m.group(0)
+
+
 def _check_tip(tip) -> int:
     if not isinstance(tip, int) or isinstance(tip, bool) or tip <= 0:
         raise ValueError("dry run needs a positive tip: the live 46630 eth_gasPrice")
@@ -118,19 +192,43 @@ class Exec:
         self.log = log
         self.ours = set(self.wallets.values())
         self.records: list[dict] = []
+        self._tracked: list[tuple[str, bool]] = []
+        self._receipts: dict[str, dict] = {}
+        self.poll = 0.1
+        self.receipt_timeout = 30.0 if mode == "dry" else 300.0
 
     # ------------------------------------------------------------ bookkeeping
+    def track(self, h: str, allow_revert: bool = False, receipt: dict | None = None) -> None:
+        """Every transaction of a step is accounted by its hash (forge broadcast file, our sends, the CRE)."""
+        self._tracked.append((h, allow_revert))
+        if receipt:
+            self._receipts[h] = receipt
+
+    def receipt(self, h: str) -> dict:
+        if h not in self._receipts:
+            self._receipts[h] = wait_receipt(self.rpc, h, poll=self.poll, timeout=self.receipt_timeout)
+        return self._receipts[h]
+
     def step(self, name: str, fn, *a, expect_revert: bool = False, **kw):
-        b0 = self.rpc.block_number()
-        res = fn(*a, **kw)
-        b1 = self.rpc.block_number()
-        txs = [t for t in self.rpc.txs_in(b0, b1) if t["from"] in self.ours]
-        bad = [t for t in txs if t["status"] != 1 and not expect_revert]
-        self.records.append({"step": name, "txs": [{k: t[k] for k in ("hash", "from", "to", "created", "gasUsed", "status", "block")}
-                                                   for t in txs], "logs": [lg for t in txs for lg in t["logs"]]})
+        """Run fn, then poll the receipt of every tracked hash; status must be 1 unless that tx (or the step) allows
+        a revert. Gas and logs come from those receipts. No block-range scanning."""
+        self._tracked = []
+        try:
+            res = fn(*a, **kw)
+        finally:
+            tracked, self._tracked = self._tracked, []
+        txs, logs = [], []
+        for h, allow in tracked:
+            r = self.receipt(h)
+            st = int(r["status"], 16)
+            if st != 1 and not (allow or expect_revert):
+                raise Reverted(f"step {name}: transaction {h} reverted (status {r['status']})")
+            txs.append({"hash": h, "from": (r.get("from") or "").lower(), "to": (r.get("to") or "").lower(),
+                        "created": (r.get("contractAddress") or "").lower(), "gasUsed": int(r["gasUsed"], 16),
+                        "status": st, "block": int(r["blockNumber"], 16)})
+            logs += r.get("logs") or []
+        self.records.append({"step": name, "txs": txs, "logs": logs})
         self.log(f"  {name}: {len(txs)} tx, gas {sum(t['gasUsed'] for t in txs):,}")
-        if bad:
-            raise RuntimeError(f"step {name}: {len(bad)} transaction(s) reverted")
         return res
 
     def role(self, r: str) -> str:
@@ -147,14 +245,18 @@ class Exec:
         if self.mode == "testnet":
             wargs = [x if x != "$ETH_PASSWORD" else env["ETH_PASSWORD"] for x in wargs]
         cmd = ["forge", "script", script, "--sig", sig, *args, *wargs]
+        bf = forge_broadcast_file(script, sig, CH.TESTNET)
+        before = os.stat(bf).st_mtime_ns if bf.exists() else None
         r = subprocess.run(cmd, cwd=CONTRACTS, env=env, capture_output=True, text=True)
         if r.returncode != 0:
             tail = "\n".join((r.stdout + r.stderr).splitlines()[-25:])
             raise RuntimeError(f"forge script {script} {sig} failed:\n{tail}")
+        for h in forge_hashes(bf, before, r.stdout + r.stderr):
+            self.track(h)
         return r.stdout
 
     # ------------------------------------------------------------ CRE
-    def cre(self, at: int) -> list[tuple[int, str, str]]:
+    def cre(self, at: int) -> tuple[list[tuple[int, str, str]], list[dict]]:
         env = dict(os.environ, PATH=f"{os.path.expanduser('~/.bun/bin')}:{os.path.expanduser('~/.cre/bin')}:{os.environ['PATH']}")
         if self.mode == "dry":
             with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
@@ -170,7 +272,45 @@ class Exec:
         for line in text.splitlines():
             if "[USER LOG]" in line and "report hex" not in line:
                 self.log("    cre: " + line.split("[USER LOG]", 1)[1].strip())
-        return parse_cre_reports(text)
+        reports, writes = parse_cre_reports(text), parse_cre_writes(text)
+        if len(writes) != len(reports) or any(w["kind"] != k for w, (k, _, _) in zip(writes, reports)):
+            raise RuntimeError(f"cre: {len(reports)} report(s) but {len(writes)} write line(s) in the log")
+        return reports, writes
+
+    def cre_receipt(self, receiver: str, kind: int, report_hex: str, write: dict, from_block: int) -> dict:
+        """Testnet: the forwarder tx of one CRE report. Hash from the CLI log, else from the receiver's ReportAccepted
+        log for this exact report (keccak of its bytes) in 10-block eth_getLogs windows from from_block. Then status
+        1 and ReportAccepted in that receipt are required (the MockForwarder swallows receiver reverts)."""
+        if not write["ok"]:
+            raise RuntimeError(f"cre: kind {kind} write failed: txStatus {write['txStatus']}")
+        h = write["tx"] or self.find_accepted(receiver, kind, report_hex, from_block)
+        rec = self.receipt(h)
+        if int(rec["status"], 16) != 1:
+            raise Reverted(f"cre: forwarder transaction {h} reverted (status {rec['status']})")
+        if not accepted_in(rec, receiver, kind, report_hex):
+            raise RuntimeError(f"cre: transaction {h} has no ReportAccepted for this kind {kind} report")
+        self.track(h, receipt=rec)
+        return rec
+
+    def find_accepted(self, receiver: str, kind: int, report_hex: str, from_block: int) -> str:
+        want = keccak(bytes.fromhex(report_hex[2:])).hex()
+        deadline, cur = time.monotonic() + self.receipt_timeout, from_block
+        topics = [ACCEPTED_T0, "0x" + kind.to_bytes(32, "big").hex()]
+        while True:
+            head = self.rpc.block_number()
+            while cur <= head:
+                if cur - from_block > MAX_LOG_SPAN:
+                    raise ReceiptTimeout(f"cre: no ReportAccepted for kind {kind} within {MAX_LOG_SPAN} blocks")
+                hi = min(cur + LOG_WINDOW - 1, head)
+                for lg in self.rpc.call("eth_getLogs", [{"address": receiver, "fromBlock": hex(cur), "toBlock": hex(hi),
+                                                          "topics": topics}]):
+                    if lg["data"][2:].lower()[64:128] == want:
+                        return lg["transactionHash"]
+                cur = hi + 1
+            if time.monotonic() >= deadline:
+                raise ReceiptTimeout(f"cre: no ReportAccepted for kind {kind} report up to block {head} "
+                                     f"after {self.receipt_timeout:g} s")
+            time.sleep(self.poll)
 
     def deliver(self, receiver: str, report_hex: str, at: int) -> dict:
         """Dry run only: MockKeystoneForwarder.report(receiver, rawReport, "", []) from the CRE wallet (D2)."""
@@ -198,16 +338,30 @@ class Exec:
         rec = wait_receipt(self.rpc, h, poll=poll, timeout=timeout)
         if int(rec["status"], 16) != 1 and not allow_revert:
             raise Reverted(f"transaction {h} reverted (status {rec['status']})")
+        self.track(h, allow_revert=allow_revert, receipt=rec)
         return rec
 
     def send_expect_revert(self, role: str, to: str, data: str, gas: int) -> dict:
+        """The over-borrow evidence tx (Q10), dry and testnet: sent with a fixed gas limit; its receipt must be status 0."""
         if self.mode == "dry":
-            return self.send(self.role(role), to, data, gas=gas, allow_revert=True)
-        env = dict(os.environ, ETH_RPC_URL=os.environ.get("RH_TESTNET_RPC_URL", ""))
-        cmd = ["cast", "send", "--account", self.accounts[self.role(role)], "--password-file", env["ETH_PASSWORD"],
-               "--gas-limit", str(gas), to, data]
-        subprocess.run(cmd, env=env, capture_output=True, text=True)
-        return {}
+            tx = {"from": self.role(role), "to": to, "data": data, "gas": hex(gas),
+                  **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}
+            h = self.rpc.call("eth_sendTransaction", [tx])
+        else:
+            env = dict(os.environ, ETH_RPC_URL=os.environ.get("RH_TESTNET_RPC_URL", ""))
+            if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
+                raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
+            r = subprocess.run(cast_send_args(self.accounts[self.role(role)], env["ETH_PASSWORD"], gas, to, data),
+                               env=env, capture_output=True, text=True)
+            h = parse_cast_hash(r.returncode, r.stdout + r.stderr)
+        return self.check_reverted(h)
+
+    def check_reverted(self, h: str) -> dict:
+        rec = self.receipt(h)
+        if int(rec["status"], 16) != 0:
+            raise RuntimeError(f"expected revert: transaction {h} did not revert (status {rec['status']})")
+        self.track(h, allow_revert=True, receipt=rec)
+        return rec
 
     # ------------------------------------------------------------ time
     def until(self, t: int) -> None:

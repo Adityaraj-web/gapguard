@@ -109,7 +109,7 @@ class Rpc:
         tx = {"to": to, "data": data}
         if frm:
             tx["from"] = frm
-        return self.call("eth_call", [tx, block])
+        return self.call("eth_call", [tx, hex(block) if isinstance(block, int) else block])
 
     def balance(self, a: str) -> int:
         return int(self.call("eth_getBalance", [a, "latest"]), 16)
@@ -126,19 +126,6 @@ class Rpc:
 
     def gas_price(self) -> int:
         return int(self.call("eth_gasPrice"), 16)
-
-    def txs_in(self, b0: int, b1: int) -> list[dict]:
-        """Every transaction in blocks (b0, b1] with its receipt (gas accounting)."""
-        out = []
-        for n in range(b0 + 1, b1 + 1):
-            blk = self.call("eth_getBlockByNumber", [hex(n), True])
-            for tx in blk["transactions"]:
-                r = self.receipt(tx["hash"])
-                out.append({"hash": tx["hash"], "from": tx["from"].lower(), "to": (tx.get("to") or "").lower(),
-                            "created": (r.get("contractAddress") or "").lower(),
-                            "gasUsed": int(r["gasUsed"], 16), "status": int(r["status"], 16), "block": n,
-                            "logs": r["logs"]})
-        return out
 
 
 # ---------------------------------------------------------------- ABI from contracts/out

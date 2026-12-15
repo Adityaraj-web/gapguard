@@ -282,19 +282,42 @@ def _events(cx: Ctx, ch: OB.Chain) -> list[dict]:
 
 
 def _cre(cx: Ctx, ch: OB.Chain, name: str, at: int) -> None:
+    """Every CRE report must land as a status-1 forwarder tx whose receipt holds ReportAccepted for exactly that
+    report (keccak of its bytes): the MockForwarder swallows receiver reverts (D2), so status alone proves nothing."""
     x = cx.x
+    recv_of = lambda kind: ch.addr["BandRegistry"] if kind == 1 else ch.addr["CrossKeeper"]   # noqa: E731
     if cx.dry:
-        reports = x.cre(at)
+        reports, _ = x.cre(at)
         for kind, hx, summ in reports:
-            recv = ch.addr["BandRegistry"] if kind == 1 else ch.addr["CrossKeeper"]
-            rec = x.step(f"cre {name}: {summ}", x.deliver, recv, hx, cx.rpc.now())
-            acc = [e for e in ch.decode(rec["logs"]) if e["event"] == "ReportAccepted"]
-            if not acc:   # the MockForwarder swallows receiver reverts (D2): the receipt status proves nothing
+            rec = x.step(f"cre {name}: {summ}", x.deliver, recv_of(kind), hx, cx.rpc.now())
+            if not STP.accepted_in(rec, recv_of(kind), kind, hx):
                 raise RuntimeError(f"cre {name}: report kind {kind} was not accepted by the receiver")
-        if not reports:
-            cx.log(f"  cre {name}: no report")
     else:
-        x.step(f"cre {name}", x.cre, at)
+        def broadcast():
+            b0 = cx.rpc.block_number()          # lower bound of the ReportAccepted search only (T2), not accounting
+            reports, writes = x.cre(at)
+            for (kind, hx, _), w in zip(reports, writes):
+                x.cre_receipt(recv_of(kind), kind, hx, w, b0)
+            return reports
+        reports = x.step(f"cre {name}", broadcast)
+    if not reports:
+        cx.log(f"  cre {name}: no report")
+
+
+def revert_evidence(rpc, market_abi, to: str, data: str, frm: str, rec: dict) -> dict:
+    """Q10 evidence: the receipt is status 0 and the same call at the block before reverts with HealthFactorBelowOne."""
+    h = rec.get("transactionHash")
+    if int(rec["status"], 16) != 0:
+        raise RuntimeError(f"over-borrow: transaction {h} did not revert")
+    blk = int(rec["blockNumber"], 16) - 1
+    try:
+        rpc.eth_call(to, data, frm, block=blk)
+        err = None
+    except CH.RpcError as e:
+        err = market_abi.error_of(e.data)
+    if err is None or err[0] != "HealthFactorBelowOne":
+        raise RuntimeError(f"over-borrow: transaction {h}: call at block {blk} gave {err}, not HealthFactorBelowOne")
+    return {"reverted": True, "hash": h, "error": err[0], "hf": err[1][0]}
 
 
 def _over_borrow(cx: Ctx, ch: OB.Chain, rm: dict) -> dict:
@@ -308,12 +331,14 @@ def _over_borrow(cx: Ctx, ch: OB.Chain, rm: dict) -> dict:
         err = None
     except CH.RpcError as e:
         err = m.error_of(e.data)
-    rec = cx.x.step("over-borrow (expected revert)", cx.x.send_expect_revert, "tb", ch.addr["GapguardMarket"], data,
-                    OVERBORROW_GAS, expect_revert=True) if cx.dry else None
-    reverted = True if not cx.dry else int(rec["status"], 16) == 0
     if err is None or err[0] != "HealthFactorBelowOne":
         raise Mismatch(f"over-borrow: expected HealthFactorBelowOne, got {err}")
-    return {"borrowPrice": q["borrowPrice"], "riskHf": err[1][0], "reverted": reverted}
+    rec = cx.x.step("over-borrow (expected revert)", cx.x.send_expect_revert, "tb", ch.addr["GapguardMarket"], data,
+                    OVERBORROW_GAS, expect_revert=True)
+    ev = revert_evidence(cx.rpc, m, ch.addr["GapguardMarket"], data, tb, rec)
+    if ev["hf"] != err[1][0]:
+        raise Mismatch(f"over-borrow: hf {ev['hf']} at the tx's prior block differs from the pre-call {err[1][0]}")
+    return {"borrowPrice": q["borrowPrice"], "riskHf": err[1][0], "reverted": ev["reverted"]}
 
 
 def _claims(cx: Ctx, ch: OB.Chain) -> None:
