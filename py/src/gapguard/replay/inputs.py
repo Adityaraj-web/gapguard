@@ -99,7 +99,12 @@ def load_book(name: str, d: Path | None = None) -> Book:
     df = pd.read_csv(d / f"{name}.csv", dtype={"position_key": str})
     op = meta["oracle_prices"]
     prices = tuple(px_int(op[f"{t}c"]) for t in TICKERS)
-    spcx_px = px_int(op["SPCXc"])
+    if op.get("SPCXc") is None:                    # SPCXc not yet listed (snapshots before 2026-11-07)
+        if (df.coll_other_usd > 0).any():
+            raise PinError(f"{name}: coll_other_usd > 0 but no SPCXc price")
+        spcx_px = 0
+    else:
+        spcx_px = px_int(op["SPCXc"])
     amounts = tuple(tuple(int(v) for v in row) for row in df[[f"coll_{t}_raw" for t in TICKERS]].itertuples(index=False))
     debts = tuple(int(round(v * 10**6)) for v in df.debt_usdc)
     spcx = tuple(int(round(v / (spcx_px / 1e8) * 1e8)) if v > 0 else 0 for v in df.coll_other_usd)

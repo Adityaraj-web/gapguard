@@ -136,3 +136,21 @@ def test_depth_curves_load():
 def test_joint_drops_are_f01s_six():
     assert IN.joint_drops() == ["2015-08-21_2015-08-24", "2020-02-21_2020-02-24", "2020-03-06_2020-03-09",
                                 "2020-03-13_2020-03-16", "2024-08-02_2024-08-05", "2025-04-04_2025-04-07"]
+
+
+def test_snapshot_before_spcx_listing(tmp_path):
+    b = SY.book(n=20, seed=9)
+    b = IN.Book(b.name, b.closure_id, b.block, b.keys, b.amounts, b.debts, (0,) * 20, b.prices, b.usdc_px, b.spcx_px)
+    mk = IN.market_for(b, IN.load_reserves())
+    write_snapshot(tmp_path, "early_freeze_1", b, mk)
+    js = tmp_path / "early_freeze_1.json"
+    m = json.loads(js.read_text())
+    m["oracle_prices"]["SPCXc"] = None
+    js.write_text(json.dumps(m))
+    lb = IN.load_book("early_freeze_1", tmp_path)
+    assert lb.spcx_px == 0 and not any(lb.spcx)
+    df = pd.read_csv(tmp_path / "early_freeze_1.csv")
+    df.loc[0, "coll_other_usd"] = 1.0
+    df.to_csv(tmp_path / "early_freeze_1.csv", index=False)
+    with pytest.raises(IN.PinError):
+        IN.load_book("early_freeze_1", tmp_path)
