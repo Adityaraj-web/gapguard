@@ -119,7 +119,7 @@ returns to 0 (spikes lasted about 2 h in the 24 h sample).
 From the repo root unless noted. `set -a && . ./.env && set +a` first in each new shell (it sets
 `RH_TESTNET_RPC_URL`; never print it).
 
-1. **Import the dev wallet** (it already holds 0.02 ETH and the faucet tokens):
+1. **Import the dev wallet** (it already holds test ETH, 0.03 ETH on 2026-12-16, and the faucet tokens):
    `cast wallet import gapguard-dev --interactive` with the existing dev wallet's key, then
    `cast wallet address --account gapguard-dev` must print `0x450ca57667615ea704d0dC1e0A297C43d79F60be`.
 2. **Create the other 10 keystores**, with the same password as `gapguard-dev`:
@@ -132,7 +132,19 @@ From the repo root unless noted. `set -a && . ./.env && set +a` first in each ne
    before the first CRE broadcast (step 11).
 6. `cd py && uv run gg demo wallets --cre-address <CRE address> --expect-deployer 0x450ca57667615ea704d0dC1e0A297C43d79F60be`
    writes `deployments/wallets.robinhood-testnet.json` (public addresses only).
-7. `uv run gg demo budget --live` (read-only): check `ok: true`.
+7. `uv run gg demo budget --live` (read-only): check `ok: true`. It reads every wallet's balance at the gas price's
+   block (`have_wei_per_wallet`); `deployer_needs_wei` = the top-ups Fund will send + the deployer's own budget.
+7a. **Once, before the first testnet deploy:** the Anvil dry runs (fork of 46630, chain id 46630) wrote their forge
+   files into the folders the testnet uses. Every sender in them is a dry-run wallet and every cached RPC is
+   `http://127.0.0.1:8545`. `gg demo` on `--chain 46630` refuses to start while they are there. Move them aside
+   (dry runs now write to `contracts/broadcast-dry/` and `contracts/cache-dry/`, both gitignored); from the repo root:
+   ```
+   for s in Demo Deploy Fund Schedule Seed; do
+     mkdir -p contracts/broadcast-dry/$s.s.sol contracts/cache-dry/$s.s.sol
+     mv contracts/broadcast/$s.s.sol/46630 contracts/broadcast-dry/$s.s.sol/
+     mv contracts/cache/$s.s.sol/46630 contracts/cache-dry/$s.s.sol/
+   done
+   ```
 8. `uv run gg demo deploy --chain 46630`: deploys and wires everything, pushes the next 8 live closures to the shadow
    registry only (Q7), writes `deployments/robinhood-testnet.json` and points `config/shadow.json` at the shadow
    registry (E9).
