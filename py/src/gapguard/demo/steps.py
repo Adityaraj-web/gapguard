@@ -172,11 +172,21 @@ def forge_hashes(path, before_mtime_ns: int | None, output: str) -> list[str]:
     return hs
 
 
-def cast_send_args(account: str, password_file: str, gas: int, to: str, data: str) -> list[str]:
+def _testnet_url(rpc_url: str | None) -> str:
+    """forge script and cast send (Foundry 1.8.7) take the RPC only from --rpc-url, not from ETH_RPC_URL: without it
+    forge simulates on its in-memory chain 31337. The real URL is required (never a placeholder)."""
+    if not rpc_url or rpc_url.startswith("$"):
+        raise CH.GuardError("testnet: the RPC URL (RH_TESTNET_RPC_URL) is empty or a placeholder")
+    if CH._is_local(rpc_url):
+        raise CH.GuardError("testnet: the RPC URL points at a local node")
+    return rpc_url
+
+
+def cast_send_args(account: str, password_file: str, gas: int, to: str, data: str, rpc_url: str) -> list[str]:
     """Testnet only. --async prints the hash and returns; the receipt is polled by us. --gas-limit skips estimation
-    (which would fail on a revert)."""
-    return ["cast", "send", "--async", "--account", account, "--password-file", password_file,
-            "--gas-limit", str(gas), to, data]
+    (which would fail on a revert). --rpc-url and --chain 46630 always explicit."""
+    return ["cast", "send", "--async", "--rpc-url", _testnet_url(rpc_url), "--chain", str(CH.TESTNET),
+            "--account", account, "--password-file", password_file, "--gas-limit", str(gas), to, data]
 
 
 def parse_cast_hash(returncode: int, out: str) -> str:
@@ -216,7 +226,8 @@ def forge_args(mode: str, rpc_url: str, senders: list[str], accounts: dict[str, 
         raise ValueError(mode)
     if tip is not None:
         raise ValueError("testnet: fees come from the RPC; a tip is never passed")
-    out = ["--broadcast", "--slow", "--non-interactive", "--sender", senders[0]]
+    out = ["--rpc-url", _testnet_url(rpc_url), "--chain", str(CH.TESTNET),
+           "--broadcast", "--slow", "--non-interactive", "--sender", senders[0]]
     pw = f"${password_env}"
     for a in dict.fromkeys(akey(s) for s in senders):
         out += ["--account", account_of(a, accounts, roles), "--password-file", pw]
@@ -240,6 +251,8 @@ class Exec:
     def __init__(self, mode: str, rpc: CH.Rpc, rpc_url: str, network: str, wallets: dict[str, str],
                  accounts: dict[str, str] | None = None, log=print, tip: int | None = None):
         self.mode, self.rpc, self._url, self.network = mode, rpc, rpc_url, network
+        if mode == "testnet":
+            _testnet_url(rpc_url)
         if mode == "dry":
             _check_tip(tip)
         elif tip is not None:
@@ -305,22 +318,37 @@ class Exec:
         if self.preflight:
             self.preflight(self._step, [akey(a) for a in senders])
 
-    def forge(self, script: str, sig: str, args: list[str], senders: list[str]) -> str:
-        self._pre(senders)
+    def redact(self, text: str) -> str:
+        """The RPC URL may carry a key: never shown in an error or log."""
+        return text.replace(self._url, "<RH_TESTNET_RPC_URL>") if self.mode == "testnet" and self._url else text
+
+    def _password_file(self) -> str:
+        pw = os.environ.get("ETH_PASSWORD") or ""
+        if not pw:
+            raise RuntimeError("testnet: ETH_PASSWORD (the keystore password file's path) must be set")
+        return pw
+
+    def forge_cmd(self, script: str, sig: str, args: list[str], senders: list[str]) -> tuple[list[str], dict]:
+        """The exact argv and env of one forge script call (built, never logged: it holds the RPC URL)."""
         env = dict(os.environ, **forge_dirs(self.mode))
-        if self.mode == "testnet":
-            env["ETH_RPC_URL"] = env.get("RH_TESTNET_RPC_URL", "")
-            if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
-                raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
         wargs = forge_args(self.mode, self._url, senders, self.accounts, tip=self.tip, roles=self.roles)
         if self.mode == "testnet":
-            wargs = [x if x != "$ETH_PASSWORD" else env["ETH_PASSWORD"] for x in wargs]
-        cmd = ["forge", "script", script, "--sig", sig, *args, *wargs]
+            pw = self._password_file()
+            wargs = [x if x != "$ETH_PASSWORD" else pw for x in wargs]
+        return ["forge", "script", script, "--sig", sig, *args, *wargs], env
+
+    def cast_cmd(self, role: str, gas: int, to: str, data: str) -> list[str]:
+        assert self.mode == "testnet"
+        return cast_send_args(self.account_for(self.role(role)), self._password_file(), gas, to, data, self._url)
+
+    def forge(self, script: str, sig: str, args: list[str], senders: list[str]) -> str:
+        self._pre(senders)
+        cmd, env = self.forge_cmd(script, sig, args, senders)
         bf = forge_broadcast_file(script, sig, CH.TESTNET, mode=self.mode)
         before = os.stat(bf).st_mtime_ns if bf.exists() else None
         r = subprocess.run(cmd, cwd=CONTRACTS, env=env, capture_output=True, text=True)
         if r.returncode != 0:
-            tail = "\n".join((r.stdout + r.stderr).splitlines()[-25:])
+            tail = "\n".join(self.redact(r.stdout + r.stderr).splitlines()[-25:])
             raise RuntimeError(f"forge script {script} {sig} failed:\n{tail}")
         for h in forge_hashes(bf, before, r.stdout + r.stderr):
             self.track(h)
@@ -424,12 +452,8 @@ class Exec:
                   **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}
             h = self.rpc.call("eth_sendTransaction", [tx])
         else:
-            env = dict(os.environ, ETH_RPC_URL=os.environ.get("RH_TESTNET_RPC_URL", ""))
-            if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
-                raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
-            r = subprocess.run(cast_send_args(self.account_for(self.role(role)), env["ETH_PASSWORD"], gas, to, data),
-                               env=env, capture_output=True, text=True)
-            h = parse_cast_hash(r.returncode, r.stdout + r.stderr)
+            r = subprocess.run(self.cast_cmd(role, gas, to, data), capture_output=True, text=True)
+            h = parse_cast_hash(r.returncode, self.redact(r.stdout + r.stderr))
         return self.check_reverted(h)
 
     def check_reverted(self, h: str) -> dict:

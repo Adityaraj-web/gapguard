@@ -111,14 +111,14 @@ def test_parse_cre_reports():
 def test_forge_args_dry_and_testnet():
     d = ST.forge_args("dry", "http://127.0.0.1:8545", [A, B], {}, tip=10_000_000)
     assert d[:4] == ["--rpc-url", "http://127.0.0.1:8545", "--broadcast", "--unlocked"] and "--sender" in d
-    t = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A, B], {A: "gapguard-dev", B: "gapguard-b1"},
+    t = ST.forge_args("testnet", "https://rpc.example/v2/KEY", [A, B], {A: "gapguard-dev", B: "gapguard-b1"},
                       password_env="ETH_PASSWORD")
     assert t.count("--account") == 2 and t.count("--password-file") == 2
     assert "gapguard-dev" in t and "gapguard-b1" in t and "--unlocked" not in t
     with pytest.raises(CH.GuardError):
         ST.forge_args("dry", "https://remote", [A], {}, tip=1)
     with pytest.raises(ST.MissingAccount):
-        ST.forge_args("testnet", "$X", [A], {})
+        ST.forge_args("testnet", "https://rpc.example/v2/KEY", [A], {})
 
 
 # ---------------------------------------------------------------- dry-run fees: tip = live 46630 eth_gasPrice
@@ -138,10 +138,10 @@ def test_forge_args_dry_priority_fee_and_testnet_never_hardcodes_a_tip():
     for bad in (None, 0):
         with pytest.raises(ValueError):
             ST.forge_args("dry", "http://127.0.0.1:8545", [A], {}, tip=bad)
-    t = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A], {A: "gapguard-dev"})
+    t = ST.forge_args("testnet", "https://rpc.example/v2/KEY", [A], {A: "gapguard-dev"})
     assert not any("price" in x or "fee" in x for x in t)      # testnet fees come from the RPC
     with pytest.raises(ValueError):
-        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [A], {A: "gapguard-dev"}, tip=1)
+        ST.forge_args("testnet", "https://rpc.example/v2/KEY", [A], {A: "gapguard-dev"}, tip=1)
 
 
 def test_dry_send_carries_fee_fields():

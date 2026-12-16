@@ -9,11 +9,13 @@ import pytest
 from eth_utils import to_checksum_address
 
 from gapguard.demo import book as BK
+from gapguard.demo import chain as CH
 from gapguard.demo import budget as BG
 from gapguard.demo import gas as GS
 from gapguard.demo import runner as RN
 from gapguard.demo import steps as ST
 
+URL = "https://rpc.example/v2/KEY"
 WALLETS = RN.DEPLOYMENTS / "wallets.robinhood-testnet.json"
 pytestmark = pytest.mark.skipif(not WALLETS.exists(), reason="the owner's wallets file is not present")
 
@@ -25,7 +27,7 @@ def real():
 
 def ex():
     w, acc = real()
-    return ST.Exec("testnet", None, "$RH_TESTNET_RPC_URL", "robinhood-testnet", w, acc)
+    return ST.Exec("testnet", None, "https://rpc.example/v2/KEY", "robinhood-testnet", w, acc)
 
 
 def forms(a: str) -> list[str]:
@@ -71,7 +73,7 @@ def test_every_forge_step_maps_each_sender_to_its_keystore():
     for s, roles in steps:
         for form in range(3):
             senders = [forms(w[r])[form] for r in roles]
-            args = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", senders, x.accounts, roles=x.roles)
+            args = ST.forge_args("testnet", "https://rpc.example/v2/KEY", senders, x.accounts, roles=x.roles)
             assert args[args.index("--sender") + 1] == senders[0], s
             assert accounts_of(args) == [BK.keystores()[r] for r in roles], s
 
@@ -80,7 +82,7 @@ def test_over_borrow_cast_args_use_the_tb_keystore():
     x = ex()
     tb = [(s, rs) for s, rs in _steps() if "over-borrow" in s]
     assert tb and all(rs == ["tb"] for _, rs in tb)
-    args = ST.cast_send_args(x.account_for(x.role("tb")), "/pw", 1_402_459, "0x" + "11" * 20, "0x")
+    args = ST.cast_send_args(x.account_for(x.role("tb")), "/pw", 1_402_459, "0x" + "11" * 20, "0x", URL)
     assert args[args.index("--account") + 1] == "gapguard-tb"
 
 
@@ -90,13 +92,13 @@ def test_cre_steps_send_from_the_cre_wallet_which_has_no_keystore():
     cre = [(s, rs) for s, rs in _steps() if s.split("/", 1)[1].startswith("cre ")]
     assert cre and all(rs == ["cre"] for _, rs in cre)
     with pytest.raises(ST.MissingAccount, match="role cre"):
-        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [w["cre"]], x.accounts, roles=x.roles)
+        ST.forge_args("testnet", "https://rpc.example/v2/KEY", [w["cre"]], x.accounts, roles=x.roles)
 
 
 def test_unknown_sender_fails_with_a_clear_message():
     x = ex()
     with pytest.raises(ST.MissingAccount, match="not a wallet in deployments/wallets.robinhood-testnet.json"):
-        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", ["0x" + "ab" * 20], x.accounts, roles=x.roles)
+        ST.forge_args("testnet", "https://rpc.example/v2/KEY", ["0x" + "ab" * 20], x.accounts, roles=x.roles)
 
 
 def test_preflight_with_real_wallets_accepts_any_address_form():
@@ -185,3 +187,65 @@ def test_testnet_refuses_to_start_with_foreign_forge_files(tmp_path):
     with pytest.raises(SystemExit, match="broadcast/Fund.s.sol/46630"):
         RN.refuse_foreign_forge_files(w, root=c)
     RN.refuse_foreign_forge_files(w, root=tmp_path / "empty")
+
+
+# ---------------------------------------------------------------- every testnet forge / cast argv targets 46630 explicitly
+def _flag(argv: list[str], f: str) -> str:
+    assert argv.count(f) == 1, (f, argv)
+    return argv[argv.index(f) + 1]
+
+
+def test_every_testnet_forge_argv_has_rpc_url_chain_and_keystores(monkeypatch):
+    monkeypatch.setenv("ETH_PASSWORD", "/secret/pw")
+    w, _ = real()
+    x = ex()
+    steps = [(s, rs) for s, rs in _steps() if not s.split("/", 1)[1].startswith(("cre ", "over-borrow"))]
+    for s, roles in steps:
+        senders = [w[r] for r in roles]
+        argv, env = x.forge_cmd("script/Demo.s.sol:Demo", "push(string,string,int256)", ["robinhood-testnet"], senders)
+        assert argv[:3] == ["forge", "script", "script/Demo.s.sol:Demo"], s
+        assert _flag(argv, "--rpc-url") == URL and _flag(argv, "--chain") == "46630", s
+        assert "--broadcast" in argv and "--slow" in argv and "--unlocked" not in argv, s
+        assert _flag(argv, "--sender") == senders[0], s
+        assert accounts_of(argv) == [BK.keystores()[r] for r in roles], s
+        assert argv.count("--password-file") == len(roles) and "/secret/pw" in argv, s
+        assert "FOUNDRY_BROADCAST" not in env and "FOUNDRY_CACHE_PATH" not in env
+
+
+def test_testnet_cast_argv_has_rpc_url_and_chain(monkeypatch):
+    monkeypatch.setenv("ETH_PASSWORD", "/secret/pw")
+    x = ex()
+    argv = x.cast_cmd("tb", 1_402_459, "0x" + "11" * 20, "0xc5ebeaec" + "00" * 32)
+    assert argv[:2] == ["cast", "send"]
+    assert _flag(argv, "--rpc-url") == URL and _flag(argv, "--chain") == "46630"
+    assert _flag(argv, "--account") == "gapguard-tb" and _flag(argv, "--gas-limit") == "1402459"
+
+
+def test_testnet_needs_a_real_url():
+    w, acc = real()
+    for bad in ("", "$RH_TESTNET_RPC_URL", None):
+        with pytest.raises(CH.GuardError):
+            ST.Exec("testnet", None, bad, "robinhood-testnet", w, acc)
+    for bad in ("", "$RH_TESTNET_RPC_URL"):
+        with pytest.raises(CH.GuardError):
+            ST.forge_args("testnet", bad, [w["deployer"]], {w["deployer"]: "gapguard-dev"})
+        with pytest.raises(CH.GuardError):
+            ST.cast_send_args("gapguard-tb", "/pw", 1, "0x" + "11" * 20, "0x", bad)
+
+
+def test_testnet_url_checks_chain_id_read_only():
+    calls = []
+
+    def chain_id(url):
+        calls.append(url)
+        return {URL: 46630}.get(url, 8453)
+    assert RN.testnet_url({"RH_TESTNET_RPC_URL": URL}, chain_id) == URL and calls == [URL]
+    with pytest.raises(SystemExit, match="RH_TESTNET_RPC_URL is not set"):
+        RN.testnet_url({}, chain_id)
+    with pytest.raises(SystemExit, match="8453, not 46630"):
+        RN.testnet_url({"RH_TESTNET_RPC_URL": "https://other.example/v2/KEY"}, chain_id)
+
+
+def test_forge_failure_output_never_shows_the_url():
+    x = ex()
+    assert x.redact(f"error sending request for url ({URL}/abc)") == "error sending request for url (<RH_TESTNET_RPC_URL>/abc)"

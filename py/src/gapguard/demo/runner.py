@@ -55,6 +55,18 @@ def testnet_wallets() -> tuple[dict[str, str], dict[str, str]]:
     return w, acc
 
 
+def testnet_url(env, chain_id) -> str:
+    """The one RPC URL of every testnet read, forge script and cast send: RH_TESTNET_RPC_URL. Refused if empty or if
+    eth_chainId there (read-only) is not 46630. Never printed."""
+    url = (env.get("RH_TESTNET_RPC_URL") or "").strip()
+    if not url:
+        raise SystemExit("RH_TESTNET_RPC_URL is not set (repo-root .env)")
+    cid = chain_id(url)
+    if cid != CH.TESTNET:
+        raise SystemExit(f"RH_TESTNET_RPC_URL answers eth_chainId {cid}, not {CH.TESTNET}")
+    return url
+
+
 def refuse_foreign_forge_files(wallets: dict[str, str], root: Path | None = None) -> None:
     """Testnet only: refuse to start while contracts/{broadcast,cache}/*/46630 holds a run that is not a testnet run
     of these wallets (e.g. an Anvil dry run of the 46630 fork). Nothing is moved or deleted."""
@@ -121,15 +133,12 @@ class Ctx:
             self.fee = live_testnet_gas_price()
             tip = self.fee["eth_gasPrice_wei"]
         else:
-            url = os.environ.get("RH_TESTNET_RPC_URL") or ""
-            if not url:
-                raise SystemExit("RH_TESTNET_RPC_URL is not set (repo-root .env)")
+            url = testnet_url(os.environ, lambda u: CH.Rpc(u).chain_id())
             self.rpc = CH.Rpc(url)
             CH.guard_testnet(url, self.rpc.client(), self.rpc.chain_id())
             self.network, self.mode = "robinhood-testnet", "testnet"
             self.wallets, accounts = testnet_wallets()
             refuse_foreign_forge_files(self.wallets)
-            url = "$RH_TESTNET_RPC_URL"
             self.fee, tip = {"source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"}, None
         self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log, tip=tip)
         if not dry:

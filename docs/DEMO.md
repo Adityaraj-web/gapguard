@@ -145,7 +145,8 @@ From the repo root unless noted. `set -a && . ./.env && set +a` first in each ne
      mv contracts/cache/$s.s.sol/46630 contracts/cache-dry/$s.s.sol/
    done
    ```
-8. `uv run gg demo deploy --chain 46630`: deploys and wires everything, pushes the next 8 live closures to the shadow
+8. `uv run gg demo deploy --chain 46630` (it first checks `eth_chainId` = 46630 at `RH_TESTNET_RPC_URL`; every forge and
+   cast call gets `--rpc-url` and `--chain 46630` explicitly): deploys and wires everything, pushes the next 8 live closures to the shadow
    registry only (Q7), writes `deployments/robinhood-testnet.json` and points `config/shadow.json` at the shadow
    registry (E9).
 9. `uv run gg demo fund --chain 46630`: tops every wallet up to its 3× budget from the deployer.

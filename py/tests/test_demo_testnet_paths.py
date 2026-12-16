@@ -64,7 +64,7 @@ class FakeRpc:
 
 def ex(rpc, mode="testnet"):
     kw = {"tip": 10_000_000} if mode == "dry" else {}
-    x = ST.Exec(mode, rpc, "http://127.0.0.1:8545" if mode == "dry" else "$RH_TESTNET_RPC_URL", "n", {"cre": A}, **kw)
+    x = ST.Exec(mode, rpc, "http://127.0.0.1:8545" if mode == "dry" else "https://rpc.example/v2/KEY", "n", {"cre": A}, **kw)
     x.poll, x.receipt_timeout = 0, 0.05
     return x
 
@@ -181,7 +181,7 @@ def test_cre_receipt_fallback_times_out_with_a_clear_error():
 
 # ---------------------------------------------------------------- T3
 def test_cast_send_args_async_with_gas_limit_and_keystore():
-    a = ST.cast_send_args("gapguard-tb", "/pw", 400_000, R, "0xabcd")
+    a = ST.cast_send_args("gapguard-tb", "/pw", 400_000, R, "0xabcd", "https://rpc.example/v2/KEY")
     assert a[:2] == ["cast", "send"] and "--async" in a and a[a.index("--gas-limit") + 1] == "400000"
     assert a[a.index("--account") + 1] == "gapguard-tb" and a[a.index("--password-file") + 1] == "/pw"
     assert "--unlocked" not in a and "--private-key" not in a and a[-2:] == [R, "0xabcd"]
