@@ -36,6 +36,8 @@ def register(sub) -> None:
     g2.add_argument("--chain", type=int)
     w = dm.add_parser("wallets", help="write deployments/wallets.robinhood-testnet.json (public addresses only)")
     w.add_argument("--cre-address", required=True, help="the CRE wallet's address (its key stays in cre/.env)")
+    w.add_argument("--expect-deployer", required=True,
+                   help="the dev wallet address gapguard-dev must resolve to (stops on any other)")
 
 
 def dispatch(args: argparse.Namespace) -> int:
@@ -154,14 +156,15 @@ def _wallets(args) -> int:
     pw = os.environ.get("ETH_PASSWORD")
     if not pw:
         raise SystemExit("ETH_PASSWORD (path of the keystore password file) is not set")
-    w, ks = {}, {}
-    for r in book.ROLES:
-        if r == "cre":
-            continue
-        ks[r] = f"gapguard-{r}"
+    w, ks = {}, book.keystores()
+    for r in ks:
         out = subprocess.run(["cast", "wallet", "address", "--account", ks[r], "--password-file", pw],
                              capture_output=True, text=True, check=True).stdout.strip()
         w[r] = out
+    if w["deployer"].lower() != args.expect_deployer.lower():
+        raise SystemExit(f"gapguard-dev resolves to {w['deployer']}, not {args.expect_deployer}: wrong key imported")
+    if args.cre_address.lower() in {a.lower() for a in w.values()}:
+        raise SystemExit("the CRE wallet must be its own address, not one of the 11 keystores")
     w["cre"] = args.cre_address
     p = runner.DEPLOYMENTS / "wallets.robinhood-testnet.json"
     p.write_text(json.dumps({"note": "public addresses only; keys stay in the encrypted keystores and cre/.env",

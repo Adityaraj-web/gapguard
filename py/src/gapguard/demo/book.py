@@ -76,3 +76,9 @@ def seed_plan(scenario: dict, wallets: dict[str, str], mk) -> dict:
                     "debt": str(debt_for(p, a, mk)), "targetHf": p.hf_pct / 100})
     return {"lender": wallets["lender"], "supply": str(LENDER_SUPPLY), "positions": pos,
             "testBorrower": {"who": wallets["tb"], "asset": TEST_BORROWER.asset, "amount": str(TEST_BORROWER.amount)}}
+
+
+def keystores() -> dict[str, str]:
+    """Foundry keystore per role. The deployer is the existing dev wallet, imported as gapguard-dev (spec §3); the
+    CRE wallet has no keystore (its key lives only in cre/.env)."""
+    return {r: ("gapguard-dev" if r == "deployer" else f"gapguard-{r}") for r in ROLES if r != "cre"}

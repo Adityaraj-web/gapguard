@@ -384,3 +384,11 @@ def test_wire_shadow_sets_only_registry_and_receiver(tmp_path):
         {k: v for k, v in before.items() if k not in ("registry", "bandReceiver")}
     with pytest.raises(KeyError):
         WC.wire_shadow({"contracts": {}}, path=p)
+
+
+def test_keystore_names():
+    from gapguard.demo import book as BK
+    ks = BK.keystores()
+    assert ks["deployer"] == "gapguard-dev"                       # imported existing dev wallet (spec §3)
+    assert ks["b1"] == "gapguard-b1" and ks["bid2"] == "gapguard-bid2" and "cre" not in ks
+    assert len(ks) == 11 and len(set(ks.values())) == 11
