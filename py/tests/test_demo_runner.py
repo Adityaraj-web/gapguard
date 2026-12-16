@@ -349,3 +349,21 @@ def test_summary_amounts_are_exact():
     assert SM.usdc(348587797) == "348.587797 USDC" and SM.usdc(100_000_000_000) == "100,000.000000 USDC"
     assert SM.usd8(32732428360) == "$327.32428360"
     assert SM.tok(-15) == "-0.000000000000000015"
+
+
+def test_explorer_url_reads_the_generated_config():
+    from gapguard.demo import params, runner
+    assert runner._explorer_url() == params.EXPLORER_46630 == "https://explorer.testnet.chain.robinhood.com"
+
+
+def test_testnet_summary_renders_with_explorer_links(tmp_path, monkeypatch):
+    import shutil
+    from gapguard.demo import runner
+    src = runner.RUNS / "anvil" / "2025-04-04"
+    shutil.copytree(src, tmp_path / "testnet" / "2025-04-04")
+    monkeypatch.setattr(runner, "RUNS", tmp_path)
+    md = runner.render_summary("2025-04-04", dry=False)
+    assert "robinhood-testnet" in md and "https://explorer.testnet.chain.robinhood.com/tx/0x" in md
+    assert "historical replay on testnet time; testnet values are not mainnet evidence" in md
+    monkeypatch.setattr(runner, "RUNS", src.parents[1])     # the committed dry summary re-renders byte-identically
+    assert runner.render_summary("2025-04-04", dry=True) == (src / "summary.md").read_text()

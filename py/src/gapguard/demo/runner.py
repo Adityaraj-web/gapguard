@@ -397,13 +397,8 @@ def render_summary(sid: str, dry: bool) -> str:
 
 
 def _explorer_url() -> str:
-    return json.loads((paths.REPO / "contracts" / "script" / "config" / "46630.json").read_text())["explorer"]["url"]
-
-
-def _explorer(cx: Ctx) -> str | None:
-    if cx.dry:
-        return None
-    return json.loads((paths.REPO / "contracts" / "script" / "config" / "46630.json").read_text())["explorer"]["url"]
+    """contracts/script/config/46630.json "explorer" (a URL string; source in its _source, F09 D4)."""
+    return json.loads((paths.REPO / "contracts" / "script" / "config" / "46630.json").read_text())["explorer"]
 
 
 def _count_leaves(d) -> int:
