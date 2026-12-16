@@ -102,7 +102,8 @@ def _chain_cmd(args) -> int:
         else:
             from gapguard.demo import l1
             gp = cx.rpc.gas_price()
-            rep = budget.live_report(l1.costs(l1.transactions(), l1.Pricer(cx.rpc)), gp)
+            rep = budget.live_report(l1.costs(l1.transactions(), l1.Pricer(cx.rpc)), gp,
+                                     balances={r: cx.rpc.balance(a) for r, a in cx.wallets.items()})
             tg = rep["budget_wei_per_wallet"]
             bal = runner.fund(cx, {r: tg.get(r, 0) for r in cx.wallets if r != "deployer"}, tg.get("deployer", 0))
         print(json.dumps(bal, indent=1))
@@ -121,7 +122,8 @@ def _chain_cmd(args) -> int:
 
 def _budget(args) -> int:
     """Offline: Anvil gas × the D3 gas price × 3 → runs/anvil/budget.json. --live (read-only on 46630): per
-    transaction Anvil exec + live L1 gas (NodeInterface eth_call), × eth_gasPrice × 3 → runs/testnet/budget.json."""
+    transaction Anvil exec + live L1 gas (NodeInterface eth_call), × eth_gasPrice × 3, against every wallet's
+    eth_getBalance at the same block → runs/testnet/budget.json."""
     import json
     import os
     from gapguard.demo import budget, chain, l1
@@ -136,7 +138,10 @@ def _budget(args) -> int:
         gp = int(rpc.call("eth_gasPrice", []), 16)
         pr = l1.Pricer(rpc, block=tag)
         rows = l1.costs(l1.transactions(), pr)
-        rep = budget.live_report(rows, gp)
+        from gapguard.demo import runner
+        wallets, _ = runner.testnet_wallets()
+        bal = {r: int(rpc.call("eth_getBalance", [a, tag]), 16) for r, a in wallets.items()}
+        rep = budget.live_report(rows, gp, balances=bal)
         rep["block"] = {"number": int(tag, 16), "timestamp": int(blk["timestamp"], 16)}
         rep["gas_price_source"] = f"eth_gasPrice on 46630 at block {int(tag, 16)} (read-only)"
         rep["node_interface"] = pr.facts

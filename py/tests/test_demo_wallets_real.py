@@ -1,0 +1,187 @@
+"""F09 testnet-only paths against the real committed deployments/wallets.robinhood-testnet.json (public addresses
+and keystore names only). No RPC, no send: arguments are built and checked, never run."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from eth_utils import to_checksum_address
+
+from gapguard.demo import book as BK
+from gapguard.demo import budget as BG
+from gapguard.demo import gas as GS
+from gapguard.demo import runner as RN
+from gapguard.demo import steps as ST
+
+WALLETS = RN.DEPLOYMENTS / "wallets.robinhood-testnet.json"
+pytestmark = pytest.mark.skipif(not WALLETS.exists(), reason="the owner's wallets file is not present")
+
+
+def real():
+    w, acc = RN.testnet_wallets()
+    return w, acc
+
+
+def ex():
+    w, acc = real()
+    return ST.Exec("testnet", None, "$RH_TESTNET_RPC_URL", "robinhood-testnet", w, acc)
+
+
+def forms(a: str) -> list[str]:
+    return [to_checksum_address(a), a.lower(), "0x" + a[2:].upper()]
+
+
+def accounts_of(args: list[str]) -> list[str]:
+    return [args[i + 1] for i, x in enumerate(args) if x == "--account"]
+
+
+# ---------------------------------------------------------------- the wallets file itself
+def test_wallets_file_roles_and_keystores():
+    w, acc = real()
+    assert set(w) == set(BK.ROLES)
+    j = json.loads(WALLETS.read_text())
+    assert j["keystores"] == BK.keystores()                          # deployer = gapguard-dev, no cre keystore
+    assert w["deployer"] == "0x450ca57667615ea704d0dC1e0A297C43d79F60be"   # CONTEXT: the owner's dev wallet
+    assert len({a.lower() for a in w.values()}) == len(w)            # 12 distinct addresses
+    assert set(acc.values()) == set(BK.keystores().values())
+
+
+# ---------------------------------------------------------------- forge and cast arguments for every step
+def _steps() -> list[tuple[str, list[str]]]:
+    """(step, sender roles in order of first appearance) from every committed dry-run step; msg.sender first."""
+    dry = {a.lower(): r for r, a in RN.dry_wallets().items()}
+    out = []
+    for f in sorted((RN.RUNS / "anvil").glob("*/txs.json")):
+        by: dict[str, list[str]] = {}
+        for t in json.loads(f.read_text()):
+            rs = by.setdefault(t["step"], [])
+            r = dry[t["from"].lower()]
+            if r not in rs:
+                rs.append(r)
+        out += [(f"{f.parent.name}/{s}", rs) for s, rs in by.items()]
+    return out
+
+
+def test_every_forge_step_maps_each_sender_to_its_keystore():
+    w, _ = real()
+    x = ex()
+    steps = [(s, rs) for s, rs in _steps() if not s.split("/", 1)[1].startswith(("cre ", "over-borrow"))]
+    assert len(steps) >= 39
+    for s, roles in steps:
+        for form in range(3):
+            senders = [forms(w[r])[form] for r in roles]
+            args = ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", senders, x.accounts, roles=x.roles)
+            assert args[args.index("--sender") + 1] == senders[0], s
+            assert accounts_of(args) == [BK.keystores()[r] for r in roles], s
+
+
+def test_over_borrow_cast_args_use_the_tb_keystore():
+    x = ex()
+    tb = [(s, rs) for s, rs in _steps() if "over-borrow" in s]
+    assert tb and all(rs == ["tb"] for _, rs in tb)
+    args = ST.cast_send_args(x.account_for(x.role("tb")), "/pw", 1_402_459, "0x" + "11" * 20, "0x")
+    assert args[args.index("--account") + 1] == "gapguard-tb"
+
+
+def test_cre_steps_send_from_the_cre_wallet_which_has_no_keystore():
+    w, _ = real()
+    x = ex()
+    cre = [(s, rs) for s, rs in _steps() if s.split("/", 1)[1].startswith("cre ")]
+    assert cre and all(rs == ["cre"] for _, rs in cre)
+    with pytest.raises(ST.MissingAccount, match="role cre"):
+        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", [w["cre"]], x.accounts, roles=x.roles)
+
+
+def test_unknown_sender_fails_with_a_clear_message():
+    x = ex()
+    with pytest.raises(ST.MissingAccount, match="not a wallet in deployments/wallets.robinhood-testnet.json"):
+        ST.forge_args("testnet", "$RH_TESTNET_RPC_URL", ["0x" + "ab" * 20], x.accounts, roles=x.roles)
+
+
+def test_preflight_with_real_wallets_accepts_any_address_form():
+    w, _ = real()
+
+    class R:
+        def __init__(self):
+            self.asked = []
+
+        def gas_price(self):
+            return 10_000_000
+
+        def balance(self, a):
+            self.asked.append(a)
+            return 10**18
+
+    rows = [{"role": "deployer", "run": "deploy", "step": "deploy", "anvil_gas": 1000, "to": None, "create": True,
+             "input": "0x00", "source": "broadcast"},
+            {"role": "bid1", "run": "s", "step": "bids TSLA", "anvil_gas": 1000, "to": "0x" + "11" * 20,
+             "create": False, "input": "0x00", "source": "broadcast"}]
+
+    class P:
+        def l1(self, *a):
+            return 0
+    r = R()
+    pf = RN.testnet_preflight(r, w, rows, pricer=P())
+    for form in range(3):
+        pf("bids TSLA", [forms(w["bid1"])[form], forms(w["deployer"])[form]])
+    assert {a.lower() for a in r.asked} == {w["bid1"].lower(), w["deployer"].lower()}
+    r.balance = lambda a: 0
+    with pytest.raises(GS.Short, match="bid1"):
+        pf("bids TSLA", [w["bid1"]])
+
+
+# ---------------------------------------------------------------- live budget: each wallet's real balance
+def test_live_report_uses_each_wallets_balance_like_fund():
+    rows = [{"role": "deployer", "run": "d", "step": "deploy", "anvil_gas": 1_000_000, "l1_gas": 0, "total": 1_000_000},
+            {"role": "b1", "run": "s", "step": "seed", "anvil_gas": 100_000, "l1_gas": 0, "total": 100_000},
+            {"role": "cre", "run": "s", "step": "cre band", "anvil_gas": 200_000, "l1_gas": 0, "total": 200_000}]
+    gp = 10_000_000
+    bal = {"deployer": 3 * 10**16, "b1": 10**15, "cre": 0}
+    rep = BG.live_report(rows, gp, balances=bal)
+    b = rep["budget_wei_per_wallet"]
+    assert rep["have_wei_per_wallet"] == bal and rep["have_wei"] == 3 * 10**16
+    assert rep["top_up_wei_per_wallet"] == {"b1": max(0, b["b1"] - 10**15), "cre": b["cre"]}
+    assert rep["deployer_needs_wei"] == b["deployer"] + b["cre"] + max(0, b["b1"] - 10**15)
+    assert rep["ok"] is True
+    rep = BG.live_report(rows, gp, balances={**bal, "deployer": 0})
+    assert rep["ok"] is False and rep["spare_wei"] < 0
+
+
+# ---------------------------------------------------------------- dry and testnet never share forge files
+def test_dry_and_testnet_use_separate_forge_dirs():
+    assert ST.forge_dirs("dry") == {"FOUNDRY_BROADCAST": "broadcast-dry", "FOUNDRY_CACHE_PATH": "cache-dry"}
+    assert ST.forge_dirs("testnet") == {}
+    assert ST.forge_broadcast_file("script/Deploy.s.sol:Deploy", "run(string)", 46630, mode="dry") == \
+        ST.CONTRACTS / "broadcast-dry" / "Deploy.s.sol" / "46630" / "run-latest.json"
+    assert ST.forge_broadcast_file("script/Deploy.s.sol:Deploy", "run(string)", 46630, mode="testnet") == \
+        ST.CONTRACTS / "broadcast" / "Deploy.s.sol" / "46630" / "run-latest.json"
+
+
+def _write(p: Path, obj) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(obj))
+
+
+def test_foreign_forge_files_are_found(tmp_path):
+    w, _ = real()
+    c = tmp_path / "contracts"
+    dry_from = RN.dry_wallets()["deployer"]
+    _write(c / "broadcast/Deploy.s.sol/46630/run-latest.json", {"transactions": [{"transaction": {"from": dry_from}}]})
+    (c / "broadcast/Deploy.s.sol/46630/run-latest.recovery.lock").write_text("")
+    _write(c / "broadcast/Seed.s.sol/46630/run-latest.json", {"transactions": [{"transaction": {"from": w["deployer"].lower()}}]})
+    _write(c / "cache/Seed.s.sol/46630/run-latest.json", {"transactions": [{"rpc": "https://x.example/v2/k"}]})
+    _write(c / "cache/Deploy.s.sol/46630/run-latest.json", {"transactions": [{"rpc": "http://127.0.0.1:8545"}]})
+    _write(c / "broadcast/Deploy.s.sol/31337/run-latest.json", {"transactions": [{"transaction": {"from": dry_from}}]})
+    got = ST.foreign_forge_dirs(w.values(), root=c)
+    assert got == [c / "broadcast/Deploy.s.sol/46630", c / "cache/Deploy.s.sol/46630"]
+
+
+def test_testnet_refuses_to_start_with_foreign_forge_files(tmp_path):
+    w, _ = real()
+    c = tmp_path / "contracts"
+    _write(c / "broadcast/Fund.s.sol/46630/run-latest.json",
+           {"transactions": [{"transaction": {"from": RN.dry_wallets()["deployer"]}}]})
+    with pytest.raises(SystemExit, match="broadcast/Fund.s.sol/46630"):
+        RN.refuse_foreign_forge_files(w, root=c)
+    RN.refuse_foreign_forge_files(w, root=tmp_path / "empty")

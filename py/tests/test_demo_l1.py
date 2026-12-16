@@ -91,7 +91,7 @@ def test_costs_and_budget_per_wallet():
     rows = L1.costs(_rows(), L1.Pricer(rpc, clock=lambda: 0.0))
     assert [r["l1_gas"] for r in rows] == [1500, 1100, 1200]
     assert [r["total"] for r in rows] == [1_001_500, 501_100, 601_200]
-    rep = BG.live_report(rows, gas_price=10_000_000, have=2 * 10**16)
+    rep = BG.live_report(rows, gas_price=10_000_000, balances={"deployer": 2 * 10**16})
     assert rep["gas_per_wallet"] == {"deployer": 1_001_500, "cre": 1_102_300}
     assert rep["budget_wei_per_wallet"]["cre"] == 1_102_300 * 10_000_000 * 3
     assert rep["need_wei"] == (1_001_500 + 1_102_300) * 10_000_000 * 3

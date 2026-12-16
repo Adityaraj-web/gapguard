@@ -32,7 +32,7 @@ SEL_L1 = "0x" + keccak(text="gasEstimateL1Component(address,bool,bytes)")[:4].he
 UPFRONT = 2.6                      # gas limit × 1.3 (forge -g 130, cast) × maxFeePerGas 2 × base fee
 RUNS = paths.PY / "demo" / "runs" / "anvil"
 CALLDATA = RUNS / "calldata.json"
-BROADCAST = paths.REPO / "contracts" / "broadcast"
+BROADCASTS = (paths.REPO / "contracts" / "broadcast-dry", paths.REPO / "contracts" / "broadcast")   # dry runs: -dry
 CHECKPOINTS = ("freeze", "mid", "late", "resume")
 STEP_SECONDS = 300                 # demo window: checkpoints 5 min apart from freezeStart (Schedule.s.sol demo)
 
@@ -113,11 +113,12 @@ def rebuild_run(run: Path, dep: dict, wallets: dict[str, str]) -> dict[str, dict
 
 
 def extract(dep: dict, wallets: dict[str, str], path: Path = CALLDATA) -> dict:
-    """Offline: write calldata.json from contracts/broadcast/*/46630 (forge's record of the dry runs) plus the
+    """Offline: write calldata.json from contracts/broadcast-dry/*/46630 (forge's record of the dry runs; the older
+    ones under contracts/broadcast/ if not moved yet; matched by the committed dry-run hashes) plus the
     rebuilt CRE and over-borrow calls. Fails unless every committed dry-run transaction is covered."""
     want = {t["hash"].lower(): f.parent for f in RUNS.glob("*/txs.json") for t in json.loads(f.read_text())}
     got: dict[str, dict] = {}
-    for f in sorted(BROADCAST.glob("*/46630/*.json")):
+    for f in [f for b in BROADCASTS for f in sorted(b.glob("*/46630/*.json"))]:
         for t in json.loads(f.read_text()).get("transactions", []):
             h = (t.get("hash") or "").lower()
             if h in want and h not in got:

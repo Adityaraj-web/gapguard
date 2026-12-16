@@ -117,7 +117,7 @@ def test_forge_args_dry_and_testnet():
     assert "gapguard-dev" in t and "gapguard-b1" in t and "--unlocked" not in t
     with pytest.raises(CH.GuardError):
         ST.forge_args("dry", "https://remote", [A], {}, tip=1)
-    with pytest.raises(KeyError):
+    with pytest.raises(ST.MissingAccount):
         ST.forge_args("testnet", "$X", [A], {})
 
 

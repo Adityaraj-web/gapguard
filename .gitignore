@@ -12,6 +12,8 @@ py/data/raw/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+contracts/broadcast-dry/
+contracts/cache-dry/
 # F07 CRE workflow
 cre/**/.env
 cre/**/node_modules/

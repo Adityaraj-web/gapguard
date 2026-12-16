@@ -55,13 +55,23 @@ def testnet_wallets() -> tuple[dict[str, str], dict[str, str]]:
     return w, acc
 
 
+def refuse_foreign_forge_files(wallets: dict[str, str], root: Path | None = None) -> None:
+    """Testnet only: refuse to start while contracts/{broadcast,cache}/*/46630 holds a run that is not a testnet run
+    of these wallets (e.g. an Anvil dry run of the 46630 fork). Nothing is moved or deleted."""
+    bad = STP.foreign_forge_dirs(wallets.values(), root=root or STP.CONTRACTS)
+    if bad:
+        base = root or STP.CONTRACTS
+        raise SystemExit("testnet: forge files from a non-testnet run share the 46630 folders; move them aside by hand "
+                         "first:\n" + "\n".join(f"  contracts/{d.relative_to(base)}" for d in bad))
+
+
 def testnet_preflight(rpc, wallets: dict[str, str], rows: list[dict], pricer=None):
     """E6/Q18: before every testnet send, each sender must hold its largest step's total gas (per transaction: Anvil
     execution gas + the live L1 gas of the same calldata, NodeInterface, cached 60 s) × the live gas price ×
     l1.UPFRONT (gas limit × 1.3, maxFeePerGas 2 × base fee); otherwise stop before anything is sent. rows:
     l1.transactions(). Only the senders are checked, so deploy and fund run before the other wallets hold ETH."""
     from gapguard.demo import l1 as L1
-    role_of = {a.lower(): r for r, a in wallets.items()}
+    role_of = {STP.akey(a): r for r, a in wallets.items()}
     pricer = pricer or L1.Pricer(rpc)
     by_role: dict[str, list[dict]] = {}
     for r in rows:
@@ -70,11 +80,14 @@ def testnet_preflight(rpc, wallets: dict[str, str], rows: list[dict], pricer=Non
     def check(step: str, senders: list[str]) -> None:
         gp = rpc.gas_price()
         need = {}
-        for a in dict.fromkeys(senders):
-            role = role_of.get(a.lower())
+        have = {}
+        for a in dict.fromkeys(STP.akey(x) for x in senders):
+            role = role_of.get(a)
             if role in by_role:
-                need[a] = L1.preflight_need(L1.costs(by_role[role], pricer), gp)[role]
-        GS.preflight(step, need, 1, {a: rpc.balance(a) for a in need}, factor=1)
+                label = f"{role} {a}"
+                need[label] = L1.preflight_need(L1.costs(by_role[role], pricer), gp)[role]
+                have[label] = rpc.balance(a)
+        GS.preflight(step, need, 1, have, factor=1)
     return check
 
 
@@ -115,6 +128,7 @@ class Ctx:
             CH.guard_testnet(url, self.rpc.client(), self.rpc.chain_id())
             self.network, self.mode = "robinhood-testnet", "testnet"
             self.wallets, accounts = testnet_wallets()
+            refuse_foreign_forge_files(self.wallets)
             url = "$RH_TESTNET_RPC_URL"
             self.fee, tip = {"source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"}, None
         self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log, tip=tip)

@@ -15,6 +15,7 @@ evidence tx, which must be 0. No block-range scanning.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import os
 import re
 import subprocess
@@ -108,9 +109,52 @@ def accepted_in(rec: dict, receiver: str, kind: int, report_hex: str) -> bool:
     return False
 
 
-def forge_broadcast_file(script: str, sig: str, chain_id: int):
-    """forge writes broadcast/<file>/<chain>/<function>-latest.json for `--sig <function>(...)`."""
-    return CONTRACTS / "broadcast" / script.split(":")[0].split("/")[-1] / str(chain_id) / f"{sig.split('(')[0]}-latest.json"
+class MissingAccount(RuntimeError):
+    pass
+
+
+def akey(a: str) -> str:
+    """The one form of every address-keyed lookup in the demo (accounts, senders, roles, balances): lowercase."""
+    return a.lower()
+
+
+def forge_dirs(mode: str) -> dict[str, str]:
+    """Dry runs fork 46630 and keep chain id 46630, so forge would write their broadcast and cache files where the
+    testnet's go (broadcast/<script>/46630, cache/<script>/46630). Dry runs use their own roots (gitignored)."""
+    return {"FOUNDRY_BROADCAST": "broadcast-dry", "FOUNDRY_CACHE_PATH": "cache-dry"} if mode == "dry" else {}
+
+
+def forge_broadcast_file(script: str, sig: str, chain_id: int, mode: str = "testnet"):
+    root = forge_dirs(mode).get("FOUNDRY_BROADCAST", "broadcast")
+    return CONTRACTS / root / script.split(":")[0].split("/")[-1] / str(chain_id) / f"{sig.split('(')[0]}-latest.json"
+
+
+def _is_local_rpc(u: str) -> bool:
+    return any(h in (u or "") for h in ("127.0.0.1", "localhost", "0.0.0.0"))
+
+
+def foreign_forge_dirs(wallets, root: Path = CONTRACTS, chain_id: int = CH.TESTNET) -> list[Path]:
+    """<root>/broadcast/*/<chain>/ and <root>/cache/*/<chain>/ folders holding a run that is not a testnet run of these
+    wallets: a broadcast transaction from any other address, or a cache entry whose RPC is local (127.0.0.1). Read
+    only; the RPC value is never printed."""
+    ours = {akey(a) for a in wallets}
+    bad = []
+    for kind in ("broadcast", "cache"):
+        for d in sorted((root / kind).glob(f"*/{chain_id}")):
+            for f in sorted(d.rglob("*.json")):
+                try:
+                    txs = json.loads(f.read_text()).get("transactions") or []
+                except (ValueError, OSError):
+                    bad.append(d)
+                    break
+                if kind == "broadcast":
+                    hit = any(akey((t.get("transaction") or {}).get("from") or "") not in ours for t in txs)
+                else:
+                    hit = any(isinstance(t, dict) and _is_local_rpc(t.get("rpc", "")) for t in txs)
+                if hit:
+                    bad.append(d)
+                    break
+    return bad
 
 
 def forge_hashes(path, before_mtime_ns: int | None, output: str) -> list[str]:
@@ -158,7 +202,8 @@ def dry_fee_fields(base_fee: int, tip) -> dict[str, str]:
 
 
 def forge_args(mode: str, rpc_url: str, senders: list[str], accounts: dict[str, str],
-               password_env: str = "ETH_PASSWORD", tip: int | None = None) -> list[str]:
+               password_env: str = "ETH_PASSWORD", tip: int | None = None,
+               roles: dict[str, str] | None = None) -> list[str]:
     """Wallet and RPC arguments for `forge script`. senders[0] is msg.sender. No secret is ever an argument:
     the password file path is read from the environment by the caller. Dry run: --priority-gas-price = the live
     46630 gas price. Testnet: no fee argument at all; forge takes fees from the RPC."""
@@ -173,9 +218,22 @@ def forge_args(mode: str, rpc_url: str, senders: list[str], accounts: dict[str, 
         raise ValueError("testnet: fees come from the RPC; a tip is never passed")
     out = ["--broadcast", "--slow", "--non-interactive", "--sender", senders[0]]
     pw = f"${password_env}"
-    for s in dict.fromkeys(senders):
-        out += ["--account", accounts[s], "--password-file", pw]
+    for a in dict.fromkeys(akey(s) for s in senders):
+        out += ["--account", account_of(a, accounts, roles), "--password-file", pw]
     return out
+
+
+def account_of(addr: str, accounts: dict[str, str], roles: dict[str, str] | None = None) -> str:
+    """The keystore account of a sender, any address case; a clear error naming the role if it has none."""
+    acc = {akey(a): n for a, n in accounts.items()}
+    rl = {akey(a): r for a, r in (roles or {}).items()}
+    k = akey(addr)
+    if k in acc:
+        return acc[k]
+    if k in rl:
+        raise MissingAccount(f"testnet: sender {addr} (role {rl[k]}) has no keystore account in "
+                             "deployments/wallets.robinhood-testnet.json")
+    raise MissingAccount(f"testnet: sender {addr} is not a wallet in deployments/wallets.robinhood-testnet.json")
 
 
 class Exec:
@@ -187,8 +245,9 @@ class Exec:
         elif tip is not None:
             raise ValueError("testnet: fees come from the RPC; a tip is never passed")
         self.tip = tip
-        self.wallets = {r: a.lower() for r, a in wallets.items()}
-        self.accounts = {a.lower(): n for a, n in (accounts or {}).items()}
+        self.wallets = {r: akey(a) for r, a in wallets.items()}
+        self.roles = {a: r for r, a in self.wallets.items()}
+        self.accounts = {akey(a): n for a, n in (accounts or {}).items()}
         self.log = log
         self.ours = set(self.wallets.values())
         self.records: list[dict] = []
@@ -237,24 +296,27 @@ class Exec:
     def role(self, r: str) -> str:
         return self.wallets[r]
 
+    def account_for(self, addr: str) -> str:
+        return account_of(addr, self.accounts, self.roles)
+
     # ------------------------------------------------------------ forge
     def _pre(self, senders: list[str]) -> None:
         """Raises gas.Short before anything is sent if a sender of this send holds too little (testnet)."""
         if self.preflight:
-            self.preflight(self._step, [a.lower() for a in senders])
+            self.preflight(self._step, [akey(a) for a in senders])
 
     def forge(self, script: str, sig: str, args: list[str], senders: list[str]) -> str:
         self._pre(senders)
-        env = dict(os.environ)
+        env = dict(os.environ, **forge_dirs(self.mode))
         if self.mode == "testnet":
             env["ETH_RPC_URL"] = env.get("RH_TESTNET_RPC_URL", "")
             if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
                 raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
-        wargs = forge_args(self.mode, self._url, senders, self.accounts, tip=self.tip)
+        wargs = forge_args(self.mode, self._url, senders, self.accounts, tip=self.tip, roles=self.roles)
         if self.mode == "testnet":
             wargs = [x if x != "$ETH_PASSWORD" else env["ETH_PASSWORD"] for x in wargs]
         cmd = ["forge", "script", script, "--sig", sig, *args, *wargs]
-        bf = forge_broadcast_file(script, sig, CH.TESTNET)
+        bf = forge_broadcast_file(script, sig, CH.TESTNET, mode=self.mode)
         before = os.stat(bf).st_mtime_ns if bf.exists() else None
         r = subprocess.run(cmd, cwd=CONTRACTS, env=env, capture_output=True, text=True)
         if r.returncode != 0:
@@ -365,7 +427,7 @@ class Exec:
             env = dict(os.environ, ETH_RPC_URL=os.environ.get("RH_TESTNET_RPC_URL", ""))
             if not env["ETH_RPC_URL"] or not env.get("ETH_PASSWORD"):
                 raise RuntimeError("testnet: RH_TESTNET_RPC_URL and ETH_PASSWORD must be set")
-            r = subprocess.run(cast_send_args(self.accounts[self.role(role)], env["ETH_PASSWORD"], gas, to, data),
+            r = subprocess.run(cast_send_args(self.account_for(self.role(role)), env["ETH_PASSWORD"], gas, to, data),
                                env=env, capture_output=True, text=True)
             h = parse_cast_hash(r.returncode, r.stdout + r.stderr)
         return self.check_reverted(h)

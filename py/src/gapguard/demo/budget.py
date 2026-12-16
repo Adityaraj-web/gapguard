@@ -50,9 +50,11 @@ def budget_path(live: bool) -> Path:
     return (TESTNET_RUNS if live else RUNS) / "budget.json"
 
 
-def live_report(rows: list[dict], gas_price: int, have: int = DEPLOYER_HOLDS) -> dict:
-    """rows: l1.costs output. Per wallet Σ (Anvil exec + live L1) × gas price × 3; the deployer funds everyone, so
-    need = the sum over wallets. Also the per-wallet preflight need (largest step × price × l1.UPFRONT)."""
+def live_report(rows: list[dict], gas_price: int, balances: dict[str, int] | None = None) -> dict:
+    """rows: l1.costs output. Per wallet Σ (Anvil exec + live L1) × gas price × 3, and its preflight need (largest
+    step × price × l1.UPFRONT). balances: each wallet's live balance by role (eth_getBalance at the gas price's
+    block). As Fund.s.sol: each other wallet is topped up to its budget, so the deployer needs Σ top-ups + its own
+    budget. Without balances (offline), the deployer is assumed to hold DEPLOYER_HOLDS and the others nothing."""
     from gapguard.demo import l1 as L1
     tot: dict[str, int] = {}
     exe: dict[str, int] = {}
@@ -62,12 +64,20 @@ def live_report(rows: list[dict], gas_price: int, have: int = DEPLOYER_HOLDS) ->
     b = GS.budget(tot, gas_price)
     pre = L1.preflight_need(rows, gas_price)
     l1 = sum(r["l1_gas"] for r in rows)
+    bal = dict(balances) if balances is not None else {"deployer": DEPLOYER_HOLDS}
+    top = {w: max(0, b[w] - bal.get(w, 0)) for w in b if w != "deployer"}
+    need_dep = sum(top.values()) + b.get("deployer", 0)
+    have = bal.get("deployer", 0)
     return {"gas_price_wei": gas_price, "margin": GS.MARGIN, "transactions": len(rows),
             "gas_per_wallet": tot, "exec_gas_per_wallet": exe, "l1_gas_total": l1,
             "l1_share": round(l1 / sum(tot.values()), 4) if tot else 0.0,
             "budget_wei_per_wallet": b, "preflight_need_wei_per_wallet": pre,
             "budget_covers_preflight": {w: b[w] >= pre[w] for w in b},
-            "anvil_only_need_wei": sum(GS.budget(exe, gas_price).values()), **GS.covers(b, have)}
+            "anvil_only_need_wei": sum(GS.budget(exe, gas_price).values()),
+            "need_wei": sum(b.values()), "have_wei_per_wallet": bal if balances is not None else None,
+            "balances_source": "eth_getBalance per wallet" if balances is not None else f"assumed {DEPLOYER_HOLDS} wei",
+            "top_up_wei_per_wallet": top, "deployer_needs_wei": need_dep, "have_wei": have,
+            "ok": have >= need_dep, "spare_wei": have - need_dep}
 
 
 # ---------------------------------------------------------------- init code (for live eth_estimateGas)
