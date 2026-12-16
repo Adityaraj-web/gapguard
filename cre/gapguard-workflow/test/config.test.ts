@@ -7,6 +7,15 @@ const load = (f: string) => JSON.parse(readFileSync(new URL(`../config/${f}`, im
 const addr = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
 
 describe("F09 configs", () => {
+  test("committed gas limits: band 10M in demo and shadow (L1 posting gas on 46630, F09)", () => {
+    for (const f of ["demo.json", "shadow.json"]) {
+      const g = parseConfig(load(f)).gasLimit;
+      expect(g.band).toBe("10000000");
+      expect(g.enlist).toBe("10000000");
+      expect(g.clear).toBe("10000000");
+    }
+  });
+
   test("committed demo.json and shadow.json parse", () => {
     expect(parseConfig(load("demo.json")).target).toBe("demo");
     expect(parseConfig(load("shadow.json")).target).toBe("shadow");

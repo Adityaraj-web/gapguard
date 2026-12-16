@@ -14,7 +14,7 @@ One closure compressed into about 45 minutes (`py/src/gapguard/demo/wconfig.py`)
 
 | Time from schedule | Step |
 |---|---|
-| +5 min (freeze) | CRE band at the freeze checkpoint. bid1 places a 10 USDC TSLA bid at the floor and withdraws it (allowed until `resumeAt`). tb tries to borrow between the risk-mode capacity and the frozen-price capacity: it reverts with `HealthFactorBelowOne(hf)` (shown by `eth_call`, and sent once with a fixed gas limit as explorer evidence, Q10). |
+| +5 min (freeze) | CRE band at the freeze checkpoint. bid1 places a 10 USDC TSLA bid at the floor and withdraws it (allowed until `resumeAt`). tb tries to borrow between the risk-mode capacity and the frozen-price capacity: it reverts with `HealthFactorBelowOne(hf)` (shown by `eth_call`, and sent once as explorer evidence, Q10, with gas limit = (execution + live L1 gas) × 1.3). |
 | +10, +15, +20 min | CRE bands at the mid, late and resume checkpoints. |
 | +25 min (resume) | `ReplayFeed` pushes the scenario's resume prices. |
 | +26 min | CRE keeper ENLIST: every position under HF 1, in lowercase-address order. Lots are checked against the prediction. |
@@ -101,9 +101,20 @@ peak), and that is allowed.
 **Practical rule:** run `gg demo budget --live` right before each testnet session. If the L1 price is up, waiting for
 it to return to 0 costs about 12× less.
 
+**Gas limits we set ourselves** (all others are estimated by forge, cast or the RPC, which include L1):
+| Where | Before | Now |
+|---|---|---|
+| Over-borrow evidence (`cast send --gas-limit`, testnet; `eth_sendTransaction`, dry) | 400,000 fixed | (execution + live L1 gas) × 1.3. Execution = the largest committed Anvil run (135,615): it reverts, so it cannot be estimated. L1 = NodeInterface, read just before the send. Dry run: L1 = 0 (the fork has no NodeInterface). |
+| CRE band report (`config/demo.json`, `config/shadow.json`) | 5,000,000 | 10,000,000, the CRE per-transaction maximum. At the peak, demo band 5,498,118 and shadow band (7 assets) ≈ 7,628,390. |
+| CRE ENLIST / CLEAR | 10,000,000 | unchanged. Demo-sized reports are ≤ 5M at the peak. ENLIST with ≥ 16 users (≈ 10.2M; 20 users ≈ 12.3M) and worst-case CLEAR (≈ 13.3M) **can exceed 10M at the peak** (`cre/README.md`). |
+| Dry-run CRE delivery (`Exec.deliver`) | 12,000,000 | unchanged: Anvil only, no L1. |
+
 ## Owner runbook (testnet)
 **Every command below runs in the owner's own terminal, not through Claude Code (D-019).** Claude Code never holds a
 key, never broadcasts, and never runs these.
+
+Run `gg demo budget --live` before each testnet session; if the L1 price per byte is not 0, prefer waiting until it
+returns to 0 (spikes lasted about 2 h in the 24 h sample).
 
 From the repo root unless noted. `set -a && . ./.env && set +a` first in each new shell (it sets
 `RH_TESTNET_RPC_URL`; never print it).
