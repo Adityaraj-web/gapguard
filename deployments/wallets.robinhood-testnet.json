@@ -1,0 +1,30 @@
+{
+ "note": "public addresses only; keys stay in the encrypted keystores and cre/.env",
+ "wallets": {
+  "deployer": "0x450ca57667615ea704d0dC1e0A297C43d79F60be",
+  "lender": "0x6e0B26726a8ee42D91c17a3fde1917B0DbA44b92",
+  "b1": "0xba94C4e610f9Cb2CE334f8FFDE4Cc6Db801B086E",
+  "b2": "0x5De3dFfcE67D81930319585997c0D18B8604a1e2",
+  "b3": "0x7EF4eAC5adE089Bcb1f60CEDe4600397a6E3392C",
+  "b4": "0x49269BF2377BFEda32B8Ad1376400aE35Dc54e5a",
+  "b5": "0xfcC31c055F083fa1dF4bB00f40eD99bF67562a35",
+  "b6": "0xe058Ea41e54E5057022C8BAb24A92f21F67fA318",
+  "tb": "0x1F224055051b8E299a2AA085c3c9d8f493c7f8A3",
+  "bid1": "0xD78c4051862670A9EEFb933b918026c82092408d",
+  "bid2": "0x78647387c1C822a5355d0d1EAb29619deb10e6cD",
+  "cre": "0x4E2a8CdA1D8A9628dEB4EBEAed75a9cf7b374F0F"
+ },
+ "keystores": {
+  "deployer": "gapguard-dev",
+  "lender": "gapguard-lender",
+  "b1": "gapguard-b1",
+  "b2": "gapguard-b2",
+  "b3": "gapguard-b3",
+  "b4": "gapguard-b4",
+  "b5": "gapguard-b5",
+  "b6": "gapguard-b6",
+  "tb": "gapguard-tb",
+  "bid1": "gapguard-bid1",
+  "bid2": "gapguard-bid2"
+ }
+}
