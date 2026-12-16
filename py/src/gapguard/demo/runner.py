@@ -149,6 +149,8 @@ def deploy(cx: Ctx) -> dict:
     dep = cx.w("deployer")
     x.step("deploy", x.forge, "script/Deploy.s.sol:Deploy", "run(string)", [cx.network], [dep])
     x.step("schedule-live", x.forge, "script/Schedule.s.sol:ScheduleScript", "live(string)", [cx.network], [dep])
+    if not cx.dry:                                         # E9: never write Anvil addresses into the committed config
+        cx.log(f"  wired {WC.wire_shadow(cx.dep()).name}: registry and bandReceiver = ShadowBandRegistry")
     out = {"fee": cx.fee, "steps": GS.per_step(x.records), "wallets": _roles(cx, GS.per_wallet(x.records))}
     _write(cx.runs / "deploy" / "gas.json", out)
     _write(cx.runs / "deploy" / "txs.json", [{"step": r["step"], **t} for r in x.records for t in r["txs"]])

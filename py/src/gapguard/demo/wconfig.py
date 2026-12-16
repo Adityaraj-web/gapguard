@@ -55,3 +55,14 @@ def write(target: str, cfg: dict) -> Path:
     p = CRE_CONFIG / ("demo.local.json" if target == "local" else "demo.json")
     p.write_text(json.dumps(cfg, indent=1) + "\n")
     return p
+
+
+def wire_shadow(dep: dict, path: Path | None = None) -> Path:
+    """E9 (testnet deploy only): point config/shadow.json's registry and bandReceiver at the shadow BandRegistry on
+    46630. Every other field is kept. Shadow broadcasts stay the owner's, later (run.sh refuses them until this)."""
+    p = path or CRE_CONFIG / "shadow.json"
+    cfg = json.loads(p.read_text())
+    a = dep["contracts"]["ShadowBandRegistry"]["address"]
+    cfg["registry"] = cfg["bandReceiver"] = a
+    p.write_text(json.dumps(cfg, indent=1) + "\n")
+    return p

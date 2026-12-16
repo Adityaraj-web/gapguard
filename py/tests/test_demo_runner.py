@@ -367,3 +367,20 @@ def test_testnet_summary_renders_with_explorer_links(tmp_path, monkeypatch):
     assert "historical replay on testnet time; testnet values are not mainnet evidence" in md
     monkeypatch.setattr(runner, "RUNS", src.parents[1])     # the committed dry summary re-renders byte-identically
     assert runner.render_summary("2025-04-04", dry=True) == (src / "summary.md").read_text()
+
+
+# ---------------------------------------------------------------- E9: the testnet deploy wires the shadow config
+def test_wire_shadow_sets_only_registry_and_receiver(tmp_path):
+    import json
+    src = WC.CRE_CONFIG / "shadow.json"
+    p = tmp_path / "shadow.json"
+    p.write_text(src.read_text())
+    before = json.loads(p.read_text())
+    sh = "0x" + "5a" * 20
+    WC.wire_shadow({"contracts": {"ShadowBandRegistry": {"address": sh}}}, path=p)
+    after = json.loads(p.read_text())
+    assert after["registry"] == after["bandReceiver"] == sh
+    assert {k: v for k, v in after.items() if k not in ("registry", "bandReceiver")} == \
+        {k: v for k, v in before.items() if k not in ("registry", "bandReceiver")}
+    with pytest.raises(KeyError):
+        WC.wire_shadow({"contracts": {}}, path=p)
