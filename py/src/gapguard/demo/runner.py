@@ -55,6 +55,37 @@ def testnet_wallets() -> tuple[dict[str, str], dict[str, str]]:
     return w, acc
 
 
+def max_step_gas_by_role(runs: Path | None = None) -> dict[str, int]:
+    """Per role, the most gas it used in any single step of the committed Anvil runs (deploy + scenarios)."""
+    runs = runs or RUNS / "anvil"
+    role_of = {a.lower(): r for r, a in dry_wallets().items()}
+    out: dict[str, int] = {}
+    for f in sorted(runs.glob("*/txs.json")):
+        by: dict[tuple[str, str], int] = {}
+        for t in json.loads(f.read_text()):
+            r = role_of.get(t["from"].lower())
+            if r:
+                by[(t["step"], r)] = by.get((t["step"], r), 0) + t["gasUsed"]
+        for (_, r), g in by.items():
+            out[r] = max(out.get(r, 0), g)
+    if not out:
+        raise RuntimeError(f"no committed Anvil runs under {runs}: run the dry runs first")
+    return out
+
+
+def testnet_preflight(rpc, wallets: dict[str, str], max_gas: dict[str, int]):
+    """E6/Q18: before every testnet send, each of its senders must hold its largest Anvil step gas × the live gas
+    price × 1.3 (forge's default multiplier); otherwise stop before anything is sent. Only the senders are checked,
+    so deploy and fund run before the other wallets hold ETH."""
+    role_of = {a.lower(): r for r, a in wallets.items()}
+
+    def check(step: str, senders: list[str]) -> None:
+        gp = rpc.gas_price()
+        est = {a: max_gas[role_of[a]] for a in dict.fromkeys(senders) if role_of.get(a) in max_gas}
+        GS.preflight(step, est, gp, {a: rpc.balance(a) for a in est})
+    return check
+
+
 def live_testnet_gas_price() -> dict:
     """Dry run only: one read-only eth_gasPrice on 46630 (owner-approved), used as the fork tip so the fork charges
     about the testnet price. The RPC URL is never printed or recorded."""
@@ -95,6 +126,8 @@ class Ctx:
             url = "$RH_TESTNET_RPC_URL"
             self.fee, tip = {"source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"}, None
         self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log, tip=tip)
+        if not dry:
+            self.x.preflight = testnet_preflight(self.rpc, self.wallets, max_step_gas_by_role())
         self.dep_path = DEPLOYMENTS / f"{self.network}.json"
         self.runs = RUNS / ("anvil" if dry else "testnet")
 

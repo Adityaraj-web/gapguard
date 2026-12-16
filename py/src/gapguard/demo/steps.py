@@ -195,6 +195,8 @@ class Exec:
         self._tracked: list[tuple[str, bool]] = []
         self._receipts: dict[str, dict] = {}
         self.poll = 0.1
+        self.preflight = None          # testnet: the E6 preflight (runner.testnet_preflight): (step, senders)
+        self._step = ""
         self.receipt_timeout = 30.0 if mode == "dry" else 300.0
 
     # ------------------------------------------------------------ bookkeeping
@@ -212,6 +214,7 @@ class Exec:
     def step(self, name: str, fn, *a, expect_revert: bool = False, **kw):
         """Run fn, then poll the receipt of every tracked hash; status must be 1 unless that tx (or the step) allows
         a revert. Gas and logs come from those receipts. No block-range scanning."""
+        self._step = name
         self._tracked = []
         try:
             res = fn(*a, **kw)
@@ -235,7 +238,13 @@ class Exec:
         return self.wallets[r]
 
     # ------------------------------------------------------------ forge
+    def _pre(self, senders: list[str]) -> None:
+        """Raises gas.Short before anything is sent if a sender of this send holds too little (testnet)."""
+        if self.preflight:
+            self.preflight(self._step, [a.lower() for a in senders])
+
     def forge(self, script: str, sig: str, args: list[str], senders: list[str]) -> str:
+        self._pre(senders)
         env = dict(os.environ)
         if self.mode == "testnet":
             env["ETH_RPC_URL"] = env.get("RH_TESTNET_RPC_URL", "")
@@ -257,6 +266,8 @@ class Exec:
 
     # ------------------------------------------------------------ CRE
     def cre(self, at: int) -> tuple[list[tuple[int, str, str]], list[dict]]:
+        if self.mode == "testnet":
+            self._pre([self.role("cre")])
         env = dict(os.environ, PATH=f"{os.path.expanduser('~/.bun/bin')}:{os.path.expanduser('~/.cre/bin')}:{os.environ['PATH']}")
         if self.mode == "dry":
             with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
@@ -330,6 +341,7 @@ class Exec:
         until it exists. A status-0 receipt raises (with the hash) unless allow_revert (the over-borrow evidence)."""
         if self.mode != "dry":
             raise RuntimeError("raw sends are dry-run only; the testnet path uses forge script or cast")
+        self._pre([frm])
         tx = {"from": frm, "to": to, "data": data,
               **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}
         if gas:
@@ -343,6 +355,7 @@ class Exec:
 
     def send_expect_revert(self, role: str, to: str, data: str, gas: int) -> dict:
         """The over-borrow evidence tx (Q10), dry and testnet: sent with a fixed gas limit; its receipt must be status 0."""
+        self._pre([self.role(role)])
         if self.mode == "dry":
             tx = {"from": self.role(role), "to": to, "data": data, "gas": hex(gas),
                   **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}
