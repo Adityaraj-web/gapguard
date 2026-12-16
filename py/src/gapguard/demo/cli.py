@@ -29,6 +29,11 @@ def register(sub) -> None:
     target(dm.add_parser("verify", help="code hashes and wiring of the deployment (read-only)"))
     b = dm.add_parser("budget", help="ETH per wallet: Anvil gas x gas price x 3 (F4)")
     b.add_argument("--live", action="store_true", help="read-only on 46630: eth_gasPrice and eth_estimateGas of the creations")
+    sm = dm.add_parser("summary", help="re-render summary.md from a run's saved files (offline)")
+    sm.add_argument("--scenario", required=True)
+    g2 = sm.add_mutually_exclusive_group(required=True)
+    g2.add_argument("--dry-run", action="store_true")
+    g2.add_argument("--chain", type=int)
     w = dm.add_parser("wallets", help="write deployments/wallets.robinhood-testnet.json (public addresses only)")
     w.add_argument("--cre-address", required=True, help="the CRE wallet's address (its key stays in cre/.env)")
 
@@ -63,6 +68,14 @@ def dispatch(args: argparse.Namespace) -> int:
         return _budget(args)
     if args.sub == "wallets":
         return _wallets(args)
+    if args.sub == "summary":
+        from gapguard.demo import runner
+        if not args.dry_run and args.chain != 46630:
+            raise SystemExit("summary: --dry-run or --chain 46630")
+        out = runner.RUNS / ("anvil" if args.dry_run else "testnet") / args.scenario / "summary.md"
+        out.write_text(runner.render_summary(args.scenario, args.dry_run))
+        print("wrote", out)
+        return 0
     print("usage: gg demo <subcommand> (see gg demo -h)")
     return 2
 
@@ -118,13 +131,15 @@ def _budget(args) -> int:
         dep = json.loads((runner.DEPLOYMENTS / "local-fork.json").read_text())
         txs = json.loads((budget.RUNS / "deploy" / "txs.json").read_text())
         est = budget.live_estimates(rpc, dep, txs)
-        transfer = int(rpc.call("eth_estimateGas", [{"from": dep["deployer"], "to": dep["deployer"], "value": "0x1"}]), 16)
+        fees = budget.fee_reads(rpc, dep["deployer"])
+        blk = int(rpc.call("eth_blockNumber"), 16)
     else:
         gp = json.loads(budget.DIAG_GAS.read_text())["gas_price_wei"]
-        est, transfer = None, None
+        est, fees, blk = None, None, None
     rep = budget.report(gp)
+    rep["gas_price_source"] = f"eth_gasPrice on 46630 at block {blk} (read-only)" if args.live else str(budget.DIAG_GAS.name)
     rep["live_creation_estimates"] = est
-    rep["live_plain_transfer_estimate"] = transfer
+    rep["live_fee_reads"] = fees
     out = budget.RUNS / "budget.json"
     out.write_text(json.dumps(rep, indent=1) + "\n")
     print(json.dumps(rep, indent=1))

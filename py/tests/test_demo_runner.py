@@ -339,3 +339,13 @@ def test_observe_of_a_matching_chain_equals_the_projection(sid):
             e["lo"] += 1
             break
     assert CMP.diff(exp, OB.observe(_FakeChain(stocks), ev, ctx))
+
+
+# ---------------------------------------------------------------- summary token amounts are exact integers
+def test_summary_amounts_are_exact():
+    from gapguard.demo import summary as SM
+    assert SM.tok(1064961610233482096) == "1.064961610233482096"
+    assert SM.tok(5 * 10**18) == "5" and SM.tok(1) == "0.000000000000000001" and SM.tok(0) == "0"
+    assert SM.usdc(348587797) == "348.587797 USDC" and SM.usdc(100_000_000_000) == "100,000.000000 USDC"
+    assert SM.usd8(32732428360) == "$327.32428360"
+    assert SM.tok(-15) == "-0.000000000000000015"

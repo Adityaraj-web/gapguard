@@ -10,16 +10,27 @@ MODE = {X.NO_SUPPLY: "NO_SUPPLY", X.NO_DEMAND: "NO_DEMAND (nothing sold)", X.PRO
         X.NOT_REOPENED: "NOT_REOPENED"}
 
 
+def dec(q: int, decimals: int, group: bool = False) -> str:
+    """Exact (whole, fraction) text of an integer amount, no float: dec(1064961610233482096, 18) = ("1", "064961610233482096")."""
+    sign, q = ("-" if q < 0 else ""), abs(int(q))
+    whole, frac = divmod(q, 10 ** decimals)
+    return f"{sign}{whole:,}" if group else f"{sign}{whole}", f"{frac:0{decimals}d}"
+
+
 def usd8(p: int) -> str:
-    return f"${p / 1e8:,.4f}"
+    w, f = dec(p, 8, group=True)
+    return f"${w}.{f}"
 
 
 def usdc(u: int) -> str:
-    return f"{u / 1e6:,.6f} USDC"
+    w, f = dec(u, 6, group=True)
+    return f"{w}.{f} USDC"
 
 
 def tok(q: int) -> str:
-    return f"{q / 1e18:.18f}".rstrip("0").rstrip(".")
+    w, f = dec(q, 18)
+    f = f.rstrip("0")
+    return f"{w}.{f}" if f else w
 
 
 def expected_text(p: dict, header: str = "expected (predictor, F08 code)") -> str:

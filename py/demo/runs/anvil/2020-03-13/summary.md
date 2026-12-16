@@ -18,11 +18,11 @@ scenario 2020-03-13 (2020-03-13_2020-03-16, historical-gap): expected (predictor
   risk mode: tb borrow 110.877575 USDC at band borrow price 33191353861 → riskHf 972891949055072678 < 1e18 ⇒ revert HealthFactorBelowOne(riskHf) (HF at the frozen anchor would be 1027108051350780353)
   FROZEN: bid1 bids 10.000000 USDC on TSLA at the floor 31365829399 and withdraws it
   TSLA cross: floor 31365829399 (first band lo 33191353861), tick 35040999, reserve 31365829399, resume 30097231900; resume − floor = -1268597499 (-362.03 bps of the anchor) → FLOOR-BLOCKED
-    2 lot(s), supply 1.886795931771386714; 0 demand bid(s); mode NO_DEMAND (nothing sold); price 0; sold 0; raised 0.000000 USDC
+    2 lot(s), supply 1.88679593177138659; 0 demand bid(s); mode NO_DEMAND (nothing sold); price 0; sold 0; raised 0.000000 USDC
     lot b2: repay 207060454 seized 724090270358052429 → sold 0 proceeds 0 returned 724090270358052429 paid 0 unpaid 207060454 surplus 0
     lot b1: repay 331698786 seized 1162705661413334161 → sold 0 proceeds 0 returned 1162705661413334161 paid 0 unpaid 331698786 surplus 0
   AMZN cross: floor 23282624685 (first band lo 24637698079), tick 25301999, reserve 23282624685, resume 23268059532; resume − floor = -14565153 (-5.76 bps of the anchor) → FLOOR-BLOCKED
-    1 lot(s), supply 1.192191906448831995; 0 demand bid(s); mode NO_DEMAND (nothing sold); price 0; sold 0; raised 0.000000 USDC
+    1 lot(s), supply 1.192191906448832099; 0 demand bid(s); mode NO_DEMAND (nothing sold); price 0; sold 0; raised 0.000000 USDC
     lot b4: repay 263863714 seized 1192191906448832099 → sold 0 proceeds 0 returned 1192191906448832099 paid 0 unpaid 263863714 surplus 0
   after crossEndsAt: bid2 liquidates b4 AMZN: repay 263863714 seized 1192191906448832099 (fee 5817506401676505)
   after crossEndsAt: bid2 liquidates b2 TSLA: repay 207060454 seized 724090270358052429 (fee 3611851704873896)
@@ -33,10 +33,10 @@ scenario 2020-03-13 (2020-03-13_2020-03-16, historical-gap): expected (predictor
 ## Observed on chain
 - risk mode: tb's borrow reverted with `HealthFactorBelowOne(972891949055072678)` at borrow price 33191353861 (transaction reverted: True)
 - FROZEN: bid at 31365829399 for 10.000000 USDC placed and withdrawn (TSLA floor 31365829399)
-- TSLA cross: 2 lot(s), supply 1.886795931771386714; mode NO_DEMAND (nothing sold), price 0, sold 0, raised 0.000000 USDC; dust 0 USDC units, 0 collateral units
+- TSLA cross: 2 lot(s), supply 1.88679593177138659; mode NO_DEMAND (nothing sold), price 0, sold 0, raised 0.000000 USDC; dust 0 USDC units, 0 collateral units
   - lot 0xb10024330f99c1d18bd60837717b0346a3d0cec2: sold 0, proceeds 0, returned 724090270358052429, paid 0, unpaid 207060454, surplus 0
   - lot 0xb37155f90518a6032a11f7192ac4c83ac438c266: sold 0, proceeds 0, returned 1162705661413334161, paid 0, unpaid 331698786, surplus 0
-- AMZN cross: 1 lot(s), supply 1.192191906448831995; mode NO_DEMAND (nothing sold), price 0, sold 0, raised 0.000000 USDC; dust 0 USDC units, 0 collateral units
+- AMZN cross: 1 lot(s), supply 1.192191906448832099; mode NO_DEMAND (nothing sold), price 0, sold 0, raised 0.000000 USDC; dust 0 USDC units, 0 collateral units
   - lot 0xa4ee39dc3da28df2b6465da9a19109e6eca90de2: sold 0, proceeds 0, returned 1192191906448832099, paid 0, unpaid 263863714, surplus 0
 - after crossEndsAt, normal path: 0xa4ee39dc3da28df2b6465da9a19109e6eca90de2 AMZN repay 263863714 seized 1192191906448832099 fee 5817506401676505
 - after crossEndsAt, normal path: 0xb10024330f99c1d18bd60837717b0346a3d0cec2 TSLA repay 207060454 seized 724090270358052429 fee 3611851704873896

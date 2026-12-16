@@ -20,11 +20,11 @@ scenario 2025-04-04 (2025-04-04_2025-04-07, historical-gap): expected (predictor
   risk mode: tb borrow 110.877575 USDC at band borrow price 33191353861 → riskHf 972891949055072678 < 1e18 ⇒ revert HealthFactorBelowOne(riskHf) (HF at the frozen anchor would be 1027108051350780353)
   FROZEN: bid1 bids 10.000000 USDC on TSLA at the floor 31365829399 and withdraws it
   TSLA cross: floor 31365829399 (first band lo 33191353861), tick 35040999, reserve 31365829399, resume 32750595902; resume − floor = 1384766503 (+395.18 bps of the anchor)
-    1 lot(s), supply 1.064961610233482014; 1 demand bid(s); mode PRO_RATA; price 32732428360; sold 1.064961610233482014; raised 348.587797 USDC
+    1 lot(s), supply 1.064961610233482096; 1 demand bid(s); mode PRO_RATA; price 32732428360; sold 1.064961610233482096; raised 348.587797 USDC
     lot b1: repay 331698786 seized 1064961610233482096 → sold 1064961610233482096 proceeds 348587797 returned 0 paid 331698786 unpaid 0 surplus 16889011
     bid bid1 tick 39 price 32732428360 budget 348692596 → collateral 1064961610233482096 spent 348587797 refund 104799
   AMZN cross: floor 23282624685 (first band lo 24637698079), tick 25301999, reserve 23282624685, resume 23970315789; resume − floor = 687691104 (+271.79 bps of the anchor)
-    1 lot(s), supply 1.155503094009739051; 1 demand bid(s); mode PRO_RATA; price 23965778658; sold 1.155503094009739051; raised 276.925314 USDC
+    1 lot(s), supply 1.15550309400973908; 1 demand bid(s); mode PRO_RATA; price 23965778658; sold 1.15550309400973908; raised 276.925314 USDC
     lot b4: repay 263863714 seized 1155503094009739080 → sold 1155503094009739080 proceeds 276925314 returned 0 paid 263863714 unpaid 0 surplus 13061600
     bid bid2 tick 27 price 23965778658 budget 276944484 → collateral 1155503094009739080 spent 276925314 refund 19170
   totals: lots 2, assets filled 2, surplus 29.950611 USDC to 2 borrower(s), fallback calls 0, bad debt 0, positions under HF 1 after 0
@@ -33,9 +33,9 @@ scenario 2025-04-04 (2025-04-04_2025-04-07, historical-gap): expected (predictor
 ## Observed on chain
 - risk mode: tb's borrow reverted with `HealthFactorBelowOne(972891949055072678)` at borrow price 33191353861 (transaction reverted: True)
 - FROZEN: bid at 31365829399 for 10.000000 USDC placed and withdrawn (TSLA floor 31365829399)
-- TSLA cross: 1 lot(s), supply 1.064961610233482014; mode PRO_RATA, price 32732428360, sold 1.064961610233482014, raised 348.587797 USDC; dust 0 USDC units, 0 collateral units
+- TSLA cross: 1 lot(s), supply 1.064961610233482096; mode PRO_RATA, price 32732428360, sold 1.064961610233482096, raised 348.587797 USDC; dust 0 USDC units, 0 collateral units
   - lot 0xb37155f90518a6032a11f7192ac4c83ac438c266: sold 1064961610233482096, proceeds 348587797, returned 0, paid 331698786, unpaid 0, surplus 16889011
-- AMZN cross: 1 lot(s), supply 1.155503094009739051; mode PRO_RATA, price 23965778658, sold 1.155503094009739051, raised 276.925314 USDC; dust 0 USDC units, 0 collateral units
+- AMZN cross: 1 lot(s), supply 1.15550309400973908; mode PRO_RATA, price 23965778658, sold 1.15550309400973908, raised 276.925314 USDC; dust 0 USDC units, 0 collateral units
   - lot 0xa4ee39dc3da28df2b6465da9a19109e6eca90de2: sold 1155503094009739080, proceeds 276925314, returned 0, paid 263863714, unpaid 0, surplus 13061600
 - surplus withdrawn: 29950611 USDC units to 2 borrower(s); bad debt added: 0
 

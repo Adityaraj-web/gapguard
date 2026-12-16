@@ -248,8 +248,8 @@ def run(cx: Ctx, sid: str, stop_on_mismatch: bool = True) -> dict:
     _write(out_dir / "invariants.json", inv)
     _write(out_dir / "gas.json", gas)
     _write(out_dir / "txs.json", txs)
-    (out_dir / "summary.md").write_text(SM.run_summary(pred, obs, diffs, inv, gas, cx.mode, cx.network, w, txs,
-                                                       _explorer(cx)))
+    _write(out_dir / "window.json", {k: w[k] for k in ("closureId", "freezeStart", "resumeAt", "crossEndsAt")})
+    (out_dir / "summary.md").write_text(render_summary(sid, cx.dry))
     log(f"  compare: {'EXACT' if not diffs else f'{len(diffs)} difference(s)'} over {_count_leaves(expect)} fields; "
         f"invariants {sum(i['ok'] for i in inv)}/{len(inv)}")
     if diffs and stop_on_mismatch:
@@ -384,6 +384,20 @@ def _fork_faucet(cx: Ctx, ch: OB.Chain) -> None:
 def _roles(cx: Ctx, per: dict[str, int]) -> dict[str, int]:
     inv = {a.lower(): r for r, a in cx.wallets.items()}
     return {inv.get(a, a): g for a, g in per.items()}
+
+
+def render_summary(sid: str, dry: bool) -> str:
+    """summary.md from the saved run files only (offline; no chain read): reproducible after the run."""
+    d = RUNS / ("anvil" if dry else "testnet") / sid
+    j = lambda n: json.loads((d / n).read_text())       # noqa: E731
+    cmp = j("compare.json")
+    return SM.run_summary(j("prediction.json"), j("observed.json"), cmp["differences"], j("invariants.json"),
+                          j("gas.json"), "dry" if dry else "testnet", "local-fork" if dry else "robinhood-testnet",
+                          j("window.json"), j("txs.json"), None if dry else _explorer_url())
+
+
+def _explorer_url() -> str:
+    return json.loads((paths.REPO / "contracts" / "script" / "config" / "46630.json").read_text())["explorer"]["url"]
 
 
 def _explorer(cx: Ctx) -> str | None:

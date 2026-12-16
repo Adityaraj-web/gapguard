@@ -225,3 +225,49 @@ def test_over_borrow_evidence_from_receipt_and_prior_block_call():
         RN.revert_evidence(rpc, m, R, "0x", A, receipt(H3, status=1, block=12))
     with pytest.raises(RuntimeError):
         RN.revert_evidence(Rpc("0x" + "00" * 4), m, R, "0x", A, receipt(H3, status=0, block=12))
+
+
+# ---------------------------------------------------------------- budget --live (read-only estimates)
+from gapguard.demo import budget as BG  # noqa: E402
+
+
+class EstRpc:
+    def __init__(self, est, tip=0):
+        self.est, self.tip, self.calls = est, tip, []
+
+    def call(self, m, p=None):
+        self.calls.append((m, p))
+        if m == "eth_estimateGas":
+            tx = p[0]
+            if "to" in tx:
+                assert tx["value"] == "0x0"
+                return hex(21_000)
+            v = self.est[tx["data"]]
+            if v is None:
+                raise CH.RpcError({"code": 3, "message": "execution reverted", "data": "0x"})
+            return hex(v)
+        if m == "eth_maxPriorityFeePerGas":
+            return hex(self.tip)
+        raise AssertionError(m)
+
+
+def test_estimate_creations_derives_the_reverting_ones_from_the_max_ratio():
+    codes = {"A": b"\x01", "B": b"\x02", "M": b"\x03"}
+    used = {"A": 1000, "B": 2000, "M": 4000}
+    rpc = EstRpc({"0x01": 1010, "0x02": 2040, "0x03": None})
+    out = {r["contract"]: r for r in BG.estimate_creations(rpc, codes, used, A)}
+    assert out["A"] == {"contract": "A", "source": "live", "live_estimate": 1010, "anvil_gas_used": 1000, "ratio": 1.01}
+    assert out["B"]["ratio"] == 1.02
+    assert out["M"]["source"] == "derived" and out["M"]["live_estimate"] is None
+    assert out["M"]["derived_estimate"] == 4080 and out["M"]["ratio"] == 1.02     # ceil(4000 × max ratio)
+    assert "dependencies" in out["M"]["note"]
+
+
+def test_estimate_creations_needs_one_live_estimate():
+    with pytest.raises(RuntimeError):
+        BG.estimate_creations(EstRpc({"0x01": None}), {"A": b"\x01"}, {"A": 10}, A)
+
+
+def test_fee_reads_transfer_with_value_zero_and_the_tip():
+    rpc = EstRpc({}, tip=0)
+    assert BG.fee_reads(rpc, A) == {"plain_transfer_estimate": 21_000, "eth_maxPriorityFeePerGas_wei": 0}

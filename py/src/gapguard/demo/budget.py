@@ -9,6 +9,8 @@ verify: runtime code hashes and the wiring of a deployment, read-only.
 from __future__ import annotations
 
 import json
+import math
+from fractions import Fraction
 
 from eth_abi import encode
 from eth_utils import keccak
@@ -77,16 +79,47 @@ def init_codes(dep: dict) -> dict[str, bytes]:
     return out
 
 
-def live_estimates(rpc: CH.Rpc, dep: dict, deploy_txs: list[dict]) -> list[dict]:
-    """Read-only on 46630: eth_estimateGas of every creation, next to the gas the Anvil fork used for it."""
-    created = {t["created"]: t["gasUsed"] for t in deploy_txs if t.get("created")}
-    out = []
-    for n, code in init_codes(dep).items():
-        est = int(rpc.call("eth_estimateGas", [{"from": dep["deployer"], "data": "0x" + code.hex()}]), 16)
-        used = created.get(dep["contracts"][n]["address"].lower())
-        out.append({"contract": n, "live_estimate": est, "anvil_gas_used": used,
-                    "ratio": round(est / used, 4) if used else None})
+def estimate_creations(rpc, codes: dict[str, bytes], anvil_used: dict[str, int], frm: str) -> list[dict]:
+    """Read-only eth_estimateGas of each creation. A creation whose constructor calls contracts that exist only on
+    the fork (GapguardMarket, OpeningCross) reverts in estimation; it is derived as ceil(Anvil gas × the highest
+    live/Anvil ratio observed) and labelled "derived"."""
+    out, ratios = [], []
+    for n, code in codes.items():
+        used = anvil_used[n]
+        try:
+            est = int(rpc.call("eth_estimateGas", [{"from": frm, "data": "0x" + code.hex()}]), 16)
+        except CH.RpcError:
+            out.append({"contract": n, "source": "derived", "live_estimate": None, "anvil_gas_used": used})
+            continue
+        ratios.append(Fraction(est, used))
+        out.append({"contract": n, "source": "live", "live_estimate": est, "anvil_gas_used": used,
+                    "ratio": round(est / used, 4)})
+    if not ratios:
+        raise RuntimeError("no creation could be estimated live: nothing to derive the others from")
+    top = max(ratios)
+    for r in out:
+        if r["source"] == "derived":
+            r["derived_estimate"] = math.ceil(r["anvil_gas_used"] * top)
+            r["ratio"] = round(float(top), 4)
+            r["note"] = ("derived: the constructor calls dependencies that exist only on the fork, so live estimation "
+                         "reverts; Anvil gas × the highest live/Anvil ratio")
     return out
+
+
+def fee_reads(rpc, frm: str) -> dict:
+    """Read-only: a plain value-0 call (the account need not hold ETH) and the RPC's suggested tip."""
+    tr = int(rpc.call("eth_estimateGas", [{"from": frm, "to": "0x" + "00" * 19 + "01", "value": "0x0"}]), 16)
+    return {"plain_transfer_estimate": tr,
+            "eth_maxPriorityFeePerGas_wei": int(rpc.call("eth_maxPriorityFeePerGas", []), 16)}
+
+
+def live_estimates(rpc: CH.Rpc, dep: dict, deploy_txs: list[dict]) -> list[dict]:
+    """Read-only on 46630: every creation's estimate next to the gas the Anvil fork used for it."""
+    created = {t["created"]: t["gasUsed"] for t in deploy_txs if t.get("created")}
+    used = {n: created[dep["contracts"][n]["address"].lower()] for n in dep["contracts"]
+            if dep["contracts"][n]["address"].lower() in created}
+    codes = {n: c for n, c in init_codes(dep).items() if n in used}
+    return estimate_creations(rpc, codes, used, dep["deployer"])
 
 
 # ---------------------------------------------------------------- verify
