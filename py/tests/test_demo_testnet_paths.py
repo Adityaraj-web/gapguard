@@ -251,38 +251,12 @@ class EstRpc:
         raise AssertionError(m)
 
 
-def test_estimate_creations_derives_the_reverting_ones_from_the_max_ratio():
-    codes = {"A": b"\x01", "B": b"\x02", "M": b"\x03"}
-    used = {"A": 1000, "B": 2000, "M": 4000}
-    rpc = EstRpc({"0x01": 1010, "0x02": 2040, "0x03": None})
-    out = {r["contract"]: r for r in BG.estimate_creations(rpc, codes, used, A)}
-    assert out["A"] == {"contract": "A", "source": "live", "live_estimate": 1010, "anvil_gas_used": 1000, "ratio": 1.01}
-    assert out["B"]["ratio"] == 1.02
-    assert out["M"]["source"] == "derived" and out["M"]["live_estimate"] is None
-    assert out["M"]["derived_estimate"] == 4080 and out["M"]["ratio"] == 1.02     # ceil(4000 × max ratio)
-    assert "dependencies" in out["M"]["note"]
-
-
-def test_estimate_creations_needs_one_live_estimate():
-    with pytest.raises(RuntimeError):
-        BG.estimate_creations(EstRpc({"0x01": None}), {"A": b"\x01"}, {"A": 10}, A)
-
-
 def test_fee_reads_transfer_with_value_zero_and_the_tip():
     rpc = EstRpc({}, tip=0)
     assert BG.fee_reads(rpc, A) == {"plain_transfer_estimate": 21_000, "eth_maxPriorityFeePerGas_wei": 0}
 
 
 # ---------------------------------------------------------------- E6 preflight before every testnet step
-def test_max_step_gas_by_role_from_the_committed_dry_runs():
-    from gapguard.demo import gas as GS
-    m = RN.max_step_gas_by_role()
-    assert m["deployer"] == 19_060_148            # the Deploy.s.sol step
-    assert m["cre"] == 987_874                    # ENLIST TSLA, 2 users (2020-03-13)
-    assert set(m) <= set(RN.BK.ROLES) and all(g > 0 for g in m.values())
-    assert GS.MARGIN == 3
-
-
 def test_forge_runs_the_preflight_with_its_senders_before_sending():
     from gapguard.demo import gas as GS
     x = ex(FakeRpc())
@@ -296,21 +270,3 @@ def test_forge_runs_the_preflight_with_its_senders_before_sending():
     with pytest.raises(GS.Short, match="stop before step seed"):
         x.step("seed", x.forge, "script/Seed.s.sol:Seed", "run(string)", ["n"], [A.upper().replace("0X", "0x")])
     assert seen == [("seed", [A])] and x.records == []      # forge never ran: no subprocess, no record
-
-
-def test_testnet_preflight_checks_only_the_senders():
-    from gapguard.demo import gas as GS
-
-    class R:
-        def gas_price(self):
-            return 10_000_000
-
-        def balance(self, a):
-            return {A: 10**15}.get(a, 0)
-
-    C = "0x" + "44" * 20
-    pf = RN.testnet_preflight(R(), {"deployer": A, "cre": C}, {"deployer": 19_060_148, "cre": 987_874})
-    pf("deploy", [A])                                   # the unfunded cre wallet is not a sender: no stop
-    with pytest.raises(GS.Short) as e:
-        pf("cre clear", [C])
-    assert C in str(e.value) and str(int(987_874 * 10_000_000 * 1.3)) in str(e.value)

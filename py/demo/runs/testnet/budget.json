@@ -1,0 +1,177 @@
+{
+ "gas_price_wei": 10000000,
+ "margin": 3,
+ "transactions": 248,
+ "gas_per_wallet": {
+  "deployer": 23069526,
+  "lender": 333880,
+  "b1": 1553371,
+  "b2": 1419899,
+  "b3": 1556762,
+  "b4": 1447564,
+  "b5": 1556762,
+  "b6": 1537562,
+  "tb": 1155246,
+  "cre": 9355607,
+  "bid1": 2741179,
+  "bid2": 1667098
+ },
+ "exec_gas_per_wallet": {
+  "deployer": 23069526,
+  "lender": 333880,
+  "b1": 1553371,
+  "b2": 1419899,
+  "b3": 1556762,
+  "b4": 1447564,
+  "b5": 1556762,
+  "b6": 1537562,
+  "tb": 1155246,
+  "cre": 9355607,
+  "bid1": 2741179,
+  "bid2": 1667098
+ },
+ "l1_gas_total": 0,
+ "l1_share": 0.0,
+ "budget_wei_per_wallet": {
+  "deployer": 692085780000000,
+  "lender": 10016400000000,
+  "b1": 46601130000000,
+  "b2": 42596970000000,
+  "b3": 46702860000000,
+  "b4": 43426920000000,
+  "b5": 46702860000000,
+  "b6": 46126860000000,
+  "tb": 34657380000000,
+  "cre": 280668210000000,
+  "bid1": 82235370000000,
+  "bid2": 50012940000000
+ },
+ "preflight_need_wei_per_wallet": {
+  "deployer": 495563848000000,
+  "lender": 3775824000000,
+  "b1": 10641852000000,
+  "b2": 8863452000000,
+  "b3": 8942934000000,
+  "b4": 9752652000000,
+  "b5": 8942934000000,
+  "b6": 8942934000000,
+  "tb": 4048382000000,
+  "cre": 25684724000000,
+  "bid1": 19094686000000,
+  "bid2": 8953620000000
+ },
+ "budget_covers_preflight": {
+  "deployer": true,
+  "lender": true,
+  "b1": true,
+  "b2": true,
+  "b3": true,
+  "b4": true,
+  "b5": true,
+  "b6": true,
+  "tb": true,
+  "cre": true,
+  "bid1": true,
+  "bid2": true
+ },
+ "anvil_only_need_wei": 1421833680000000,
+ "need_wei": 1421833680000000,
+ "have_wei": 20000000000000000,
+ "ok": true,
+ "spare_wei": 18578166320000000,
+ "block": {
+  "number": 165819243,
+  "timestamp": 1797454032
+ },
+ "gas_price_source": "eth_gasPrice on 46630 at block 165819243 (read-only)",
+ "node_interface": {
+  "basefee": 10000000,
+  "l1BaseFeeEstimate": 0
+ },
+ "live_fee_reads": {
+  "plain_transfer_estimate": 24338,
+  "eth_maxPriorityFeePerGas_wei": 0
+ },
+ "largest_transactions": [
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 4885513,
+   "l1_gas": 0,
+   "total": 4885513
+  },
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 4142283,
+   "l1_gas": 0,
+   "total": 4142283
+  },
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 2506873,
+   "l1_gas": 0,
+   "total": 2506873
+  },
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 2506873,
+   "l1_gas": 0,
+   "total": 2506873
+  },
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 1557739,
+   "l1_gas": 0,
+   "total": 1557739
+  },
+  {
+   "run": "2020-03-13",
+   "step": "cre enlist: ENLIST TSLA 2 user(s)",
+   "role": "cre",
+   "anvil_gas": 987874,
+   "l1_gas": 0,
+   "total": 987874
+  },
+  {
+   "run": "2020-03-13",
+   "step": "cre enlist: ENLIST AMZN 1 user(s)",
+   "role": "cre",
+   "anvil_gas": 915727,
+   "l1_gas": 0,
+   "total": 915727
+  },
+  {
+   "run": "2025-04-04",
+   "step": "cre enlist: ENLIST AMZN 1 user(s)",
+   "role": "cre",
+   "anvil_gas": 915727,
+   "l1_gas": 0,
+   "total": 915727
+  },
+  {
+   "run": "deploy",
+   "step": "deploy",
+   "role": "deployer",
+   "anvil_gas": 889127,
+   "l1_gas": 0,
+   "total": 889127
+  },
+  {
+   "run": "2025-04-04",
+   "step": "cre enlist: ENLIST TSLA 1 user(s)",
+   "role": "cre",
+   "anvil_gas": 657351,
+   "l1_gas": 0,
+   "total": 657351
+  }
+ ]
+}

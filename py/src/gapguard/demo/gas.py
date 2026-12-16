@@ -1,7 +1,7 @@
 """Gas per step and per wallet (E6), the funding budget with a 3× margin (F4), and the preflight that stops before a
-step whose estimate exceeds a sender's balance. Robinhood Chain testnet is an Arbitrum Orbit chain; F09 D3 measured
-an L1 surcharge of 0 (eth_estimateGas of a plain transfer = 21,000), so Anvil gas units carry over; the live gas
-price is read at the time of use."""
+step whose estimate exceeds a sender's balance. Robinhood Chain testnet is an Arbitrum Orbit chain: every
+transaction also pays L1 posting gas, which Anvil gas lacks and which moves with the L1 price (see `l1`); the testnet
+budget and preflight add it per transaction. The live gas price is read at the time of use."""
 from __future__ import annotations
 
 MARGIN = 3
@@ -40,7 +40,7 @@ def covers(b: dict[str, int], deployer_balance: int) -> dict:
 
 
 def preflight(step: str, est_gas: dict[str, int], gas_price: int, balances: dict[str, int], factor: float = 1.3) -> None:
-    """est_gas: per sender, from the Anvil run of the same step. forge's default multiplier is 130 %."""
+    """est_gas: per sender, the gas the step needs; need = est × gas_price × factor."""
     short = []
     for w, g in est_gas.items():
         need = int(g * gas_price * factor)

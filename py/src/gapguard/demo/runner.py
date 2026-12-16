@@ -18,6 +18,7 @@ from gapguard.demo import chain as CH
 from gapguard.demo import compare as CMP
 from gapguard.demo import gas as GS
 from gapguard.demo import invariants as INV
+from gapguard.demo import l1 as L1
 from gapguard.demo import observe as OB
 from gapguard.demo import predict as PR
 from gapguard.demo import scenario as SC
@@ -55,34 +56,26 @@ def testnet_wallets() -> tuple[dict[str, str], dict[str, str]]:
     return w, acc
 
 
-def max_step_gas_by_role(runs: Path | None = None) -> dict[str, int]:
-    """Per role, the most gas it used in any single step of the committed Anvil runs (deploy + scenarios)."""
-    runs = runs or RUNS / "anvil"
-    role_of = {a.lower(): r for r, a in dry_wallets().items()}
-    out: dict[str, int] = {}
-    for f in sorted(runs.glob("*/txs.json")):
-        by: dict[tuple[str, str], int] = {}
-        for t in json.loads(f.read_text()):
-            r = role_of.get(t["from"].lower())
-            if r:
-                by[(t["step"], r)] = by.get((t["step"], r), 0) + t["gasUsed"]
-        for (_, r), g in by.items():
-            out[r] = max(out.get(r, 0), g)
-    if not out:
-        raise RuntimeError(f"no committed Anvil runs under {runs}: run the dry runs first")
-    return out
-
-
-def testnet_preflight(rpc, wallets: dict[str, str], max_gas: dict[str, int]):
-    """E6/Q18: before every testnet send, each of its senders must hold its largest Anvil step gas × the live gas
-    price × 1.3 (forge's default multiplier); otherwise stop before anything is sent. Only the senders are checked,
-    so deploy and fund run before the other wallets hold ETH."""
+def testnet_preflight(rpc, wallets: dict[str, str], rows: list[dict], pricer=None):
+    """E6/Q18: before every testnet send, each sender must hold its largest step's total gas (per transaction: Anvil
+    execution gas + the live L1 gas of the same calldata, NodeInterface, cached 60 s) × the live gas price ×
+    l1.UPFRONT (gas limit × 1.3, maxFeePerGas 2 × base fee); otherwise stop before anything is sent. rows:
+    l1.transactions(). Only the senders are checked, so deploy and fund run before the other wallets hold ETH."""
+    from gapguard.demo import l1 as L1
     role_of = {a.lower(): r for r, a in wallets.items()}
+    pricer = pricer or L1.Pricer(rpc)
+    by_role: dict[str, list[dict]] = {}
+    for r in rows:
+        by_role.setdefault(r["role"], []).append(r)
 
     def check(step: str, senders: list[str]) -> None:
         gp = rpc.gas_price()
-        est = {a: max_gas[role_of[a]] for a in dict.fromkeys(senders) if role_of.get(a) in max_gas}
-        GS.preflight(step, est, gp, {a: rpc.balance(a) for a in est})
+        need = {}
+        for a in dict.fromkeys(senders):
+            role = role_of.get(a.lower())
+            if role in by_role:
+                need[a] = L1.preflight_need(L1.costs(by_role[role], pricer), gp)[role]
+        GS.preflight(step, need, 1, {a: rpc.balance(a) for a in need}, factor=1)
     return check
 
 
@@ -127,7 +120,7 @@ class Ctx:
             self.fee, tip = {"source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"}, None
         self.x = STP.Exec(self.mode, self.rpc, url, self.network, self.wallets, accounts, log=log, tip=tip)
         if not dry:
-            self.x.preflight = testnet_preflight(self.rpc, self.wallets, max_step_gas_by_role())
+            self.x.preflight = testnet_preflight(self.rpc, self.wallets, L1.transactions())
         self.dep_path = DEPLOYMENTS / f"{self.network}.json"
         self.runs = RUNS / ("anvil" if dry else "testnet")
 

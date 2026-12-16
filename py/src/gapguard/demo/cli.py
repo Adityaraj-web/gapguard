@@ -100,7 +100,9 @@ def _chain_cmd(args) -> int:
         if cx.dry:
             bal = runner.fund(cx, {r: runner.DRY_FUND_TARGET for r in cx.wallets}, 0)
         else:
-            rep = budget.report(cx.rpc.gas_price())
+            from gapguard.demo import l1
+            gp = cx.rpc.gas_price()
+            rep = budget.live_report(l1.costs(l1.transactions(), l1.Pricer(cx.rpc)), gp)
             tg = rep["budget_wei_per_wallet"]
             bal = runner.fund(cx, {r: tg.get(r, 0) for r in cx.wallets if r != "deployer"}, tg.get("deployer", 0))
         print(json.dumps(bal, indent=1))
@@ -118,33 +120,38 @@ def _chain_cmd(args) -> int:
 
 
 def _budget(args) -> int:
+    """Offline: Anvil gas × the D3 gas price × 3 → runs/anvil/budget.json. --live (read-only on 46630): per
+    transaction Anvil exec + live L1 gas (NodeInterface eth_call), × eth_gasPrice × 3 → runs/testnet/budget.json."""
     import json
     import os
-    from gapguard.demo import budget, chain
-    from gapguard.demo import runner
+    from gapguard.demo import budget, chain, l1
     if args.live:
         url = os.environ.get("RH_TESTNET_RPC_URL") or ""
         if not url:
             raise SystemExit("RH_TESTNET_RPC_URL is not set")
         rpc = chain.Rpc(url)
-        if rpc.chain_id() != chain.TESTNET:
-            raise SystemExit("not chain 46630")
-        gp = rpc.gas_price()
-        dep = json.loads((runner.DEPLOYMENTS / "local-fork.json").read_text())
-        txs = json.loads((budget.RUNS / "deploy" / "txs.json").read_text())
-        est = budget.live_estimates(rpc, dep, txs)
-        fees = budget.fee_reads(rpc, dep["deployer"])
-        blk = int(rpc.call("eth_blockNumber"), 16)
+        chain.guard_testnet(url, rpc.client(), rpc.chain_id())
+        blk = rpc.block("latest")
+        tag = blk["number"]                       # every read at one block
+        gp = int(rpc.call("eth_gasPrice", []), 16)
+        pr = l1.Pricer(rpc, block=tag)
+        rows = l1.costs(l1.transactions(), pr)
+        rep = budget.live_report(rows, gp)
+        rep["block"] = {"number": int(tag, 16), "timestamp": int(blk["timestamp"], 16)}
+        rep["gas_price_source"] = f"eth_gasPrice on 46630 at block {int(tag, 16)} (read-only)"
+        rep["node_interface"] = pr.facts
+        rep["live_fee_reads"] = budget.fee_reads(rpc, "0x" + "ad" * 20)   # any value-0 sender
+        rep["largest_transactions"] = [{k: r[k] for k in ("run", "step", "role", "anvil_gas", "l1_gas", "total")}
+                                       for r in sorted(rows, key=lambda r: -r["total"])[:10]]
     else:
         gp = json.loads(budget.DIAG_GAS.read_text())["gas_price_wei"]
-        est, fees, blk = None, None, None
-    rep = budget.report(gp)
-    rep["gas_price_source"] = f"eth_gasPrice on 46630 at block {blk} (read-only)" if args.live else str(budget.DIAG_GAS.name)
-    rep["live_creation_estimates"] = est
-    rep["live_fee_reads"] = fees
-    out = budget.RUNS / "budget.json"
+        rep = budget.report(gp)
+        rep["gas_price_source"] = str(budget.DIAG_GAS.name)
+    out = budget.budget_path(args.live)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rep, indent=1) + "\n")
     print(json.dumps(rep, indent=1))
+    print(f"wrote {out}")
     return 0 if rep["ok"] else 1
 
 
