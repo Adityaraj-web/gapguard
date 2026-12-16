@@ -271,8 +271,10 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   clearing path, not evidence) and 2026-11-20 (real oracle reopen; fallback band under shipped params, signal path not
   exercised). Honest bidders only: F08 pool-arbitrage bids from the stated depth curve. Every output carries "historical
   replay on testnet time; testnet values are not mainnet evidence".
-- **Anvil dry runs:** EXACT over 152 / 136 / 80 fields, invariants 14/14, 20/20, 21/21; budget 0.00142 ETH (3× margin,
-  live gas price 0.01 gwei, `eth_maxPriorityFeePerGas` 0) against the deployer's 0.02 ETH.
+- **Anvil dry runs:** EXACT over 152 / 136 / 80 fields, invariants 14/14, 20/20, 21/21; budget per transaction = (Anvil
+  execution gas + live L1 posting gas) × live gas price × 3: 0.00142 ETH when the L1 price is 0, 0.0175 ETH at block
+  165,803,303, 0.0303 ETH at the 2026-12-16 spike peak (85.69 gwei/byte); the deployer holds 0.03 ETH. The 32M
+  per-transaction cap is L2 execution only (CONTEXT).
 - **Keys and broadcasting (E7, D-019):** 11 Foundry keystores (the existing dev wallet imported as `gapguard-dev`, 10
   new), one password file outside the repo (chmod 600); the CRE key only in `cre/.env`; every testnet command runs in
   the owner's terminal. `gg demo` refuses every chain but 31337/46630 (dry runs only at 127.0.0.1 against Anvil).

@@ -68,15 +68,38 @@ txs, window, summary).
 | 2026-11-20 | EXACT over 80 fields | 21/21 |
 
 ## Gas and funding (F4)
-`gg demo budget --live` (read-only on 46630, block 165,788,969): gas price 10,000,000 wei (0.01 gwei),
-`eth_maxPriorityFeePerGas` 0, plain value-0 call 24,338 gas. Creation estimates run 0.8–1.0 % above Anvil gas.
-`GapguardMarket` and `OpeningCross` cannot be estimated before their dependencies exist (their constructors call
-them), so they are **derived** as Anvil gas × the highest observed live/Anvil ratio (1.0102). Budget = Anvil gas per
-wallet (deploy + three scenarios) × gas price × 3: **0.00142 ETH in all**, against the deployer's 0.02 ETH (spare
-0.0186 ETH). `py/demo/runs/anvil/budget.json`.
+Robinhood Chain testnet is an Arbitrum Orbit chain: every transaction pays **L2 execution gas plus L1 (Sepolia) posting
+gas**, and the L1 price per calldata byte moves (CONTEXT, F09 L1 bullet). It was 0 for most of 2026-12-15/16, then
+non-zero for about 1.9 h (blocks 165,799,004–165,809,909), peaking at 85.69 gwei/byte. Anvil gas is execution only.
 
-Before every testnet send, each sender must hold its largest single-step Anvil gas × the live gas price × 1.3, or the
-run stops before anything is sent (E6/Q18).
+**Budget** (`gg demo budget --live`, read-only on 46630): per transaction of the dry runs (248: deploy, fund, three
+scenarios with resets), its Anvil execution gas + the live L1 gas of the same calldata
+(`py/demo/runs/anvil/calldata.json`; NodeInterface `gasEstimateL1Component` by `eth_call`), × the live gas price × 3,
+summed per wallet. The deployer funds everyone, so it must hold the sum. Output: `py/demo/runs/testnet/budget.json`.
+The offline `gg demo budget` (Anvil gas only) keeps writing `py/demo/runs/anvil/budget.json`.
+
+| Priced at block | L1 price | Σ gas (exec + L1) | Need (× 3) | Real cost (× 1) |
+|---|---|---|---|---|
+| 165,819,243 (latest, 2026-12-16) | 0 | 47,394,456 | **0.00142 ETH** | 0.00047 ETH |
+| 165,803,303 (owner's run) | 47.70 gwei/byte | 583,364,850 | **0.01750 ETH** | 0.00583 ETH |
+| 165,799,750 (spike peak) | 85.69 gwei/byte | 1,010,224,246 | **0.03031 ETH** | 0.01010 ETH |
+
+Gas price 0.01 gwei, `eth_maxPriorityFeePerGas` 0 throughout. The deployer holds 0.03 ETH (owner, 2026-12-16): enough
+at any price seen except the 3× margin at the peak (short 0.0003 ETH). Calldata on testnet differs from the dry run
+only in addresses and values, not in size.
+
+**Preflight** (before every testnet send, E6/Q18): each sender must hold its largest step's Σ (execution + live L1
+gas, priced at that moment, cached 60 s) × the live gas price × 2.6. The 2.6 is forge's and cast's upfront check: gas
+limit = estimate × 1.3 and maxFeePerGas = 2 × base fee; the node requires balance ≥ gas limit × maxFeePerGas.
+Otherwise the run stops before anything is sent. At the peak this asks the deployer for 0.0129 ETH before the deploy
+step, against a 0.0181 ETH budget.
+
+**Per-transaction cap:** 32,000,000 gas limits L2 execution only (CONTEXT). The largest execution is 4,885,513
+(OpeningCross). Its gas limit with L1 is far above 32M while the L1 price is up (eth_estimateGas 121,393,624 at the
+peak), and that is allowed.
+
+**Practical rule:** run `gg demo budget --live` right before each testnet session. If the L1 price is up, waiting for
+it to return to 0 costs about 12× less.
 
 ## Owner runbook (testnet)
 **Every command below runs in the owner's own terminal, not through Claude Code (D-019).** Claude Code never holds a
