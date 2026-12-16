@@ -62,6 +62,12 @@ From `cre/` (a `cre login` session is required; the free account is enough):
 The workflow itself never writes a report without a receiver: it logs the hex instead (shadow, `test/band.test.ts` T-S4).
 
 ## Owner runbook (demo weekend on 46630)
+**F09:** `cd py && uv run gg demo run --chain 46630 --scenario <id>` drives this whole table for one demo weekend
+(it calls `scripts/run.sh demo now --broadcast` at each step, checks each forwarder transaction's receipt and the
+receiver's `ReportAccepted`, and rewrites `config/demo.json`'s schedule per run). Full owner runbook, including
+`cre whoami` before the first broadcast: `docs/DEMO.md`. The testnet deploy points `config/shadow.json`'s registry and
+bandReceiver at the shadow BandRegistry, which lifts run.sh's shadow refusal; shadow broadcasts stay owner-run, later.
+
 Prerequisites: F09 has deployed the contracts, filled `config/demo.json` (registry, bandReceiver, oracle, keeper
 addresses), pushed the window and seeded positions; `cre/.env` holds `CRE_ETH_PRIVATE_KEY` (64 hex characters
 without `0x`, per the CRE getting-started docs), `RH_TESTNET_RPC_URL`, `BASE_RPC_URL`.

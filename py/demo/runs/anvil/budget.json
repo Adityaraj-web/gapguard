@@ -1,0 +1,116 @@
+{
+ "gas_price_wei": 10000000,
+ "margin": 3,
+ "gas_per_wallet": {
+  "deployer": 23069526,
+  "lender": 333880,
+  "b1": 1553371,
+  "b2": 1419899,
+  "b3": 1556762,
+  "b4": 1447564,
+  "b5": 1556762,
+  "b6": 1537562,
+  "tb": 1155246,
+  "cre": 9355607,
+  "bid1": 2741179,
+  "bid2": 1667098
+ },
+ "budget_wei_per_wallet": {
+  "deployer": 692085780000000,
+  "lender": 10016400000000,
+  "b1": 46601130000000,
+  "b2": 42596970000000,
+  "b3": 46702860000000,
+  "b4": 43426920000000,
+  "b5": 46702860000000,
+  "b6": 46126860000000,
+  "tb": 34657380000000,
+  "cre": 280668210000000,
+  "bid1": 82235370000000,
+  "bid2": 50012940000000
+ },
+ "parts_present": [
+  "2020-03-13",
+  "2025-04-04",
+  "2026-11-20",
+  "deploy"
+ ],
+ "need_wei": 1421833680000000,
+ "have_wei": 20000000000000000,
+ "ok": true,
+ "spare_wei": 18578166320000000,
+ "gas_price_source": "eth_gasPrice on 46630 at block 165788969 (read-only)",
+ "live_creation_estimates": [
+  {
+   "contract": "MockUSDC",
+   "source": "live",
+   "live_estimate": 513554,
+   "anvil_gas_used": 508352,
+   "ratio": 1.0102
+  },
+  {
+   "contract": "FeedTSLA",
+   "source": "live",
+   "live_estimate": 531876,
+   "anvil_gas_used": 526530,
+   "ratio": 1.0102
+  },
+  {
+   "contract": "FeedAMZN",
+   "source": "live",
+   "live_estimate": 531876,
+   "anvil_gas_used": 526530,
+   "ratio": 1.0102
+  },
+  {
+   "contract": "BandRegistry",
+   "source": "live",
+   "live_estimate": 2527936,
+   "anvil_gas_used": 2506873,
+   "ratio": 1.0084
+  },
+  {
+   "contract": "ShadowBandRegistry",
+   "source": "live",
+   "live_estimate": 2527936,
+   "anvil_gas_used": 2506873,
+   "ratio": 1.0084
+  },
+  {
+   "contract": "GapguardOracle",
+   "source": "live",
+   "live_estimate": 897351,
+   "anvil_gas_used": 889127,
+   "ratio": 1.0092
+  },
+  {
+   "contract": "GapguardMarket",
+   "source": "derived",
+   "live_estimate": null,
+   "anvil_gas_used": 4142283,
+   "derived_estimate": 4184672,
+   "ratio": 1.0102,
+   "note": "derived: the constructor calls dependencies that exist only on the fork, so live estimation reverts; Anvil gas \u00d7 the highest live/Anvil ratio"
+  },
+  {
+   "contract": "OpeningCross",
+   "source": "derived",
+   "live_estimate": null,
+   "anvil_gas_used": 4885513,
+   "derived_estimate": 4935507,
+   "ratio": 1.0102,
+   "note": "derived: the constructor calls dependencies that exist only on the fork, so live estimation reverts; Anvil gas \u00d7 the highest live/Anvil ratio"
+  },
+  {
+   "contract": "CrossKeeper",
+   "source": "live",
+   "live_estimate": 1571269,
+   "anvil_gas_used": 1557739,
+   "ratio": 1.0087
+  }
+ ],
+ "live_fee_reads": {
+  "plain_transfer_estimate": 24338,
+  "eth_maxPriorityFeePerGas_wei": 0
+ }
+}

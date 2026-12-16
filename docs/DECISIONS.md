@@ -257,6 +257,34 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 - **Read with:** the replay is a model (48 of 51 real liquidations through F01 were on weekdays); today's positions
   are small relative to measured pool depth, so the status-quo race never stalls on liquidity in this replay.
 
+### D-026 · 2026-12-16 · F09 testnet deployment and demo (plan answers, O-12, deviations)
+- **Plan:** `docs/specs/F09-plan.md`; owner decisions E1–E11, answers Q1–Q18, amendments F1–F5; checkpoint after the
+  Anvil dry runs (2026-12-15/16). Runbook and results: `docs/DEMO.md`.
+- **O-12 (from D-025):** the D-022 floor (first freeze band lo·(1 − maxBonus)) blocks the cross in tail crashes (F08:
+  19 crosses in 7 closures, incl. 2020-03-13, 2024-08-02, 2025-01-24); no pool-backed bid reaches it, lots wait for
+  the normal path. F09 handles it by option A: D-022 unchanged, no contract change; the demo shows the floor-blocked
+  path honestly. Candidate directions for later (undecided): floor from the stress band or fallbackLo, or rely on the
+  reserve alone. Any change needs its own decision and a labelled re-run; the F08 headline is never rewritten.
+- **Demo (E2–E5):** three scenarios, each predicted by the F08 code and matched exactly on chain in integer units:
+  2020-03-13 (floor-blocked: TSLA −362.03 bps, AMZN −5.76 bps of the anchor below the floor; lots returned, fallback
+  liquidation, bad debt 0), 2025-04-04 (selected by the stated rule in `py/demo/scenarios/selection.csv`; shows the
+  clearing path, not evidence) and 2026-11-20 (real oracle reopen; fallback band under shipped params, signal path not
+  exercised). Honest bidders only: F08 pool-arbitrage bids from the stated depth curve. Every output carries "historical
+  replay on testnet time; testnet values are not mainnet evidence".
+- **Anvil dry runs:** EXACT over 152 / 136 / 80 fields, invariants 14/14, 20/20, 21/21; budget 0.00142 ETH (3× margin,
+  live gas price 0.01 gwei, `eth_maxPriorityFeePerGas` 0) against the deployer's 0.02 ETH.
+- **Keys and broadcasting (E7, D-019):** 11 Foundry keystores (the existing dev wallet imported as `gapguard-dev`, 10
+  new), one password file outside the repo (chmod 600); the CRE key only in `cre/.env`; every testnet command runs in
+  the owner's terminal. `gg demo` refuses every chain but 31337/46630 (dry runs only at 127.0.0.1 against Anvil).
+- **Testnet-only limitation (Q13):** the MockKeystoneForwarder checks no signatures; `report()` and `route()` are
+  open to anyone and the metadata identity can be forged through `route()` (F09 D2), so anyone can submit reports to
+  our receivers on testnet. `setWorkflowIdentity` is not set (it would add no protection here).
+- **Deviations from `docs/specs/F09.md`:** (1) live windows go to the shadow registry only (Q7); (2) the CRE workflow
+  reads nothing from the scenario files (Q2); (3) 2026-11-20 shows the fallback band only (Q3); (4) the creation gas of
+  GapguardMarket and OpeningCross is derived (Anvil gas × the highest live/Anvil ratio) because their constructors call
+  dependencies that do not exist before deploy; (5) the CRE CLI's wait-for-mining is suggested by its binary but not
+  observed; the runner polls receipts itself (DEMO.md).
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -272,9 +300,13 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | built (D-025), awaiting review |
-| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | spec |
+| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | in build (D-026): Anvil dry runs done, testnet runs pending |
 | | F10 Dashboard | Static site on Vercel's free tier | spec |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
 ## Open
-- None. New questions get a new O-number here and are settled before the spec that needs them.
+- O-12 · 2026-12-16 · Floor-blocked opening crosses in tail crashes (from D-025, handled for now by D-026 option A:
+  D-022 unchanged). Candidate directions, undecided: a floor from the stress band or `fallbackLo`, or relying on the
+  clearing reserve alone. Any change needs its own decision and a labelled F08 re-run; the F08 headline is never
+  rewritten.
+- New questions get a new O-number here and are settled before the spec that needs them.
