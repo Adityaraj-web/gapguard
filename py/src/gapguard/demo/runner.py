@@ -32,7 +32,6 @@ DEMO_BASE = 90_000_000
 FAUCET_SLOT_BASE = 0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00  # OZ v5 ERC20 _balances (D1)
 DRY_DEPLOYER_ETH = 10**18          # fork-only top-up of the deployer; Fund.s.sol then funds the others
 DRY_FUND_TARGET = 10**16           # per wallet on the fork (gas there is what is measured, not the ETH)
-OVERBORROW_GAS = 400_000           # fixed gas limit of the reverting over-borrow (Q10)
 
 
 class Mismatch(RuntimeError):
@@ -348,8 +347,23 @@ def revert_evidence(rpc, market_abi, to: str, data: str, frm: str, rec: dict) ->
     return {"reverted": True, "hash": h, "error": err[0], "hf": err[1][0]}
 
 
+def overborrow_exec_gas() -> int:
+    """Execution gas of the over-borrow: the largest of the committed Anvil runs. It reverts, so eth_estimateGas
+    cannot measure it live."""
+    return max(r["anvil_gas"] for r in L1.transactions() if r["step"].startswith("over-borrow"))
+
+
+def overborrow_gas(data: str, to: str, *, rpc, dry: bool) -> dict:
+    """Q10 gas limit = (execution + live L1 gas) × 1.3. L1 is read from NodeInterface just before the send, never
+    cached (ttl 0). The Anvil fork has no NodeInterface and charges no L1, so a dry run uses L1 = 0."""
+    ex = overborrow_exec_gas()
+    l1 = 0 if dry else L1.Pricer(rpc, ttl=-1).l1(to, False, data)
+    return {"exec": ex, "l1": l1, "gasLimit": L1.gas_limit(ex, l1)}
+
+
 def _over_borrow(cx: Ctx, ch: OB.Chain, rm: dict) -> dict:
-    """Q10: eth_call shows the revert reason; one transaction with a fixed gas limit is the explorer evidence."""
+    """Q10: eth_call shows the revert reason; one transaction with an explicit gas limit (execution + live L1 gas,
+    × 1.3) is the explorer evidence."""
     m = ch.abi["GapguardMarket"]
     data = m.call("borrow", rm["borrow"])
     tb = cx.w("tb")
@@ -361,8 +375,10 @@ def _over_borrow(cx: Ctx, ch: OB.Chain, rm: dict) -> dict:
         err = m.error_of(e.data)
     if err is None or err[0] != "HealthFactorBelowOne":
         raise Mismatch(f"over-borrow: expected HealthFactorBelowOne, got {err}")
+    g = overborrow_gas(data, ch.addr["GapguardMarket"], rpc=cx.rpc, dry=cx.dry)
+    cx.x.log(f"  over-borrow gas limit {g['gasLimit']:,} = (exec {g['exec']:,} + L1 {g['l1']:,}) × 1.3")
     rec = cx.x.step("over-borrow (expected revert)", cx.x.send_expect_revert, "tb", ch.addr["GapguardMarket"], data,
-                    OVERBORROW_GAS, expect_revert=True)
+                    g["gasLimit"], expect_revert=True)
     ev = revert_evidence(cx.rpc, m, ch.addr["GapguardMarket"], data, tb, rec)
     if ev["hf"] != err[1][0]:
         raise Mismatch(f"over-borrow: hf {ev['hf']} at the tx's prior block differs from the pre-call {err[1][0]}")

@@ -136,3 +136,35 @@ def test_upfront_factor_is_forge_defaults():
 def test_budget_output_paths():
     assert BG.budget_path(live=True) == RN.RUNS / "testnet" / "budget.json"
     assert BG.budget_path(live=False) == RN.RUNS / "anvil" / "budget.json"
+
+
+# ---------------------------------------------------------------- gas limits: (execution + live L1) × 1.3
+def test_gas_limit_rule():
+    assert L1.gas_limit(132_345, 0) == 172_049                    # ceil(132,345 × 1.3)
+    assert L1.gas_limit(135_615, 943_199) == 1_402_459            # ceil(1,078,814 × 1.3)
+    assert L1.gas_limit(1, 1) == 3
+
+
+def test_overborrow_execution_gas_from_the_committed_runs():
+    assert RN.overborrow_exec_gas() == 135_615                     # max of 132,345 / 132,345 / 135,615
+
+
+def test_overborrow_gas_limit_reads_l1_just_before_sending():
+    rpc = NodeRpc(per_byte=10, base=1000)
+    data = "0xc5ebeaec" + "00" * 32                                # borrow(uint256): 36 bytes
+    g = RN.overborrow_gas(data, A, rpc=rpc, dry=False)
+    assert g == {"exec": 135_615, "l1": 1360, "gasLimit": L1.gas_limit(135_615, 1360)} and rpc.calls == 1
+    g2 = RN.overborrow_gas(data, A, rpc=rpc, dry=False)            # never cached: a fresh read per send
+    assert rpc.calls == 2 and g2 == g
+
+
+def test_overborrow_gas_limit_dry_has_no_l1():
+    class NoNode:
+        def call(self, *a):
+            raise AssertionError("the Anvil fork has no NodeInterface: never called in a dry run")
+    assert RN.overborrow_gas("0xc5ebeaec" + "00" * 32, A, rpc=NoNode(), dry=True) == \
+        {"exec": 135_615, "l1": 0, "gasLimit": L1.gas_limit(135_615, 0)}
+
+
+def test_no_fixed_overborrow_gas_constant_left():
+    assert not hasattr(RN, "OVERBORROW_GAS")

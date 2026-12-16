@@ -332,7 +332,7 @@ class Exec:
         from eth_utils import keccak
         data = keccak(text="report(address,bytes,bytes,bytes[])")[:4] + encode(
             ["address", "bytes", "bytes", "bytes[]"], [receiver, raw, b"", []])
-        return self.send(self.role("cre"), CH.FORWARDER, "0x" + data.hex(), gas=12_000_000)
+        return self.send(self.role("cre"), CH.FORWARDER, "0x" + data.hex(), gas=12_000_000)   # dry only (Anvil)
 
     # ------------------------------------------------------------ plain transactions
     def send(self, frm: str, to: str, data: str, gas: int | None = None, *, allow_revert: bool = False,
@@ -354,7 +354,8 @@ class Exec:
         return rec
 
     def send_expect_revert(self, role: str, to: str, data: str, gas: int) -> dict:
-        """The over-borrow evidence tx (Q10), dry and testnet: sent with a fixed gas limit; its receipt must be status 0."""
+        """The over-borrow evidence tx (Q10), dry and testnet: sent with an explicit gas limit (runner.overborrow_gas);
+        its receipt must be status 0."""
         self._pre([self.role(role)])
         if self.mode == "dry":
             tx = {"from": self.role(role), "to": to, "data": data, "gas": hex(gas),

@@ -175,6 +175,11 @@ def costs(rows: list[dict], pricer: Pricer) -> list[dict]:
     return out
 
 
+def gas_limit(exec_gas: int, l1_gas: int) -> int:
+    """The rule for every gas limit we set ourselves on 46630: ceil((execution + live L1 gas) × 1.3)."""
+    return -(-(exec_gas + l1_gas) * 13 // 10)
+
+
 def step_totals(rows: list[dict], key: str = "total") -> dict[str, dict[tuple, int]]:
     """Per role, per (run, step): Σ gas."""
     out: dict[str, dict[tuple, int]] = {}
