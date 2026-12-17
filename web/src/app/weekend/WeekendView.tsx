@@ -1,13 +1,12 @@
 "use client";
 import { usePoll, useNow } from "@/hooks/usePoll";
-import { Freshness, PageTitle, R, Skeleton, Dash } from "@/components/Live";
+import { Freshness, PageTitle, R, Skeleton, Dash, TxHash, PRICE_SRC } from "@/components/Live";
 import { BandFigure } from "@/components/BandFigure";
 import { loadWeekend, BAND_MODE, PHASE_NAME, checkpointName, tickerOf, ADDR, type Band, type Quote, type WeekendData } from "@/lib/reads";
 import { bandHistory, type BandEvent, type Pinned } from "@/lib/chain";
 import { phaseAt, nextBoundary, boundaries, type Window } from "@/lib/schedule";
 import { duration, et, intGroup, usd8, usd8Exact, utc } from "@/lib/format";
 import { failed, type Read } from "@/lib/state";
-import { txUrl } from "@/config/chain";
 import type { Reader } from "@/lib/reads";
 import { RISK_NAME } from "@/lib/position";
 
@@ -69,22 +68,22 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
       {band.status === "ok" ? (
         <>
           <BandFigure lo={band.value.lo} hi={band.value.hi} anchor={band.value.anchor} fallbackLo={band.value.fallbackLo} price={q ? q.price : null} priceLabel="oracle price" />
-          <p className="meta mt-1 mb-0">Shaded: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? ` (${usd8(q.price)})` : ""}.</p>
+          <p className="meta mt-1 mb-0">Shaded: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? `, ${usd8(q.price)}` : ""}. All prices on this page: {PRICE_SRC}.</p>
         </>
       ) : (
         <p className="note">
           <R r={band} f={() => null} />
         </p>
       )}
-      <div className="mt-4 grid gap-x-8 gap-y-0 sm:grid-cols-2">
+      <div className="mt-4 grid gap-0">
         <dl className="kv">
-          <dt>Anchor (last close)</dt>
+          <dt>Anchor, last close (replayed USD)</dt>
           <dd><R r={band} f={(b) => <data value={b.anchor.toString()} title={usd8Exact(b.anchor)}>{usd8(b.anchor)}</data>} /></dd>
-          <dt>Band lo – hi</dt>
+          <dt>Band lo – hi (replayed USD)</dt>
           <dd><R r={band} f={(b) => <span title={`${usd8Exact(b.lo)} – ${usd8Exact(b.hi)}`}>{usd8(b.lo)} – {usd8(b.hi)}</span>} /></dd>
           <dt>Width</dt>
           <dd><R r={band} f={bandWidth} /></dd>
-          <dt>Fallback floor</dt>
+          <dt>Fallback floor (replayed USD)</dt>
           <dd><R r={band} f={(b) => <span title={usd8Exact(b.fallbackLo)}>{usd8(b.fallbackLo)}</span>} /></dd>
           <dt>Band age</dt>
           <dd>
@@ -108,11 +107,11 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
         <dl className="kv">
           <dt>Oracle phase</dt>
           <dd><R r={quote} f={(v) => PHASE_NAME[v.phase] ?? v.phase} /></dd>
-          <dt>Oracle price</dt>
+          <dt>Oracle price (replayed USD)</dt>
           <dd><R r={quote} f={(v) => <span title={usd8Exact(v.price)}>{usd8(v.price)}</span>} /></dd>
-          <dt>Borrow price (new loans)</dt>
+          <dt>Borrow price, new loans (replayed USD)</dt>
           <dd><R r={quote} f={(v) => <span title={usd8Exact(v.borrowPrice)}>{usd8(v.borrowPrice)}</span>} /></dd>
-          <dt>Liquidation price</dt>
+          <dt>Liquidation price (replayed USD)</dt>
           <dd><R r={quote} f={(v) => <span title={usd8Exact(v.liquidationPrice)}>{usd8(v.liquidationPrice)}</span>} /></dd>
           <dt>Risk level</dt>
           <dd><R r={quote} f={(v) => (v.riskLevel === 0 ? "NORMAL" : <span className="pill warn">{RISK_NAME[v.riskLevel] ?? v.riskLevel}</span>)} /></dd>
@@ -195,7 +194,7 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
                     <th>Asset</th>
                     <th>Checkpoint</th>
                     <th>Mode</th>
-                    <th className="r">Anchor</th>
+                    <th className="r">Anchor (replayed USD)</th>
                     <th className="r">lo</th>
                     <th className="r">hi</th>
                     <th>Source</th>
@@ -213,7 +212,7 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
                       <td className="r num" title={usd8Exact(e.lo)}>{usd8(e.lo)}</td>
                       <td className="r num" title={usd8Exact(e.hi)}>{usd8(e.hi)}</td>
                       <td className="muted">{e.signalUsed ? "signal" : "fallback"}</td>
-                      <td className="r"><a href={txUrl(e.txHash)} className="num">{e.txHash.slice(0, 10)}…</a></td>
+                      <td className="r"><TxHash hash={e.txHash} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -243,7 +242,7 @@ function Shadow({ d }: { d: WeekendData["shadow"] }) {
           <thead>
             <tr>
               <th>Ticker</th>
-              <th>Band for this window</th>
+              <th>Band for this window (replayed USD)</th>
             </tr>
           </thead>
           <tbody>

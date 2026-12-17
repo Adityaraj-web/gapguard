@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
           <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-8 px-4 sm:px-8">
-            <a href="/" className="flex items-center gap-2 py-3 no-underline" style={{ textDecoration: "none" }}>
+            <a href="/" className="plain flex items-center gap-2 py-3">
               <Mark />
               <span style={{ fontWeight: 600 }}>Gapguard</span>
             </a>

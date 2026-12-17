@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import type { PollerState } from "@/lib/poller";
 import type { Read } from "@/lib/state";
 import { intGroup, utc } from "@/lib/format";
-import { addressUrl } from "@/config/chain";
+import { useState } from "react";
+import { addressUrl, txUrl } from "@/config/chain";
 
 const hms = (ms: number) => new Date(ms).toISOString().slice(11, 19) + " UTC";
 
@@ -55,12 +56,12 @@ export const Dash = () => <span className="muted" aria-label="none">—</span>;
 
 export function Addr({ a, label }: { a: string; label?: string | null }) {
   return (
-    <a href={addressUrl(a)} className="num" style={{ textDecoration: "none" }} title={a}>
+    <span style={{ whiteSpace: "nowrap" }}>
       {label ? <span style={{ fontWeight: 600 }}>{label} </span> : null}
-      <span className="muted">
+      <a href={addressUrl(a)} className="mono" title={a}>
         {a.slice(0, 6)}…{a.slice(-4)}
-      </span>
-    </a>
+      </a>
+    </span>
   );
 }
 
@@ -79,3 +80,34 @@ export function PageTitle({ title, sub, children }: { title: string; sub: ReactN
     </div>
   );
 }
+
+/** A transaction hash: shortened text linked to the explorer, the full hash in its title, and a copy button. */
+export function TxHash({ hash }: { hash: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span style={{ whiteSpace: "nowrap" }}>
+      <a href={txUrl(hash)} className="mono" title={hash}>
+        {hash.slice(0, 10)}…{hash.slice(-6)}
+      </a>
+      <button
+        type="button"
+        className="copy"
+        aria-label={`Copy transaction hash ${hash}`}
+        onClick={() => {
+          navigator.clipboard?.writeText(hash).then(
+            () => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            },
+            () => setCopied(false),
+          );
+        }}
+      >
+        {copied ? "copied" : "copy"}
+      </button>
+    </span>
+  );
+}
+
+/** Testnet prices are replayed scenario prices in USD (F09 label). */
+export const PRICE_SRC = "replayed price, USD";

@@ -10,7 +10,8 @@ import { ADDR, type CrossAsset, type CrossData } from "@/lib/reads";
 import { tickOptions, type Terms } from "@/lib/crossview";
 import { biddingState, withdrawOpen, type Window } from "@/lib/schedule";
 import { MockUSDCAbi } from "@/generated/abi";
-import { CHAIN_ID, txUrl } from "@/config/chain";
+import { CHAIN_ID } from "@/config/chain";
+import { TxHash, PRICE_SRC } from "@/components/Live";
 import { fixed, usd8, utc, duration } from "@/lib/format";
 import type { Abi } from "viem";
 
@@ -159,6 +160,7 @@ export function BidForm({
           hasFirstBand: a.firstBand.status === "ok",
           listed: a.listed.status === "ok" && a.listed.value,
         });
+  const closed = !bidState.open; // asset, price and budget are disabled while no cross accepts bids
   const minBid = data.minBidBudget.status === "ok" ? data.minBidBudget.value : null;
   const onChain = chain === CHAIN_ID;
 
@@ -256,19 +258,20 @@ export function BidForm({
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className="lbl" htmlFor="bf-asset">Asset</label>
-          <select id="bf-asset" className="field w-full" value={assetIdx} onChange={(e) => setAssetIdx(Number(e.target.value))}>
+          <select id="bf-asset" className="field w-full" disabled={closed} value={assetIdx} onChange={(e) => setAssetIdx(Number(e.target.value))}>
             {data.assets.map((x, i) => (
               <option key={x.asset} value={i}>{x.ticker}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className="lbl" htmlFor="bf-tick">Highest price you pay (per token)</label>
-          <select id="bf-tick" className="field w-full" value={tick} onChange={(e) => setTick(Number(e.target.value))} disabled={!tm}>
+          <label className="lbl" htmlFor="bf-tick">Highest price you pay per token ({PRICE_SRC})</label>
+          <select id="bf-tick" className="field w-full" value={tick} onChange={(e) => setTick(Number(e.target.value))} disabled={!tm || closed}>
             {tm ? (
               opts.map((o) => (
                 <option key={o.tick} value={o.tick}>
                   {usd8(o.price)} · {o.tick === 0 ? "the floor" : `floor + ${o.tick} tick${o.tick === 1 ? "" : "s"}`}
+                  {closed && data.shown ? ` · last window ${data.shown.window.closureId}` : ""}
                 </option>
               ))
             ) : (
@@ -278,7 +281,7 @@ export function BidForm({
         </div>
         <div>
           <label className="lbl" htmlFor="bf-budget">Budget ({sym})</label>
-          <input id="bf-budget" className="field w-full" inputMode="decimal" value={budgetText} onChange={(e) => setBudgetText(e.target.value)} aria-describedby="bf-budget-h" />
+          <input id="bf-budget" className="field w-full" disabled={closed} inputMode="decimal" value={budgetText} onChange={(e) => setBudgetText(e.target.value)} aria-describedby="bf-budget-h" />
           <p id="bf-budget-h" className="meta mt-1 mb-0">
             {minBid !== null && dec !== null ? `at least ${fixed(minBid, dec, 2)} ${sym}` : ""}
           </p>
@@ -319,7 +322,7 @@ export function BidForm({
           {tx.hash && (
             <>
               {" "}
-              <a href={txUrl(tx.hash)} className="num">{tx.hash.slice(0, 14)}…</a>
+              <TxHash hash={tx.hash} />
             </>
           )}
         </p>
@@ -336,7 +339,7 @@ export function BidForm({
                 <tr>
                   <th>Bid</th>
                   <th>Asset</th>
-                  <th className="r">Price</th>
+                  <th className="r">Price (replayed USD)</th>
                   <th className="r">Budget ({sym})</th>
                   <th>Status</th>
                   <th className="r">Withdraw</th>

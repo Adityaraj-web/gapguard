@@ -9,7 +9,7 @@
   --raised: #f3f4f6;
   --border: #e5e7eb;
   --rule: #f0f1f3;
-  --control: #c9cdd3;
+  --control: #858a92; /* 3.5:1 on white, 3.3:1 on the ground: component boundary, WCAG 1.4.11 */
   --text: #111111;
   --muted: #5f6368;
   --accent: #1f6fc5;
@@ -36,7 +36,7 @@
     --raised: #212023;
     --border: #2a2a2e;
     --rule: #1f1e23;
-    --control: #4a4a4f;
+    --control: #707078; /* 3.8:1 on #131217, 3.6:1 on the ground */
     --text: #ffffff;
     --muted: #9a9ca2;
     --accent: #5b9be3;
@@ -76,8 +76,45 @@ data {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Links: underlined (not colour alone, WCAG 1.4.1), a thicker line on hover, the focus ring on keyboard focus. The
+   link ink is the text ink (≥ 15:1 in both themes); the line is the accent. The top bar's nav and wordmark are
+   navigation, marked by position and the accent selection line, and opt out with .plain. */
 a {
   color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+a.plain {
+  text-decoration: none;
+}
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+.copy {
+  height: 22px;
+  padding: 0 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.copy:hover {
+  border-color: var(--text);
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -119,20 +156,20 @@ a {
 /* key-value rows */
 .kv {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 0;
   margin: 0;
 }
 .kv dt {
   color: var(--muted);
   padding: 5px 16px 5px 0;
-  white-space: nowrap;
   border-top: 1px solid var(--rule);
 }
 .kv dd {
   margin: 0;
   padding: 5px 0;
   text-align: right;
+  white-space: nowrap;
   border-top: 1px solid var(--rule);
   font-variant-numeric: tabular-nums;
 }

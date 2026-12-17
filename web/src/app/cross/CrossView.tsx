@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { usePoll, useNow } from "@/hooks/usePoll";
-import { Addr, Freshness, PageTitle, R, Skeleton } from "@/components/Live";
+import { Addr, Freshness, PageTitle, R, Skeleton, PRICE_SRC } from "@/components/Live";
 import { loadCross, roleOf, type CrossAsset, type CrossData, type Reader } from "@/lib/reads";
 import { crossIdOf, type Pinned } from "@/lib/chain";
 import { crossTerms, previewClear, type Terms } from "@/lib/crossview";
@@ -54,7 +54,7 @@ function Ladder({ a, tm, r, dec, sym }: { a: CrossAsset; tm: Terms; r: Result | 
     <table className="tbl" aria-label={`${a.ticker} order book by price tick`}>
       <thead>
         <tr>
-          <th className="r">Price</th>
+          <th className="r">Price (replayed USD)</th>
           <th style={{ width: "45%" }}>Budget at this price</th>
           <th className="r">Bids</th>
           {r && <th>If it cleared now</th>}
@@ -104,8 +104,8 @@ function clearedSentence(c: { result: Result; reserve: bigint; oraclePrice: bigi
   if (r.mode === MODE.EXPIRED) return `${m}: the cross ended without a clear.`;
   if (r.mode === MODE.NOT_REOPENED) return `${m}: the feed had not reopened by the clear, so nothing was sold (${sold(r.supply)} enlisted).`;
   if (r.mode === MODE.NO_DEMAND)
-    return `Cleared ${m}: no bid at or above the reserve ${usd8(c.reserve)}; ${sold(r.supply)} went back to the market for the fallback path.`;
-  return `Cleared ${m} at ${usd8(r.price)}: sold ${sold(r.sold)} of ${sold(r.supply)} and raised ${money(r.raised)}; reserve ${usd8(c.reserve)} from the oracle price ${usd8(c.oraclePrice)}. ${MODE_WORDS[r.mode] ?? ""}.`;
+    return `Cleared ${m}: no bid at or above the reserve ${usd8(c.reserve)} (${PRICE_SRC}); ${sold(r.supply)} went back to the market for the fallback path.`;
+  return `Cleared ${m} at ${usd8(r.price)}: sold ${sold(r.sold)} of ${sold(r.supply)} and raised ${money(r.raised)}; reserve ${usd8(c.reserve)} from the oracle price ${usd8(c.oraclePrice)} (${PRICE_SRC}). ${MODE_WORDS[r.mode] ?? ""}.`;
 }
 
 function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Terms | null; t: number; live: boolean }) {
@@ -141,9 +141,9 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
       </div>
 
       <dl className="kv mb-4">
-        <dt>Floor {tm?.source === "first band" ? "(fixed when the cross opens)" : ""}</dt>
+        <dt>Floor (replayed USD){tm?.source === "first band" ? ", fixed when the cross opens" : ""}</dt>
         <dd>{tm ? <span title={usd8Exact(tm.floor)}>{usd8(tm.floor)}</span> : <span className="muted">no band yet</span>}</dd>
-        <dt>Tick</dt>
+        <dt>Tick (USD)</dt>
         <dd>{tm ? usd8(tm.tickSize) : <span className="muted">—</span>}</dd>
         <dt>Supply (enlisted collateral)</dt>
         <dd>{c ? <span title={tokenExact(c.supply)}>{sold(c.supply)}</span> : <span className="muted">—</span>}</dd>
@@ -160,10 +160,10 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
           {r.mode === MODE.NO_SUPPLY ? (
             "If it cleared now: nothing to sell yet. Lots appear when positions are enlisted after the feed reopens."
           ) : r.mode === MODE.NO_DEMAND ? (
-            `If it cleared now: no bid at or above the ${preview.reserveKnown ? `reserve ${usd8(preview.solved.reserve)}` : "floor"}, so nothing would sell.`
+            `If it cleared now: no bid at or above the ${preview.reserveKnown ? `reserve ${usd8(preview.solved.reserve)} (${PRICE_SRC})` : "floor"}, so nothing would sell.`
           ) : (
             <>
-              If it cleared now: {MODE_NAME[r.mode]} at <strong style={{ fontWeight: 600 }}>{usd8(r.price)}</strong>, selling {sold(r.sold)} of{" "}
+              If it cleared now: {MODE_NAME[r.mode]} at <strong style={{ fontWeight: 600 }}>{usd8(r.price)}</strong> ({PRICE_SRC}), selling {sold(r.sold)} of{" "}
               {sold(r.supply)} for {fixed(r.raised, dec, 2)} {sym}. {MODE_WORDS[r.mode] ?? ""}.{" "}
               {preview.reserveKnown
                 ? `Reserve ${usd8(preview.solved.reserve)} from the oracle's liquidation price.`
@@ -211,10 +211,10 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
               <tr>
                 <th>Bid</th>
                 <th>Bidder</th>
-                <th className="r">Price</th>
+                <th className="r">Price (replayed USD)</th>
                 <th className="r">Budget ({sym})</th>
                 <th>Status</th>
-                <th className="r">{cleared ? "Gets · spends · refund" : ""}</th>
+                {cleared && <th className="r" title="collateral received, USDC spent, USDC refunded">Fill</th>}
               </tr>
             </thead>
             <tbody>
@@ -225,7 +225,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
                   <td className="r num">{usd8(tickPrice(tm.floor, tm.tickSize, bid.tick))}</td>
                   <td className="r num">{fixed(bid.budget, dec, 2)}</td>
                   <td>{["none", "active", "withdrawn", "claimed"][bid.status] ?? bid.status}</td>
-                  <td className="r num">{cleared && bid.status === 1 ? <R r={pv} f={(v) => `${sold(v.collateral)} · ${fixed(v.spent, dec, 2)} · ${fixed(v.refund, dec, 2)}`} /> : null}</td>
+                  {cleared && <td className="r num">{bid.status === 1 ? <R r={pv} f={(v) => <><div>gets {sold(v.collateral)}</div><div className="meta">spends {fixed(v.spent, dec, 2)} · refund {fixed(v.refund, dec, 2)} {sym}</div></>} /> : <span className="muted">—</span>}</td>}
                 </tr>
               ))}
             </tbody>

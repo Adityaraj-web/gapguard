@@ -16,7 +16,7 @@ export function Nav() {
   return (
     <nav aria-label="Pages" className="nav flex gap-6 overflow-x-auto">
       {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={norm(path) === l.href ? "page" : undefined}>
+        <Link key={l.href} href={l.href} className="plain" aria-current={norm(path) === l.href ? "page" : undefined}>
           {l.label}
         </Link>
       ))}
