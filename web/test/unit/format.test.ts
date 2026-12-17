@@ -70,3 +70,20 @@ describe("addresses and time", () => {
     expect(et(1797515442)).toBe("2026-12-17 08:50:42 ET");
   });
 });
+
+describe("bps1 and ratio1: percentages to one decimal (spec §5), half up on the tenth, integer maths", () => {
+  it("bps1", async () => {
+    const { bps1 } = await import("@/lib/format");
+    expect([6500, 550, 1000, 8000, 490, 986, 985, 984, 0].map(bps1)).toEqual([
+      "65.0%", "5.5%", "10.0%", "80.0%", "4.9%", "9.9%", "9.9%", "9.8%", "0.0%",
+    ]);
+  });
+  it("ratio1 on bigints (band width / anchor), checked on the live AMZN and TSLA bands of window 90000004", async () => {
+    const { ratio1 } = await import("@/lib/format");
+    expect(ratio1(25_659_000_000n - 24_429_000_000n, 25_087_000_000n)).toBe("4.9%"); // 4.903%
+    expect(ratio1(36_651_000_000n - 33_195_000_000n, 35_045_000_000n)).toBe("9.9%"); // 9.861%
+    expect(ratio1(1n, 20n)).toBe("5.0%");
+    expect(ratio1(1n, 2000n)).toBe("0.1%"); // 0.05% rounds half up
+    expect(ratio1(1n, 0n)).toBe("—");
+  });
+});

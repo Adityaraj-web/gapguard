@@ -84,6 +84,19 @@ export const isLiquidatable = (hf: bigint): boolean => hf < WAD;
 
 // ---------------------------------------------------------------- misc
 
+/** Basis points (integer) as a percentage to one decimal, half up on the tenth. */
+export function bps1(bps: number): string {
+  const tenths = Math.floor((bps + 5) / 10);
+  return `${Math.floor(tenths / 10)}.${tenths % 10}%`;
+}
+
+/** num / den as a percentage to one decimal, half up on the tenth, in bigint (no float). */
+export function ratio1(num: bigint, den: bigint): string {
+  if (den <= 0n) return "—";
+  const tenths = (2n * num * 1000n + den) / (2n * den);
+  return `${tenths / 10n}.${tenths % 10n}%`;
+}
+
 export const pct1 = (x: number): string => `${(x * 100).toFixed(1)}%`;
 export const shortAddr = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const intGroup = (n: number | bigint): string => group(n.toString());

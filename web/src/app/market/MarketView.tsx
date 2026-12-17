@@ -3,7 +3,7 @@ import { usePoll } from "@/hooks/usePoll";
 import { Addr, Freshness, PageTitle, R, Skeleton } from "@/components/Live";
 import { loadMarket, STOCKS, tickerOf, type MarketData, type Quote, type CollateralConfig } from "@/lib/reads";
 import { borrowCapacity, healthFactor, riskCf, RISK_NAME, type Coll } from "@/lib/position";
-import { fixed, hf4, isLiquidatable, HF_NO_DEBT, tokenAmt, tokenExact } from "@/lib/format";
+import { bps1, fixed, hf4, isLiquidatable, HF_NO_DEBT, tokenAmt, tokenExact } from "@/lib/format";
 import type { Read } from "@/lib/state";
 
 const load = (rd: Parameters<typeof loadMarket>[0]) => loadMarket(rd);
@@ -176,7 +176,7 @@ function Assets({ d }: { d: MarketData }) {
     <section className="panel" aria-labelledby="assets">
       <div className="panel-h">
         <h2 id="assets">Collateral</h2>
-        <R r={d.stressCfMultiplierBps} f={(v) => <span className="meta">STRESS multiplies the CF by {(Number(v) / 100).toFixed(0)}%</span>} />
+        <R r={d.stressCfMultiplierBps} f={(v) => <span className="meta">STRESS multiplies the CF by {bps1(Number(v))}</span>} />
       </div>
       <table className="tbl">
         <thead>
@@ -193,9 +193,9 @@ function Assets({ d }: { d: MarketData }) {
             <tr key={a.asset}>
               <td style={{ fontWeight: 600 }}>{a.ticker}</td>
               <td><R r={a.quote} f={(q: Quote) => (q.riskLevel === 0 ? "NORMAL" : <span className="pill warn">{RISK_NAME[q.riskLevel]}</span>)} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{(Number(c.collateralFactor) / 100).toFixed(2)}%</span>} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{(Number(c.maxLiquidationBonus) / 100 - 100).toFixed(2)}%</span>} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{(Number(c.liquidationFee) / 100).toFixed(2)}%</span>} /></td>
+              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.collateralFactor))}</span>} /></td>
+              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.maxLiquidationBonus) - 10_000)}</span>} /></td>
+              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.liquidationFee))}</span>} /></td>
             </tr>
           ))}
         </tbody>

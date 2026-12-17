@@ -5,7 +5,7 @@ import { BandFigure } from "@/components/BandFigure";
 import { loadWeekend, BAND_MODE, PHASE_NAME, checkpointName, tickerOf, ADDR, type Band, type Quote, type WeekendData } from "@/lib/reads";
 import { bandHistory, type BandEvent, type Pinned } from "@/lib/chain";
 import { phaseAt, nextBoundary, boundaries, type Window } from "@/lib/schedule";
-import { duration, et, intGroup, usd8, usd8Exact, utc } from "@/lib/format";
+import { duration, et, intGroup, ratio1, usd8, usd8Exact, utc } from "@/lib/format";
 import { failed, type Read } from "@/lib/state";
 import type { Reader } from "@/lib/reads";
 import { RISK_NAME } from "@/lib/position";
@@ -42,10 +42,7 @@ const when = (t: number) => (
   </>
 );
 
-function bandWidth(b: Band) {
-  const bps = Number(((b.hi - b.lo) * 1_000_000n) / b.anchor) / 10_000;
-  return `${bps.toFixed(2)}% of anchor`;
-}
+const bandWidth = (b: Band) => `${ratio1(b.hi - b.lo, b.anchor)} of anchor`;
 
 function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
   live: boolean;
