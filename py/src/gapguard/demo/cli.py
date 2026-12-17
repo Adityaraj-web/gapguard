@@ -103,8 +103,9 @@ def _chain_cmd(args) -> int:
             from gapguard.demo import l1
             gp = cx.rpc.gas_price()
             rep = budget.live_report(l1.costs(l1.transactions(), l1.Pricer(cx.rpc)), gp,
-                                     balances={r: cx.rpc.balance(a) for r, a in cx.wallets.items()})
-            tg = rep["budget_wei_per_wallet"]
+                                     balances={r: cx.rpc.balance(a) for r, a in cx.wallets.items()},
+                                     max_fee=l1.live_max_fee(cx.rpc)["maxFee"])
+            tg = rep["fund_target_wei_per_wallet"]      # budget; the CRE wallet: + one write's upfront (10M × maxFee)
             bal = runner.fund(cx, {r: tg.get(r, 0) for r in cx.wallets if r != "deployer"}, tg.get("deployer", 0))
         print(json.dumps(bal, indent=1))
     elif args.sub == "run":
@@ -122,7 +123,8 @@ def _chain_cmd(args) -> int:
 
 def _budget(args) -> int:
     """Offline: Anvil gas × the D3 gas price × 3 → runs/anvil/budget.json. --live (read-only on 46630): per
-    transaction Anvil exec + live L1 gas (NodeInterface eth_call), × eth_gasPrice × 3, against every wallet's
+    transaction Anvil exec + live L1 gas (NodeInterface eth_call), × eth_gasPrice × 3, the upfront floors at
+    maxFee = 2 × base fee + eth_maxPriorityFeePerGas (CRE: gasLimit 10M per write), against every wallet's
     eth_getBalance at the same block → runs/testnet/budget.json."""
     import json
     import os
@@ -141,7 +143,9 @@ def _budget(args) -> int:
         from gapguard.demo import runner
         wallets, _ = runner.testnet_wallets()
         bal = {r: int(rpc.call("eth_getBalance", [a, tag]), 16) for r, a in wallets.items()}
-        rep = budget.live_report(rows, gp, balances=bal)
+        fee = l1.live_max_fee(rpc, block=tag)
+        rep = budget.live_report(rows, gp, balances=bal, max_fee=fee["maxFee"])
+        rep["max_fee_reads"] = fee
         rep["block"] = {"number": int(tag, 16), "timestamp": int(blk["timestamp"], 16)}
         rep["gas_price_source"] = f"eth_gasPrice on 46630 at block {int(tag, 16)} (read-only)"
         rep["node_interface"] = pr.facts

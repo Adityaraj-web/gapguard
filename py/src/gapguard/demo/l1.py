@@ -12,8 +12,12 @@ is execution gas only.
 - `Pricer`: NodeInterface (0x…C8) `gasEstimateL1Component(to, contractCreation, data)` by read-only eth_call, cached
   per input for `ttl` seconds.
 - `costs`: per transaction, Anvil execution gas + live L1 gas = total.
-- `UPFRONT`: what a sender must hold for one transaction: forge and cast set gasLimit = estimate × 1.3 and
-  maxFeePerGas = 2 × base fee + tip (tip 0 on 46630), and the node requires balance ≥ gasLimit × maxFeePerGas.
+- Upfront: the node accepts a transaction only if balance ≥ gasLimit × maxFeePerGas + value. Every sender of ours
+  gets maxFeePerGas = 2 × the latest base fee + tip (`max_fee`; tip from eth_maxPriorityFeePerGas, 0 on 46630):
+  forge and cast by alloy's default estimator, the CRE CLI by go-ethereum's bind (v1.17.4 base.go createDynamicTx,
+  basefeeWiggleMultiplier 2). The gas limit differs: forge sets its estimate × 1.3 (`gas_limit`), our cast send
+  passes (exec + live L1) × 1.3, and the CRE simulator (chainlink core/capabilities/fakes/evm_chain.go WriteReport)
+  passes the workflow config's gasLimit for the report's kind, 10M, far above any estimate (`cre_floor`).
 """
 from __future__ import annotations
 
@@ -29,7 +33,8 @@ from gapguard.demo import chain as CH
 
 NODE_INTERFACE = "0x00000000000000000000000000000000000000C8"
 SEL_L1 = "0x" + keccak(text="gasEstimateL1Component(address,bool,bytes)")[:4].hex()
-UPFRONT = 2.6                      # gas limit × 1.3 (forge -g 130, cast) × maxFeePerGas 2 × base fee
+BASEFEE_MULTIPLIER = 2             # maxFeePerGas = 2 × base fee + tip (alloy default estimator; go-ethereum bind)
+CRE_STEPS = ("cre band freeze", "cre band mid", "cre band late", "cre band resume", "cre enlist", "cre clear")
 RUNS = paths.PY / "demo" / "runs" / "anvil"
 CALLDATA = RUNS / "calldata.json"
 BROADCASTS = (paths.REPO / "contracts" / "broadcast-dry", paths.REPO / "contracts" / "broadcast")   # dry runs: -dry
@@ -190,6 +195,58 @@ def step_totals(rows: list[dict], key: str = "total") -> dict[str, dict[tuple, i
     return out
 
 
-def preflight_need(rows: list[dict], gas_price: int) -> dict[str, int]:
-    """Per role: its largest step (Σ exec + L1 over the step's transactions) × gas price × UPFRONT."""
-    return {r: int(max(s.values()) * gas_price * UPFRONT) for r, s in step_totals(rows).items()}
+def max_fee(base_fee: int, tip: int) -> int:
+    return BASEFEE_MULTIPLIER * base_fee + tip
+
+
+def live_max_fee(rpc, block: str = "latest") -> dict:
+    """Read-only: the maxFeePerGas every sender of ours will set now (latest base fee, eth_maxPriorityFeePerGas)."""
+    base = int(rpc.block(block)["baseFeePerGas"], 16)
+    tip = int(rpc.call("eth_maxPriorityFeePerGas", []), 16)
+    return {"baseFee": base, "tip": tip, "maxFee": max_fee(base, tip)}
+
+
+def upfront_floor(txs: list[tuple[int, int]]) -> int:
+    """txs: (cost, upfront) per transaction in send order. The balance needed before the first one so that each
+    passes the node's check (balance ≥ its upfront) after the earlier ones have spent their cost."""
+    need = spent = 0
+    for cost, up in txs:
+        need = max(need, spent + up)
+        spent += cost
+    return need
+
+
+def cre_step(step: str) -> str:
+    """'cre band freeze: 2 band(s), …' (dry-run record) or 'cre band freeze' (testnet step) → 'cre band freeze'."""
+    s = step.split(":", 1)[0].strip()
+    if s not in CRE_STEPS:
+        raise ValueError(f"{step!r} is not a CRE step")
+    return s
+
+
+def cre_limit(step: str, limits: dict) -> int:
+    """The workflow config's gasLimit for the report kind a CRE step writes (band 1, enlist 2, clear 3)."""
+    s = cre_step(step)
+    return int(limits["band" if s.startswith("cre band") else s.split()[1]])
+
+
+def cre_floor(rows: list[dict], at_step: str, gas_price: int, max_fee_wei: int, limits: dict) -> int:
+    """What the CRE wallet must hold before at_step of a run: rows are that run's CRE writes (l1.costs, any order),
+    from at_step on each sends gasLimit(kind) × maxFee upfront and spends its estimated cost (exec + L1) × gas
+    price. At least one write of at_step's own kind, even if the dry run had none."""
+    i0 = CRE_STEPS.index(cre_step(at_step))
+    rem = sorted((r for r in rows if CRE_STEPS.index(cre_step(r["step"])) >= i0),
+                 key=lambda r: CRE_STEPS.index(cre_step(r["step"])))
+    txs = [(r["total"] * gas_price, cre_limit(r["step"], limits) * max_fee_wei) for r in rem]
+    return max(upfront_floor(txs), cre_limit(at_step, limits) * max_fee_wei)
+
+
+def forge_need(rows: list[dict], max_fee_wei: int) -> dict[str, int]:
+    """Per role: its largest step at forge's upfront, Σ over the step's transactions of gasLimit (estimate × 1.3)
+    × maxFee. The whole step's sum, not the sequence floor: forge script sends a step as one batch."""
+    per: dict[str, dict[tuple, int]] = {}
+    for r in rows:
+        d = per.setdefault(r["role"], {})
+        k = (r["run"], r["step"])
+        d[k] = d.get(k, 0) + gas_limit(r["total"], 0) * max_fee_wei
+    return {role: max(s.values()) for role, s in per.items()}

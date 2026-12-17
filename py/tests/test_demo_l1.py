@@ -26,6 +26,8 @@ class NodeRpc:
         self.balances, self.calls = balances or {}, 0
 
     def call(self, m, p=None):
+        if m == "eth_maxPriorityFeePerGas":
+            return "0x0"
         assert m == "eth_call" and p[0]["to"].lower() == L1.NODE_INTERFACE.lower()
         assert p[0]["data"].startswith(L1.SEL_L1)
         self.calls += 1
@@ -35,6 +37,9 @@ class NodeRpc:
 
     def gas_price(self):
         return self.gp
+
+    def block(self, tag="latest"):
+        return {"baseFeePerGas": hex(self.basefee)}
 
     def balance(self, a):
         return self.balances.get(a.lower(), 0)
@@ -113,23 +118,23 @@ def test_rebuilt_cre_calls_have_the_delivered_shape():
     assert len(bytes.fromhex(enl["input"][2:])) > len(bytes.fromhex(clr["input"][2:]))
 
 
-def test_preflight_needs_the_worst_step_total_times_upfront():
+def test_preflight_forge_sender_needs_its_worst_step_at_gas_limit_times_max_fee():
     rows = _rows()
     rpc = NodeRpc(per_byte=10, base=1000, gp=10_000_000, balances={B: 10**18})
     pf = RN.testnet_preflight(rpc, {"deployer": A, "cre": B}, rows, pricer=L1.Pricer(rpc, clock=lambda: 0.0))
-    need_cre = int(601_200 * 10_000_000 * L1.UPFRONT)            # worst cre step: clear
-    rpc.balances = {B: need_cre - 1}
+    need = L1.gas_limit(1_001_500, 0) * 2 * 10_000_000            # (exec + L1) × 1.3 × maxFee (2 × base fee)
+    rpc.balances = {A.lower(): need - 1}
     with pytest.raises(GS.Short) as e:
-        pf("cre clear", [B])
-    assert str(need_cre) in str(e.value)
-    rpc.balances = {B: need_cre}
-    pf("cre clear", [B])                                        # the unfunded deployer is not a sender here
-    with pytest.raises(GS.Short):
         pf("deploy", [A])
+    assert str(need) in str(e.value)
+    rpc.balances = {A.lower(): need}
+    pf("deploy", [A])
+    pf("seed", [B.upper().replace("0X", "0x")[:2] + "ff" * 20])  # not one of our wallets: nothing to check
 
 
-def test_upfront_factor_is_forge_defaults():
-    assert L1.UPFRONT == 2.6                                     # gas limit ×1.3, maxFee = 2 × base fee
+def test_upfront_rule_is_forge_and_bind_defaults():
+    assert L1.BASEFEE_MULTIPLIER == 2                            # maxFee = 2 × base fee + tip
+    assert L1.gas_limit(1000, 0) == 1300                         # forge -g 130
 
 
 # ---------------------------------------------------------------- outputs: live budget never overwrites the Anvil one

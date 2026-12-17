@@ -77,30 +77,70 @@ def refuse_foreign_forge_files(wallets: dict[str, str], root: Path | None = None
                          "first:\n" + "\n".join(f"  contracts/{d.relative_to(base)}" for d in bad))
 
 
-def testnet_preflight(rpc, wallets: dict[str, str], rows: list[dict], pricer=None):
-    """E6/Q18: before every testnet send, each sender must hold its largest step's total gas (per transaction: Anvil
-    execution gas + the live L1 gas of the same calldata, NodeInterface, cached 60 s) × the live gas price ×
-    l1.UPFRONT (gas limit × 1.3, maxFeePerGas 2 × base fee); otherwise stop before anything is sent. rows:
-    l1.transactions(). Only the senders are checked, so deploy and fund run before the other wallets hold ETH."""
-    from gapguard.demo import l1 as L1
-    role_of = {STP.akey(a): r for r, a in wallets.items()}
-    pricer = pricer or L1.Pricer(rpc)
-    by_role: dict[str, list[dict]] = {}
-    for r in rows:
-        by_role.setdefault(r["role"], []).append(r)
+def _written_cre_limits() -> dict:
+    """gasLimit of the config the runner wrote for this run (run.sh demo reads the same file)."""
+    return json.loads(WC.config_path("demo").read_text())["gasLimit"]
 
-    def check(step: str, senders: list[str]) -> None:
-        gp = rpc.gas_price()
-        need = {}
-        have = {}
+
+class Preflight:
+    """E6/Q18: before every testnet send, each sender must pass the node's upfront check, balance ≥ gasLimit ×
+    maxFeePerGas, with maxFee = 2 × the live base fee + tip (l1.live_max_fee). Per sender:
+    - CRE (`cre …` steps): l1.cre_floor over the run's remaining CRE writes, gasLimit from the config the runner
+      wrote (10M per write), costs = dry-run execution + live L1 gas × the live gas price.
+    - cast send (gas_limit given): that gas limit × maxFee.
+    - forge: its largest step, Σ (exec + live L1) × 1.3 × maxFee (l1.forge_need).
+    L1 gas comes from NodeInterface (cached 60 s). Otherwise stop before anything is sent. rows: l1.transactions().
+    Only the senders are checked, so deploy and fund run before the other wallets hold ETH. `run` names the
+    scenario whose CRE writes remain; runner.run sets it."""
+
+    def __init__(self, rpc, wallets: dict[str, str], rows: list[dict], pricer=None, cre_limits=None):
+        self.rpc = rpc
+        self.role_of = {STP.akey(a): r for r, a in wallets.items()}
+        self.pricer = pricer or L1.Pricer(rpc)
+        self.cre_limits = cre_limits or _written_cre_limits
+        self.by_role: dict[str, list[dict]] = {}
+        for r in rows:
+            self.by_role.setdefault(r["role"], []).append(r)
+        self.run: str | None = None
+
+    def _need(self, step: str, role: str, gp: int, mf: int, gas_limit: int | None, limits) -> tuple[int, str]:
+        if gas_limit is not None:
+            return gas_limit * mf, f"gasLimit {gas_limit:,} × maxFee {mf}"
+        if role == "cre" and step.startswith("cre "):
+            if self.run is None:
+                raise RuntimeError(f"preflight: CRE step {step!r} outside a scenario run")
+            lim = limits or self.cre_limits()
+            rows = L1.costs([r for r in self.by_role.get("cre", []) if r["run"] == self.run], self.pricer)
+            return (L1.cre_floor(rows, step, gp, mf, lim),
+                    f"gasLimit {L1.cre_limit(step, lim):,} × maxFee {mf} + the run's remaining CRE writes")
+        if role in self.by_role:
+            return L1.forge_need(L1.costs(self.by_role[role], self.pricer), mf)[role], f"forge, maxFee {mf}"
+        return 0, ""
+
+    def __call__(self, step: str, senders: list[str], gas_limit: int | None = None, limits=None,
+                 label: str | None = None) -> None:
+        gp = self.rpc.gas_price()
+        mf = L1.live_max_fee(self.rpc)["maxFee"]
+        need, have = {}, {}
         for a in dict.fromkeys(STP.akey(x) for x in senders):
-            role = role_of.get(a)
-            if role in by_role:
-                label = f"{role} {a}"
-                need[label] = L1.preflight_need(L1.costs(by_role[role], pricer), gp)[role]
-                have[label] = rpc.balance(a)
-        GS.preflight(step, need, 1, have, factor=1)
-    return check
+            role = self.role_of.get(a)
+            if role is None:
+                continue
+            n, why = self._need(step, role, gp, mf, gas_limit, limits)
+            if n:
+                k = f"{role} {a} ({why})"
+                need[k], have[k] = n, self.rpc.balance(a)
+        GS.preflight(label or step, need, 1, have, factor=1)
+
+    def run_start(self, sid: str, cre: str) -> None:
+        """Before a run touches the chain: the CRE wallet must cover every CRE write of the run, at the gas limits
+        the runner is about to write (a stop at the first band would abandon a scheduled window)."""
+        self.run = sid
+        self(L1.CRE_STEPS[0], [cre], limits=WC.GAS_LIMIT, label=f"start of run {sid} (CRE floor)")
+
+
+def testnet_preflight(rpc, wallets: dict[str, str], rows: list[dict], pricer=None, cre_limits=None) -> Preflight:
+    return Preflight(rpc, wallets, rows, pricer=pricer, cre_limits=cre_limits)
 
 
 def live_testnet_gas_price() -> dict:
@@ -193,7 +233,10 @@ def run(cx: Ctx, sid: str, stop_on_mismatch: bool = True) -> dict:
     out_dir = cx.runs / sid
     log(f"[{SC.LABEL}]\nscenario {sid}: {cx.mode} on {cx.network}")
     _write(out_dir / "prediction.json", pred)
+    if isinstance(x.preflight, Preflight):                     # testnet: CRE floor before anything is sent
+        x.preflight.run_start(sid, cx.w("cre"))
 
+    _await_previous_window(cx, ch)                             # a rerun after a stop: the old window must be over
     _reset_if_needed(cx, ch)
     if cx.dry:
         _fork_faucet(cx, ch)                                   # fork only: one faucet claim (5 TSLA, 5 AMZN)
@@ -418,6 +461,23 @@ def _claims(cx: Ctx, ch: OB.Chain) -> None:
     for who, ids in by.items():
         cx.x.step(f"claims {who[:8]}", cx.x.forge, "script/Demo.s.sol:Demo", "claims(string,address,uint256[])",
                   [cx.network, who, "[" + ",".join(map(str, ids)) + "]"], [who])
+
+
+def rerun_wait(now: int, last_cross_ends: int | None) -> int | None:
+    """The time to wait for before a run starts: the last scheduled window's crossEndsAt while it is still current
+    (BandRegistry.windowAt: t < crossEndsAt), else None. A run that stopped after schedule-demo leaves its window
+    behind, unused; the next window must start at or after its crossEndsAt (WindowOrder), and the reset must not
+    run inside it."""
+    return last_cross_ends if last_cross_ends is not None and now < last_cross_ends else None
+
+
+def _await_previous_window(cx: Ctx, ch: OB.Chain) -> None:
+    n = ch.view("BandRegistry", "windowCount")
+    last = ch.view("BandRegistry", "windowAtIndex", n - 1) if n else None
+    t = rerun_wait(cx.rpc.now(), last["crossEndsAt"] if last else None)
+    if t is not None:
+        cx.log(f"  window {last['closureId']} is still current: waiting until its crossEndsAt {t}")
+        cx.x.until(t)
 
 
 def _reset_if_needed(cx: Ctx, ch: OB.Chain, force: bool = False) -> None:

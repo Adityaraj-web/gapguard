@@ -313,10 +313,14 @@ class Exec:
         return account_of(addr, self.accounts, self.roles)
 
     # ------------------------------------------------------------ forge
-    def _pre(self, senders: list[str]) -> None:
-        """Raises gas.Short before anything is sent if a sender of this send holds too little (testnet)."""
+    def _pre(self, senders: list[str], gas_limit: int | None = None) -> None:
+        """Raises gas.Short before anything is sent if a sender of this send holds too little (testnet). gas_limit:
+        the limit we pass ourselves (cast send), checked as gas_limit × maxFee."""
         if self.preflight:
-            self.preflight(self._step, [akey(a) for a in senders])
+            if gas_limit is None:
+                self.preflight(self._step, [akey(a) for a in senders])
+            else:
+                self.preflight(self._step, [akey(a) for a in senders], gas_limit=gas_limit)
 
     def redact(self, text: str) -> str:
         """The RPC URL may carry a key: never shown in an error or log."""
@@ -446,7 +450,7 @@ class Exec:
     def send_expect_revert(self, role: str, to: str, data: str, gas: int) -> dict:
         """The over-borrow evidence tx (Q10), dry and testnet: sent with an explicit gas limit (runner.overborrow_gas);
         its receipt must be status 0."""
-        self._pre([self.role(role)])
+        self._pre([self.role(role)], gas_limit=gas)
         if self.mode == "dry":
             tx = {"from": self.role(role), "to": to, "data": data, "gas": hex(gas),
                   **dry_fee_fields(int(self.rpc.block("latest")["baseFeePerGas"], 16), self.tip)}

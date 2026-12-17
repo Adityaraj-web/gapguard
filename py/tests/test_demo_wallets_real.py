@@ -111,6 +111,13 @@ def test_preflight_with_real_wallets_accepts_any_address_form():
         def gas_price(self):
             return 10_000_000
 
+        def block(self, tag="latest"):
+            return {"baseFeePerGas": hex(10_000_000)}
+
+        def call(self, m, p=None):
+            assert m == "eth_maxPriorityFeePerGas"
+            return "0x0"
+
         def balance(self, a):
             self.asked.append(a)
             return 10**18
@@ -143,8 +150,10 @@ def test_live_report_uses_each_wallets_balance_like_fund():
     rep = BG.live_report(rows, gp, balances=bal)
     b = rep["budget_wei_per_wallet"]
     assert rep["have_wei_per_wallet"] == bal and rep["have_wei"] == 3 * 10**16
-    assert rep["top_up_wei_per_wallet"] == {"b1": max(0, b["b1"] - 10**15), "cre": b["cre"]}
-    assert rep["deployer_needs_wei"] == b["deployer"] + b["cre"] + max(0, b["b1"] - 10**15)
+    t = rep["fund_target_wei_per_wallet"]
+    assert t["cre"] == b["cre"] + 10_000_000 * 2 * gp                # budget + one CRE write's upfront
+    assert rep["top_up_wei_per_wallet"] == {"b1": max(0, t["b1"] - 10**15), "cre": t["cre"]}
+    assert rep["deployer_needs_wei"] == t["deployer"] + t["cre"] + max(0, t["b1"] - 10**15)
     assert rep["ok"] is True
     rep = BG.live_report(rows, gp, balances={**bal, "deployer": 0})
     assert rep["ok"] is False and rep["spare_wei"] < 0

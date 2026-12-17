@@ -88,11 +88,27 @@ Gas price 0.01 gwei, `eth_maxPriorityFeePerGas` 0 throughout. The deployer holds
 at any price seen except the 3× margin at the peak (short 0.0003 ETH). Calldata on testnet differs from the dry run
 only in addresses and values, not in size.
 
-**Preflight** (before every testnet send, E6/Q18): each sender must hold its largest step's Σ (execution + live L1
-gas, priced at that moment, cached 60 s) × the live gas price × 2.6. The 2.6 is forge's and cast's upfront check: gas
-limit = estimate × 1.3 and maxFeePerGas = 2 × base fee; the node requires balance ≥ gas limit × maxFeePerGas.
-Otherwise the run stops before anything is sent. At the peak this asks the deployer for 0.0129 ETH before the deploy
-step, against a 0.0181 ETH budget.
+**Preflight** (before every testnet send, E6/Q18): every sender must pass the node's upfront check,
+balance ≥ gas limit × maxFeePerGas (+ value), per transaction. maxFeePerGas = 2 × the latest base fee + tip
+(`eth_maxPriorityFeePerGas`, 0 on 46630), read live, for every sender of ours: forge and cast by alloy's default
+estimator, the CRE CLI by go-ethereum's bind (v1.17.4 `base.go` `createDynamicTx`, `basefeeWiggleMultiplier = 2`).
+The gas limit is where they differ:
+- **forge**: its estimate × 1.3. Need = the sender's largest step, Σ (execution + live L1 gas) × 1.3 × maxFee.
+- **cast** (over-borrow): the limit we pass, (execution + live L1) × 1.3. Need = that limit × maxFee.
+- **CRE**: the CRE simulator (`chainlink` `core/capabilities/fakes/evm_chain.go` `WriteReport`, at the commit CRE
+  CLI v1.42.0 pins) passes only the workflow config's `gasLimit` for the report's kind, **10,000,000**, read from the
+  `config/demo.json` the runner wrote. Need = the largest point of the run's remaining CRE writes, each needing
+  10M × maxFee on top of what the earlier ones spent (exec + live L1 gas × gas price): about 10M × maxFee + the run's
+  other writes. At 0.01 gwei: **2.11e14 wei** before 2026-11-20 (2.36e14 for 2020-03-13, 2.33e14 for 2025-04-04).
+  The runner checks it at the start of every run, before the reset, and again before each CRE step.
+
+Otherwise the run stops before anything is sent. Until 2026-12-17 the preflight asked every sender for its largest
+step × gas price × 2.6, which is forge's rule; for the CRE wallet that was 2.57e13 wei, 8× too little (deviation 6).
+
+`budget --live` reports these needs (`preflight_need_wei_per_wallet`, `cre_floor_wei_per_run`, `max_fee_wei`) and the
+fund targets (`fund_target_wei_per_wallet`): the 3× budget, at least the preflight need; for the CRE wallet the 3×
+budget + one write's upfront (10M × maxFee = 2e14 wei at 0.01 gwei), i.e. its floor plus margin. `gg demo fund` tops up
+to those targets.
 
 **Per-transaction cap:** 32,000,000 gas limits L2 execution only (CONTEXT). The largest execution is 4,885,513
 (OpeningCross). Its gas limit with L1 is far above 32M while the L1 price is up (eth_estimateGas 121,393,624 at the
@@ -105,7 +121,7 @@ it to return to 0 costs about 12× less.
 | Where | Before | Now |
 |---|---|---|
 | Over-borrow evidence (`cast send --gas-limit`, testnet; `eth_sendTransaction`, dry) | 400,000 fixed | (execution + live L1 gas) × 1.3. Execution = the largest committed Anvil run (135,615): it reverts, so it cannot be estimated. L1 = NodeInterface, read just before the send. Dry run: L1 = 0 (the fork has no NodeInterface). |
-| CRE band report (`config/demo.json`, `config/shadow.json`) | 5,000,000 | 10,000,000, the CRE per-transaction maximum. At the peak, demo band 5,498,118 and shadow band (7 assets) ≈ 7,628,390. |
+| CRE band report (`config/demo.json`, `config/shadow.json`) | 5,000,000 | 10,000,000, the CRE per-transaction maximum. At the peak, demo band 5,498,118 and shadow band (7 assets) ≈ 7,628,390. The CRE wallet must hold 10M × maxFee (2e14 wei at 0.01 gwei) for each write, however little it uses (preflight). |
 | CRE ENLIST / CLEAR | 10,000,000 | unchanged. Demo-sized reports are ≤ 5M at the peak. ENLIST with ≥ 16 users (≈ 10.2M; 20 users ≈ 12.3M) and worst-case CLEAR (≈ 13.3M) **can exceed 10M at the peak** (`cre/README.md`). |
 | Dry-run CRE delivery (`Exec.deliver`) | 12,000,000 | unchanged: Anvil only, no L1. |
 
@@ -149,13 +165,17 @@ From the repo root unless noted. `set -a && . ./.env && set +a` first in each ne
    cast call gets `--rpc-url` and `--chain 46630` explicitly): deploys and wires everything, pushes the next 8 live closures to the shadow
    registry only (Q7), writes `deployments/robinhood-testnet.json` and points `config/shadow.json` at the shadow
    registry (E9).
-9. `uv run gg demo fund --chain 46630`: tops every wallet up to its 3× budget from the deployer.
+9. `uv run gg demo fund --chain 46630`: tops every wallet up to its fund target from the deployer (the 3× budget; the
+   CRE wallet also one write's upfront, 10M × maxFee). Run it again whenever `budget --live` shows a top-up.
 10. `uv run gg demo verify --chain 46630`: every line PASS. Then `git status` (no secret files), and commit
     `deployments/` and `cre/gapguard-workflow/config/shadow.json`.
 11. `uv run gg demo run --chain 46630 --scenario 2020-03-13`, then `--scenario 2025-04-04`, then
     `--scenario 2026-11-20`. Each takes about 50 minutes of wall time, resets the book first, drives the CRE with
     `cre/scripts/run.sh demo now --broadcast`, and writes `py/demo/runs/testnet/<scenario>/`. A model ↔ chain
     difference or a short wallet stops the run. Commit each run directory and `config/demo.json` after it.
+    **After a stop**, fix the cause and rerun the same command: the run waits until the last scheduled window's
+    `crossEndsAt` if it is still current, resets the book from whatever state the stop left, and schedules a new
+    window after it (the stopped one stays unused in the registry).
 12. Later (E9): shadow `--broadcast` runs during a real freeze (`cre/README.md`).
 
 ## Testnet-only limitations
@@ -191,6 +211,23 @@ From the repo root unless noted. `set -a && . ./.env && set +a` first in each ne
    (Anvil's default 1 gwei tip was 100× testnet), sends poll for receipts, `bytes32` arguments accept `0x` strings.
    Testnet-path fixes before any testnet step: hash accounting, CRE receipt and `ReportAccepted` check, the over-borrow
    transaction actually sent, the E6 preflight wired in, `shadow.json` wiring, the `gapguard-dev` keystore name.
+6. **Testnet stop: run 2026-11-20, window 90000003 abandoned (2026-12-17).** The first CRE band write was refused by
+   the node before it was mined: "insufficient funds for gas * price + value: address `<cre>` have 199888420000000
+   want 200000000000000". Reset, both anchors, seed and schedule-demo had gone through (57 transactions, blocks
+   166,013,744–166,014,529, all status 1, fees 48,097,474,809,747 wei ≈ 0.000048 ETH, from forge's broadcast
+   receipts); no band, ENLIST or CLEAR was sent, so window 90000003 (freeze 1797506834, crossEndsAt 1797509234) has no
+   band and no cross and stays unused.
+   - Cause: the CRE simulator sets gasLimit = the config's 10,000,000 and maxFeePerGas = 2 × base fee, so the node
+     wants 10M × 2 × 0.01 gwei = 2e14 wei upfront per write. The preflight, budget and fund used estimated gas × price
+     × 2.6 (2.57e13 wei for the CRE wallet). The CRE wallet's 3× budget (2.81e14) covered one run's floor, but runs
+     2020-03-13 and 2025-04-04 had spent it down to 1.9989e14.
+   - Fix: the preflight checks gas limit × live maxFee per sender (CRE: the written config's gasLimit plus the run's
+     remaining writes, also at the start of each run, before the reset); `budget --live` and `fund` carry the CRE
+     floor and top the CRE wallet up to its 3× budget + one write's upfront (target 4.81e14 wei at 0.01 gwei). A rerun
+     waits out a still-current window, resets from the half-seeded state (`Demo.reset`: no lots were opened) and
+     schedules a new window after 90000003.
+   - Cost: the 0.000048 ETH above, plus about the same again when the rerun repeats reset, anchors, seed and
+     schedule. Nothing else changed on chain.
 
 ## Testnet runs
 Not yet run. The owner adds each run's summary link and explorer transactions here after step 11.

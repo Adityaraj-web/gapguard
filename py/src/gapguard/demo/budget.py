@@ -50,29 +50,50 @@ def budget_path(live: bool) -> Path:
     return (TESTNET_RUNS if live else RUNS) / "budget.json"
 
 
-def live_report(rows: list[dict], gas_price: int, balances: dict[str, int] | None = None) -> dict:
-    """rows: l1.costs output. Per wallet Σ (Anvil exec + live L1) × gas price × 3, and its preflight need (largest
-    step × price × l1.UPFRONT). balances: each wallet's live balance by role (eth_getBalance at the gas price's
-    block). As Fund.s.sol: each other wallet is topped up to its budget, so the deployer needs Σ top-ups + its own
-    budget. Without balances (offline), the deployer is assumed to hold DEPLOYER_HOLDS and the others nothing."""
+def live_report(rows: list[dict], gas_price: int, balances: dict[str, int] | None = None,
+                max_fee: int | None = None, cre_limits: dict | None = None) -> dict:
+    """rows: l1.costs output. Per wallet Σ (Anvil exec + live L1) × gas price × 3 (budget), and what the preflight
+    will require (the node's upfront check, gasLimit × maxFee): forge senders their largest step × 1.3 × maxFee;
+    the CRE wallet, per scenario, l1.cre_floor at the run's start (gasLimit 10M per write × maxFee + the run's other
+    writes). Fund target: the budget, at least the preflight need; for the CRE wallet the budget + one write's
+    upfront (its floor plus margin). balances: each wallet's live balance by role (eth_getBalance at the gas price's
+    block). As Fund.s.sol: each other wallet is topped up to its target, so the deployer needs Σ top-ups + its own
+    target. Without balances (offline), the deployer is assumed to hold DEPLOYER_HOLDS and the others nothing.
+    max_fee: maxFeePerGas now (l1.live_max_fee); without it, 2 × gas price is assumed. cre_limits: the workflow's
+    gasLimit, by default what the runner writes (wconfig.GAS_LIMIT)."""
     from gapguard.demo import l1 as L1
+    from gapguard.demo import wconfig as WC
+    mf = max_fee if max_fee is not None else L1.max_fee(gas_price, 0)
+    lim = dict(cre_limits or WC.GAS_LIMIT)
     tot: dict[str, int] = {}
     exe: dict[str, int] = {}
     for r in rows:
         tot[r["role"]] = tot.get(r["role"], 0) + r["total"]
         exe[r["role"]] = exe.get(r["role"], 0) + r["anvil_gas"]
     b = GS.budget(tot, gas_price)
-    pre = L1.preflight_need(rows, gas_price)
+    pre = L1.forge_need([r for r in rows if r["role"] != "cre"], mf)
+    cre = [r for r in rows if r["role"] == "cre"]
+    cre_runs = {s: L1.cre_floor([r for r in cre if r["run"] == s], L1.CRE_STEPS[0], gas_price, mf, lim)
+                for s in SCENARIOS}
+    up = max(L1.cre_limit(s, lim) for s in L1.CRE_STEPS) * mf
+    if cre:
+        pre["cre"] = max(cre_runs.values())
+    target = {w: max(b[w], pre.get(w, 0)) for w in b}
+    if "cre" in target:
+        target["cre"] = b["cre"] + up
     l1 = sum(r["l1_gas"] for r in rows)
     bal = dict(balances) if balances is not None else {"deployer": DEPLOYER_HOLDS}
-    top = {w: max(0, b[w] - bal.get(w, 0)) for w in b if w != "deployer"}
-    need_dep = sum(top.values()) + b.get("deployer", 0)
+    top = {w: max(0, target[w] - bal.get(w, 0)) for w in target if w != "deployer"}
+    need_dep = sum(top.values()) + target.get("deployer", 0)
     have = bal.get("deployer", 0)
     return {"gas_price_wei": gas_price, "margin": GS.MARGIN, "transactions": len(rows),
+            "max_fee_wei": mf, "max_fee_source": "2 × base fee + eth_maxPriorityFeePerGas (live)" if max_fee is not None
+            else "assumed 2 × gas price", "cre_gas_limits": lim, "cre_upfront_per_write_wei": up,
             "gas_per_wallet": tot, "exec_gas_per_wallet": exe, "l1_gas_total": l1,
             "l1_share": round(l1 / sum(tot.values()), 4) if tot else 0.0,
-            "budget_wei_per_wallet": b, "preflight_need_wei_per_wallet": pre,
-            "budget_covers_preflight": {w: b[w] >= pre[w] for w in b},
+            "budget_wei_per_wallet": b, "preflight_need_wei_per_wallet": pre, "cre_floor_wei_per_run": cre_runs,
+            "budget_covers_preflight": {w: b[w] >= pre.get(w, 0) for w in b},
+            "fund_target_wei_per_wallet": target,
             "anvil_only_need_wei": sum(GS.budget(exe, gas_price).values()),
             "need_wei": sum(b.values()), "have_wei_per_wallet": bal if balances is not None else None,
             "balances_source": "eth_getBalance per wallet" if balances is not None else f"assumed {DEPLOYER_HOLDS} wei",
