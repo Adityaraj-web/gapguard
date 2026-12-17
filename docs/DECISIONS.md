@@ -305,13 +305,13 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F01 Validation spike | Weekend-gap data and the pre-registered verdict (DISCUSS) | merged (PR #1) |
 | 1. Data and model | F02 Data pipeline | `py/` project, one versioned dataset, the closure schedule | merged (PR #2); fix `fix-pending-closure` merged (PR #4) |
 | | F03 Gap band model | Conformal band, calibration report, params and vectors | merged (PR #3) |
-| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | in build |
-| | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
-| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
-| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
-| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | built (D-025), awaiting review |
-| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | built (D-026): three testnet runs EXACT, awaiting review |
-| | F10 Dashboard | Static site on Vercel's free tier | spec |
+| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | merged (PR #5) |
+| | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | merged (PR #6) |
+| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | merged (PR #7) |
+| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | merged (PR #8); fix `fix-snapshot-calendar` merged (PR #9) |
+| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | merged (PR #10) |
+| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | merged (PR #11) |
+| | F10 Dashboard | Static site on Vercel's free tier | in build |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
 ## Open
