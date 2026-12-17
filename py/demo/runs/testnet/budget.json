@@ -77,21 +77,7 @@
  "anvil_only_need_wei": 1421833680000000,
  "need_wei": 1421833680000000,
  "have_wei_per_wallet": {
-  "deployer": 29804816310481633,
-  "lender": 0,
-  "b1": 0,
-  "b2": 0,
-  "b3": 0,
-  "b4": 0,
-  "b5": 0,
-  "b6": 0,
-  "tb": 0,
-  "bid1": 0,
-  "bid2": 0,
-  "cre": 0
- },
- "balances_source": "eth_getBalance per wallet",
- "top_up_wei_per_wallet": {
+  "deployer": 29072758410250633,
   "lender": 10016400000000,
   "b1": 46601130000000,
   "b2": 42596970000000,
@@ -100,19 +86,33 @@
   "b5": 46702860000000,
   "b6": 46126860000000,
   "tb": 34657380000000,
-  "cre": 280668210000000,
   "bid1": 82235370000000,
-  "bid2": 50012940000000
+  "bid2": 50012940000000,
+  "cre": 280668210000000
  },
- "deployer_needs_wei": 1421833680000000,
- "have_wei": 29804816310481633,
+ "balances_source": "eth_getBalance per wallet",
+ "top_up_wei_per_wallet": {
+  "lender": 0,
+  "b1": 0,
+  "b2": 0,
+  "b3": 0,
+  "b4": 0,
+  "b5": 0,
+  "b6": 0,
+  "tb": 0,
+  "cre": 0,
+  "bid1": 0,
+  "bid2": 0
+ },
+ "deployer_needs_wei": 692085780000000,
+ "have_wei": 29072758410250633,
  "ok": true,
- "spare_wei": 28382982630481633,
+ "spare_wei": 28380672630250633,
  "block": {
-  "number": 165830260,
-  "timestamp": 1797458934
+  "number": 165969001,
+  "timestamp": 1797496745
  },
- "gas_price_source": "eth_gasPrice on 46630 at block 165830260 (read-only)",
+ "gas_price_source": "eth_gasPrice on 46630 at block 165969001 (read-only)",
  "node_interface": {
   "basefee": 10000000,
   "l1BaseFeeEstimate": 0

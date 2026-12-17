@@ -4,15 +4,64 @@
  "readChain": "robinhood-testnet",
  "readBlock": "latest",
  "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
- "schedule": "bundled",
- "registry": null,
- "bandReceiver": null,
- "oracle": null,
- "assets": [
-  {"ticker": "TSLA", "asset": "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E", "feed": null, "pool": null, "hlCoin": null},
-  {"ticker": "AMZN", "asset": "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02", "feed": null, "pool": null, "hlCoin": null}
+ "schedule": [
+  {
+   "id": "demo-90000001",
+   "closureId": 90000001,
+   "freezeStart": 1797497813,
+   "resumeAt": 1797499013,
+   "crossEndsAt": 1797500213,
+   "hlCloseAt": 1797483413,
+   "checkpoints": [
+    {
+     "name": "freeze",
+     "t": 1797497813
+    },
+    {
+     "name": "mid",
+     "t": 1797498113
+    },
+    {
+     "name": "late",
+     "t": 1797498413
+    },
+    {
+     "name": "resume",
+     "t": 1797498713
+    }
+   ]
+  }
  ],
- "gasLimit": {"band": "10000000", "enlist": "10000000", "clear": "10000000"},
- "keeper": null,
+ "registry": "0x84055902dEF24aA5F02E1752a1C86429e78af3B6",
+ "bandReceiver": "0x84055902dEF24aA5F02E1752a1C86429e78af3B6",
+ "oracle": "0x3aAE56B37a42106B3cE2A32Cf2F0237bD130d8Ac",
+ "assets": [
+  {
+   "ticker": "TSLA",
+   "asset": "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E",
+   "feed": null,
+   "pool": null,
+   "hlCoin": null
+  },
+  {
+   "ticker": "AMZN",
+   "asset": "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02",
+   "feed": null,
+   "pool": null,
+   "hlCoin": null
+  }
+ ],
+ "gasLimit": {
+  "band": "5000000",
+  "enlist": "10000000",
+  "clear": "10000000"
+ },
+ "keeper": {
+  "market": "0xf282C890136dc91350ca4184953345Ef8e9f56d7",
+  "cross": "0xDD4aae0ad3B885DcfCf71CC133948B94Bb868120",
+  "keeper": "0x89a3e3ae76B06B717bfbbFC2F24Cd2BE64462eba",
+  "maxBorrowers": 32,
+  "nEnlist": 20
+ },
  "hip3Url": "https://api.hyperliquid.xyz/info"
 }
