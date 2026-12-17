@@ -286,6 +286,14 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   GapguardMarket and OpeningCross is derived (Anvil gas × the highest live/Anvil ratio) because their constructors call
   dependencies that do not exist before deploy; (5) the CRE CLI's wait-for-mining is suggested by its binary but not
   observed; the runner polls receipts itself (DEMO.md).
+- **Outcome (2026-12-17, owner's testnet runs; transcript in `docs/DEMO.md`, Testnet runs):** deployed at blocks
+  165,829,361–165,829,571 (`deployments/robinhood-testnet.json`, `gg demo verify` 30/30 PASS); all three scenarios ran
+  on Robinhood Chain testnet and matched the F08 predictor exactly: 2020-03-13 EXACT over 152 fields, invariants 14/14
+  (window 90000001); 2025-04-04 EXACT over 136, 20/20 (90000002); 2026-11-20 EXACT over 80, 21/21 (90000004). Total
+  fees 0.000527 ETH over 318 transactions. Testnet deviation (6): the first 2026-11-20 attempt stopped at its first CRE
+  write because the node checks gas limit × maxFeePerGas upfront (CRE: 10M × 2 × base fee = 2e14 wei); window 90000003
+  was abandoned after 57 transactions (0.000048 ETH); preflight, budget and fund now check that floor for every sender
+  (commit `320160b`). Follow-ups: O-13 to O-16.
 
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
@@ -302,7 +310,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | built (D-025), awaiting review |
-| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | in build (D-026): Anvil dry runs done, testnet runs pending |
+| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | built (D-026): three testnet runs EXACT, awaiting review |
 | | F10 Dashboard | Static site on Vercel's free tier | spec |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
@@ -311,4 +319,17 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   D-022 unchanged). Candidate directions, undecided: a floor from the stress band or `fallbackLo`, or relying on the
   clearing reserve alone. Any change needs its own decision and a labelled F08 re-run; the F08 headline is never
   rewritten.
+- O-13 · 2026-12-17 · CRE writes during L1 spikes (from D-026). On an Arbitrum Orbit chain the gas limit must cover
+  L1 posting gas as well as execution. At the 2026-12-16 L1 peak (85.69 gwei/byte), ENLIST with 16–20 users
+  (≈ 10.2M–12.3M) and the worst-case CLEAR (≈ 13.3M) exceed CRE's 10M limit (`cre/README.md`), so production batch
+  sizing (`nEnlist` = 20 today) must account for live L1 gas on Orbit chains, not execution gas alone.
+- O-14 · 2026-12-17 · `cre/README.md`'s per-broadcast check "the explorer receipt's `gasUsed` < 8,000,000" reads a
+  receipt `gasUsed` that on Arbitrum includes L1 posting gas, so it mixes the L2 cap's headroom with the L1 price at
+  that moment. Undecided: split it into execution gas vs `gasUsedForL1`, or keep it as a total against the CRE limit.
+- O-15 · 2026-12-17 · `gg demo verify` labels the 7 shadow c-token checks `shadow.isAsset(0xb20000)`: the address is
+  cut to 8 characters, and every Base c-token starts `0xb2000000…`, so the 7 lines look identical (all PASS on
+  testnet). Fix: label with the whole address or the token symbol, with a test.
+- O-16 · 2026-12-17 · The CRE CLI is pinned at v1.42.0 (every F07/F09 result and the upfront-fee source read are at
+  that version); v1.43.0 exists. Update in a separate step with a check: `selftest 85/85 28/28`, the dry runs, and a
+  re-read of the gas-limit and fee rules (`WriteReport`, go-ethereum `bind`) at the new version's pinned modules.
 - New questions get a new O-number here and are settled before the spec that needs them.
