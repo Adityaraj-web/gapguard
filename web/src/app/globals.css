@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+/* Style: "data terminal" (design-taste-frontend app sheet, seed 2072645512) on the system UI stack (plan §2: no webfont,
+   weights 400/600). Dark tokens from the sheet; light tokens from the app-screens defaults. One accent, only as a 1px
+   selection line or on the main data mark. Every text tier reaches 4.5:1 on its surface. */
+:root {
+  --ground: #f9fafb;
+  --surface: #ffffff;
+  --raised: #f3f4f6;
+  --border: #e5e7eb;
+  --rule: #f0f1f3;
+  --control: #c9cdd3;
+  --text: #111111;
+  --muted: #5f6368;
+  --accent: #1f6fc5;
+  --accent-tint: rgba(31, 111, 197, 0.16);
+  --positive: #247b50;
+  --negative: #c4242a;
+  --pill-neutral-bg: #eeeff1;
+  --pill-neutral-ink: #3a3b3e;
+  --pill-positive-bg: #dcfae5;
+  --pill-positive-ink: #04250e;
+  --pill-negative-bg: #ffedea;
+  --pill-negative-ink: #831c1e;
+  --pill-warning-bg: #fffbeb;
+  --pill-warning-ink: #92400e;
+  --primary: #1d1f20;
+  --on-primary: #ffffff;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #171719;
+    --surface: #131217;
+    --raised: #212023;
+    --border: #2a2a2e;
+    --rule: #1f1e23;
+    --control: #4a4a4f;
+    --text: #ffffff;
+    --muted: #9a9ca2;
+    --accent: #5b9be3;
+    --accent-tint: rgba(91, 155, 227, 0.22);
+    --positive: #5fc39c;
+    --negative: #ef6f85;
+    --pill-neutral-bg: #212023;
+    --pill-neutral-ink: #c9c9cc;
+    --pill-positive-bg: #1b2828;
+    --pill-positive-ink: #5fc39c;
+    --pill-negative-bg: #2c1a20;
+    --pill-negative-ink: #ef6f85;
+    --pill-warning-bg: #2a2416;
+    --pill-warning-ink: #e0b259;
+    --primary: #ffffff;
+    --on-primary: #000000;
+  }
+}
+
+html {
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+.num,
+table,
+data {
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+a {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* panels: one 1px edge, no shadow, 6px radius */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+  min-width: 0;
+}
+.panel-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.panel-h h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.muted {
+  color: var(--muted);
+}
+
+/* key-value rows */
+.kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0;
+  margin: 0;
+}
+.kv dt {
+  color: var(--muted);
+  padding: 5px 16px 5px 0;
+  white-space: nowrap;
+  border-top: 1px solid var(--rule);
+}
+.kv dd {
+  margin: 0;
+  padding: 5px 0;
+  text-align: right;
+  border-top: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.kv dt:first-of-type,
+.kv dt:first-of-type + dd {
+  border-top: 0;
+}
+
+/* tables: rules and alignment, grey sentence-case headers, no bands */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tbl th {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 10px 12px 10px 0;
+  border-top: 1px solid var(--rule);
+  vertical-align: top;
+}
+.tbl th:last-child,
+.tbl td:last-child {
+  padding-right: 0;
+}
+.tbl .r {
+  text-align: right;
+}
+.scroll-x {
+  overflow-x: auto;
+}
+
+/* pills: pale tint, same-hue ink */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  white-space: nowrap;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-ink);
+}
+.pill.pos {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+.pill.neg {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+.pill.warn {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+/* controls: 34px, full pills (the style's control radius) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--text);
+}
+.btn.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  border-color: var(--border);
+  background: var(--raised);
+}
+.field {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.field:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+label.lbl {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* notices inside a block */
+.note {
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--raised);
+  color: var(--text);
+}
+.note.warn {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+.note.neg {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+/* the style's move: the one selection mark is a 1px accent line as wide as its label */
+.nav a {
+  display: inline-block;
+  padding: 13px 0 12px;
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+}
+.nav a:hover {
+  color: var(--text);
+}
+.nav a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.skel {
+  display: inline-block;
+  background: var(--raised);
+  border-radius: 3px;
+  height: 14px;
+  vertical-align: middle;
+}

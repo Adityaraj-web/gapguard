@@ -67,3 +67,38 @@ export class Writer {
     return this.write(CROSS, OpeningCrossAbi, "withdraw", [bidId]);
   }
 }
+
+// ------------------------------------------------------------------ errors in plain words
+
+const PLAIN: Record<string, string> = {
+  BiddingClosed: "Bidding is closed: the cross stopped taking bids at clearAt.",
+  NoBand: "This window has no band yet; the cross opens with the window's first band.",
+  NoWindow: "No demo window is running, so no cross is accepting bids.",
+  NotAsset: "This asset is not listed for the opening cross.",
+  BudgetTooSmall: "The budget is below the cross's minimum bid.",
+  BidCapReached: "This cross has reached its maximum number of bids.",
+  WithdrawClosed: "Withdrawals closed at resumeAt; the bid now waits for the clear.",
+  BadBidStatus: "That bid is no longer active (already withdrawn or claimed).",
+  NotBidder: "Only the address that placed the bid can withdraw it.",
+  BelowFloor: "The price is below the cross's floor.",
+  OffTick: "The price is not on a tick (floor + a whole number of ticks).",
+  ERC20InsufficientAllowance: "The approval is smaller than the budget; approve the exact budget first.",
+  ERC20InsufficientBalance: "The wallet holds less test USDC than the budget; mint test tokens first.",
+};
+
+/** One plain sentence for a failed write: our own refusals as written, a wallet rejection, a decoded revert. */
+export function explainError(e: unknown): string {
+  if (e instanceof WriteRefused) return e.message;
+  const x = e as { code?: number; shortMessage?: string; message?: string; walk?: (f: (e: unknown) => boolean) => unknown };
+  if (x?.code === 4001 || /user rejected|user denied/i.test(x?.message ?? "") || /user rejected/i.test(x?.shortMessage ?? ""))
+    return "You rejected the request in your wallet; nothing was sent.";
+  const inner = x?.walk?.((i) => typeof (i as { data?: { errorName?: string } })?.data?.errorName === "string") as
+    | { data: { errorName: string; args?: unknown[] } }
+    | null
+    | undefined;
+  if (inner) {
+    const n = inner.data.errorName;
+    return PLAIN[n] ? `${PLAIN[n]} (${n})` : `The contract reverted with ${n}.`;
+  }
+  return x?.shortMessage ?? x?.message ?? String(e);
+}

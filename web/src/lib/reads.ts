@@ -35,6 +35,7 @@ export const MAX_WINDOWS = 16; // newest windows read per registry
 export const MAX_BID_SCAN = 512; // newest bid ids read per refresh
 
 const ROLE = new Map(Object.entries(WALLETS).map(([r, a]) => [a.toLowerCase(), r]));
+export const tickerOf = (a: string) => STOCKS.find((s) => s.asset.toLowerCase() === a.toLowerCase())?.ticker ?? null;
 export const roleOf = (a: string) => ROLE.get(a.toLowerCase()) ?? null;
 
 const c = (address: Addr, abi: Abi, functionName: string, args?: readonly unknown[]): Call => ({ address, abi, functionName, args });
@@ -94,6 +95,7 @@ export interface WeekendData {
   windows: Read<Window[]>;
   shown: { window: Window; current: boolean } | null;
   maxBandAge: Read<bigint>;
+  settleBuffer: Read<bigint>;
   assets: { ticker: string; asset: Addr; band: Read<Band>; firstBand: Read<Band>; quote: Read<Quote> }[];
   shadow: {
     windows: Read<Window[]>;
@@ -116,7 +118,7 @@ export async function loadWeekend(rd: Reader, t: number): Promise<WeekendData> {
   const snext = sw.status === "ok" ? (sw.value.find((w) => w.freezeStart > t) ?? null) : null;
   const sWin = sshown?.current ? sshown.window : snext;
 
-  const calls: Call[] = [c(ADDR.registry, BandRegistryAbi as Abi, "maxBandAge")];
+  const calls: Call[] = [c(ADDR.registry, BandRegistryAbi as Abi, "maxBandAge"), c(ADDR.cross, OpeningCrossAbi as Abi, "settleBuffer")];
   for (const s of STOCKS) {
     calls.push(c(ADDR.oracle, GapguardOracleAbi as Abi, "quote", [s.asset]));
     if (shown) {
@@ -128,6 +130,7 @@ export async function loadWeekend(rd: Reader, t: number): Promise<WeekendData> {
   const r = await rd(calls);
   let i = 0;
   const maxBandAge = fromCall(r[i++] as CallResult<bigint>);
+  const settleBuffer = fromCall(r[i++] as CallResult<bigint>);
   const noWindow: Read<Band> = { status: "absent", reason: "no demo window to show" };
   const assets = STOCKS.map((s) => {
     const quote = fromCall(r[i++] as CallResult<Quote>);
@@ -140,7 +143,7 @@ export async function loadWeekend(rd: Reader, t: number): Promise<WeekendData> {
     asset: s.asset as Addr,
     band: sWin ? fromCall(r[i++] as CallResult<Band>, noBand) : ({ status: "absent", reason: "no shadow window scheduled" } as Read<Band>),
   }));
-  return { windows, shown, maxBandAge, assets, shadow: { windows: sw, shown: sshown, next: snext, bands } };
+  return { windows, shown, maxBandAge, settleBuffer, assets, shadow: { windows: sw, shown: sshown, next: snext, bands } };
 }
 
 // ------------------------------------------------------------------ /market
@@ -272,6 +275,7 @@ export interface CrossAsset {
   cross: Read<CrossState>;
   firstBand: Read<Band>;
   listed: Read<boolean>; // registry.isAsset && market.collateralConfig.listed
+  config: Read<CollateralConfig>;
   reopened: Read<{ ok: boolean; updatedAt: bigint }>;
   oracle: Read<Quote>;
   ticks: Read<{ tick: number; budget: Read<bigint>; count: Read<bigint> }[]>;
@@ -330,7 +334,7 @@ export async function loadCross(rd: Reader, t: number, crossIdOf: (cid: bigint, 
     const none = { status: "absent", reason: "no demo window to show" } as const;
     return {
       ...base,
-      assets: STOCKS.map((s, j) => ({ ...s, crossId: "0x" as `0x${string}`, cross: none, firstBand: none, listed: none, reopened: none, oracle: quotes[j], ticks: none, lots: none, bids: [] })),
+      assets: STOCKS.map((s, j) => ({ ...s, crossId: "0x" as `0x${string}`, cross: none, firstBand: none, listed: none, config: none, reopened: none, oracle: quotes[j], ticks: none, lots: none, bids: [] })),
     };
   }
   const cid = shown.window.closureId;
@@ -346,7 +350,7 @@ export async function loadCross(rd: Reader, t: number, crossIdOf: (cid: bigint, 
     const cfg = r1[i++] as CallResult<CollateralConfig>;
     const listed: Read<boolean> =
       isAsset.status === "failure" ? fromCall(isAsset) : cfg.status === "failure" ? (fromCall(cfg) as never) : { status: "ok", value: isAsset.result && cfg.result.listed };
-    return { ...s, crossId: crossIdOf(cid, s.asset), cross, bm, lc, reopened, firstBand, listed, oracle: quotes[j] };
+    return { ...s, crossId: crossIdOf(cid, s.asset), cross, bm, lc, reopened, firstBand, listed, config: fromCall(cfg), oracle: quotes[j] };
   });
 
   // round 2: ticks, lots, bids (newest ≤ MAX_BID_SCAN ids)
@@ -385,7 +389,7 @@ export async function loadCross(rd: Reader, t: number, crossIdOf: (cid: bigint, 
             }),
           }
         : (p.lc as Read<never>);
-    return { ticker: p.ticker, asset: p.asset, crossId: p.crossId, cross: p.cross, firstBand: p.firstBand, listed: p.listed, reopened: p.reopened, oracle: p.oracle, ticks, lots, bids: [] };
+    return { ticker: p.ticker, asset: p.asset, crossId: p.crossId, cross: p.cross, firstBand: p.firstBand, listed: p.listed, config: p.config, reopened: p.reopened, oracle: p.oracle, ticks, lots, bids: [] };
   });
   const byCross = new Map(assets.map((a) => [a.crossId.toLowerCase(), a]));
   const mine: { a: CrossAsset; bid: Bid }[] = [];

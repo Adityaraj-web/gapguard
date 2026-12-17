@@ -37,6 +37,7 @@ describe("loadWeekend", () => {
       [key(ADDR.registry, "windowAtIndex", 0n)]: W4,
       [key(ADDR.shadow, "windowCount")]: 0n,
       [key(ADDR.registry, "maxBandAge")]: 900n,
+      [key(ADDR.cross, "settleBuffer")]: 600n,
       [key(ADDR.oracle, "quote", TSLA)]: { phase: 0, price: 5n, borrowPrice: 5n, liquidationPrice: 5n, riskLevel: 0, closureId: 0n, bandUpdatedAt: 0n, stale: false },
       [key(ADDR.registry, "bandFor", TSLA, W4.closureId)]: band(1797515200n),
       [key(ADDR.registry, "firstBandFor", TSLA, W4.closureId)]: band(1797515150n),

@@ -202,6 +202,7 @@ export interface SolveInput {
   expired: boolean;
   bids: readonly { tick: number; budget: bigint }[];
   lots: readonly bigint[];
+  tickSizeOverride?: bigint; // the tick size a cross already stored (then tickBps is not used)
 }
 
 export interface Solved {
@@ -216,7 +217,7 @@ export interface Solved {
 /** OpeningCross.clear()'s case split, then the walk (CrossVectors.t.sol _solve). */
 export function solve(c: SolveInput): Solved {
   const floor = floorPrice(c.lo, c.maxBonus);
-  const delta = tickSize(c.anchor, c.tickBps);
+  const delta = c.tickSizeOverride ?? tickSize(c.anchor, c.tickBps);
   const k = unitFactor(c.collateralDecimals, c.usdcDecimals);
   const s = c.lots.reduce((a, b) => a + b, 0n);
   const base = { floor, tickSize: delta, k, reserve: 0n, minTick: 0 };
