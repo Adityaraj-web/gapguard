@@ -1,0 +1,20 @@
+{
+ "fee": {
+  "source": "receipts recorded by forge in contracts/broadcast/Fund.s.sol/46630/run-latest.json"
+ },
+ "steps": [
+  {
+   "step": "fund",
+   "txs": 11,
+   "gas": 231000,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 231000
+   }
+  }
+ ],
+ "wallets": {
+  "deployer": 231000
+ },
+ "sent_wei": 729747900000000,
+ "fees_wei": 2310000231000
+}
