@@ -1,0 +1,29 @@
+{
+ "fee": {
+  "eth_gasPrice_wei": 10000000,
+  "source": "eth_gasPrice on 46630 (read-only), used as the dry-run tip",
+  "block": 165592530,
+  "timestamp": 1797371712
+ },
+ "steps": [
+  {
+   "step": "deploy",
+   "txs": 25,
+   "gas": 19060148,
+   "by_wallet": {
+    "0xa7969e746ac3415c090722c75c1cc06c4f02d82e": 19060148
+   }
+  },
+  {
+   "step": "schedule-live",
+   "txs": 1,
+   "gas": 458219,
+   "by_wallet": {
+    "0xa7969e746ac3415c090722c75c1cc06c4f02d82e": 458219
+   }
+  }
+ ],
+ "wallets": {
+  "deployer": 19518367
+ }
+}

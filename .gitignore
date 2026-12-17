@@ -12,6 +12,8 @@ py/data/raw/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+contracts/broadcast-dry/
+contracts/cache-dry/
 # F07 CRE workflow
 cre/**/.env
 cre/**/node_modules/
@@ -20,3 +22,13 @@ cre/**/dist/
 cre/**/demo.local.json
 cre/**/.cre_build_tmp.js
 cre/.anvil.local.pid
+# F09: local and test deployments (robinhood-testnet.json and wallets.robinhood-testnet.json are committed)
+deployments/test-*
+deployments/local*.json
+deployments/local-fork*
+deployments/*.seed.json
+# F09 (F5): keystore password files never live in the repo; refuse them anywhere just in case
+*.pass
+*.password
+*password*.txt
+**/keystores/

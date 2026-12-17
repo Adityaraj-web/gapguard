@@ -62,6 +62,12 @@ From `cre/` (a `cre login` session is required; the free account is enough):
 The workflow itself never writes a report without a receiver: it logs the hex instead (shadow, `test/band.test.ts` T-S4).
 
 ## Owner runbook (demo weekend on 46630)
+**F09:** `cd py && uv run gg demo run --chain 46630 --scenario <id>` drives this whole table for one demo weekend
+(it calls `scripts/run.sh demo now --broadcast` at each step, checks each forwarder transaction's receipt and the
+receiver's `ReportAccepted`, and rewrites `config/demo.json`'s schedule per run). Full owner runbook, including
+`cre whoami` before the first broadcast: `docs/DEMO.md`. The testnet deploy points `config/shadow.json`'s registry and
+bandReceiver at the shadow BandRegistry, which lifts run.sh's shadow refusal; shadow broadcasts stay owner-run, later.
+
 Prerequisites: F09 has deployed the contracts, filled `config/demo.json` (registry, bandReceiver, oracle, keeper
 addresses), pushed the window and seeded positions; `cre/.env` holds `CRE_ETH_PRIVATE_KEY` (64 hex characters
 without `0x`, per the CRE getting-started docs), `RH_TESTNET_RPC_URL`, `BASE_RPC_URL`.
@@ -96,9 +102,17 @@ Shadow (live Base data, read-only): `scripts/run.sh shadow now` during a real fr
 ## Gas (contracts `test/cross/KeeperReportGas.t.sol`, cold, `receiver.onReport` only)
 | Report | Gas used | gasLimit in config |
 |---|---|---|
-| BAND, 2 / 7 / 16 updates | 555,209 / 1,719,806 / 3,821,002 | 5,000,000 (≥ 1.25 × 16 updates) |
+| BAND, 2 / 7 / 16 updates | 555,209 / 1,719,806 / 3,821,002 | 10,000,000 (F09: was 5,000,000; 46630 adds L1 posting gas, below) |
 | ENLIST, 1 user (opens the cross) / 8 / 16 / **20** / 24 / 32 | 945,559 / 3,278,767 / 5,945,874 / **7,279,675** / 8,613,609 / 11,281,974 | 10,000,000 (`nEnlist` = 20, the largest n ≤ 8M) |
 | CLEAR worst case (256 bids, 64 lots) at a 9.7M cap; follow-up settle | 9,454,874 (8 lots left); 1,558,569 | 10,000,000 (CrossKeeper stops at `settleGasReserve` 300k) |
+
+**L1 posting gas (F09, 2026-12-16).** On 46630 every forwarder transaction also pays L1 (Sepolia) posting gas, and
+the gas limit must cover it. At the 85.69 gwei/byte peak (block 165,799,750, `docs/CONTEXT.md`):
+- demo BAND (2 assets, 1,156 B): 5,498,118;
+- shadow BAND (7 assets, 2,596 B): ≈ 7,628,390.
+Both exceeded the old 5M band limit, so it is now 10M. At the same peak the following can **exceed 10M**: ENLIST with
+16 users ≈ 10.2M and 20 users (`nEnlist`) ≈ 12.3M; worst-case CLEAR ≈ 13.3M. The demo's own reports (≤ 2 users, a few
+lots) stay under 5M. Unchanged here; run when the L1 price is 0.
 
 Local delivery on the Anvil fork (whole tx through the impersonated MockForwarder, 2026-12-10): BAND 2 assets
 551,852; ENLIST 2 users 1,234,466 and 896,967; CLEAR + settle 557,130 and 450,175.

@@ -1,0 +1,26 @@
+{
+ "fee": {
+  "source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"
+ },
+ "steps": [
+  {
+   "step": "deploy",
+   "txs": 25,
+   "gas": 19060148,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 19060148
+   }
+  },
+  {
+   "step": "schedule-live",
+   "txs": 1,
+   "gas": 458219,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 458219
+   }
+  }
+ ],
+ "wallets": {
+  "deployer": 19518367
+ }
+}

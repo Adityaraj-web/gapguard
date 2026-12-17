@@ -1,0 +1,10 @@
+{
+ "_source": "in-memory and plain-anvil tests: MockStock tokens and a test forwarder are deployed",
+ "chainId": 31337,
+ "network": "local",
+ "forwarder": null,
+ "chainSelector": "2032988798112970440",
+ "stocks": null,
+ "shadowAssets": [],
+ "explorer": null
+}

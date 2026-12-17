@@ -194,7 +194,10 @@ describe("T-F2 replay pre-check (band)", () => {
 describe("shadow (Base reads, no receiver)", () => {
   const dex = JSON.parse(readFileSync(join(import.meta.dir, "fixtures", "dex_slot0.json"), "utf8"));
   const tslaPool = dex.pools.find((p: any) => p.ticker === "TSLA");
-  const shadowCfg = JSON.parse(readFileSync(join(import.meta.dir, "..", "config", "shadow.json"), "utf8"));
+  // The committed shadow.json is wired to the 46630 ShadowBandRegistry since the F09 testnet deploy (E9). These tests
+  // exercise the no-receiver path (Base reads only), so they use that config with the receiver taken out.
+  const committedShadow = JSON.parse(readFileSync(join(import.meta.dir, "..", "config", "shadow.json"), "utf8"));
+  const shadowCfg = { ...committedShadow, registry: null, bandReceiver: null };
   function shadow(anchor: bigint, slot0: () => any) {
     const cfg = parseConfig(shadowCfg);
     const base = new FakeChain();
@@ -207,13 +210,20 @@ describe("shadow (Base reads, no receiver)", () => {
     const ctx: Ctx = { cfg, params: SHIPPED, paramsSha: PARAMS_SHA256, expectedParamsSha: PARAMS_SHA256, schedule: SCHEDULE, readers: { [BASE]: base, [RH]: rh }, hip3: null, log: logs.log };
     return { cfg, base, rh, logs, ctx };
   }
-  test("committed shadow config: 7 assets, no receiver, keeper off", () => {
-    const cfg = parseConfig(shadowCfg);
+  test("committed shadow config: 7 assets, keeper off, receiver = the deployed ShadowBandRegistry (F09 E9)", () => {
+    const cfg = parseConfig(committedShadow);
     expect(cfg.target).toBe("shadow");
     expect(cfg.assets.length).toBe(7);
+    expect(cfg.keeper).toBeNull();
+    const dep = JSON.parse(readFileSync(join(import.meta.dir, "..", "..", "..", "deployments", "robinhood-testnet.json"), "utf8"));
+    const a = dep.contracts.ShadowBandRegistry.address.toLowerCase();
+    expect(String(cfg.bandReceiver).toLowerCase()).toBe(a);
+    expect(String(cfg.registry).toLowerCase()).toBe(a);
+  });
+  test("no-receiver shadow config parses with receiver and registry null", () => {
+    const cfg = parseConfig(shadowCfg);
     expect(cfg.bandReceiver).toBeNull();
     expect(cfg.registry).toBeNull();
-    expect(cfg.keeper).toBeNull();
   });
   test("T-S4: plans a band report with no receiver; execute never calls the writer and logs the hex", () => {
     const sqrt = BigInt(tslaPool.sqrtPriceX96);

@@ -1,0 +1,81 @@
+{
+ "id": "2020-03-13",
+ "closure_id": "2020-03-13_2020-03-16",
+ "label": "historical replay on testnet time; testnet values are not mainnet evidence",
+ "kind": "historical-gap",
+ "tickers": {
+  "TSLA": {
+   "anchor": 35040999999,
+   "resume": 30097231900,
+   "move": -0.14108524583745818,
+   "move_kind": "g"
+  },
+  "AMZN": {
+   "anchor": 25301999999,
+   "resume": 23268059532,
+   "move": -0.08038654915091037,
+   "move_kind": "g"
+  }
+ },
+ "depth": {
+  "TSLA": {
+   "sizes_usd": [
+    10000.0,
+    25000.0,
+    50000.0,
+    100000.0,
+    250000.0,
+    500000.0,
+    1000000.0,
+    2000000.0
+   ],
+   "out_usdc": [
+    9997.457524,
+    24972.385991,
+    49813.664928,
+    99301.856179,
+    152911.050031,
+    152911.050325,
+    152911.050389,
+    152911.050411
+   ],
+   "ref_price": 352.3290141095392,
+   "label": "depth_summary:latest_pre_resume"
+  },
+  "AMZN": {
+   "sizes_usd": [
+    10000.0,
+    25000.0,
+    50000.0,
+    100000.0,
+    250000.0,
+    500000.0,
+    1000000.0,
+    2000000.0
+   ],
+   "out_usdc": [
+    9998.799321,
+    24992.450975,
+    49960.03696,
+    99752.630248,
+    247762.813411,
+    489409.548996,
+    590628.265125,
+    590628.26541
+   ],
+   "ref_price": 253.82279192543342,
+   "label": "depth_summary:latest_pre_resume"
+  }
+ },
+ "demand": "F08 pool-arbitrage bids, m = 1, usd scaling (E2)",
+ "sources": {
+  "anchors": "F08 primary freeze snapshot 2026-12-12_freeze_69234122 (Base block 69,234,122): TSLAc/AMZNc oracle prices (Q4)",
+  "g": "py/data/gaps.csv (Yahoo close d_prev \u2192 open d_next), F08 resume rule round-half-even(anchor\u00b7(1+g))",
+  "depth": "py/data/depth_summary.csv curve latest_pre_resume (F08 primary depth, Q5)",
+  "manifest_sha256": "1dc48c30909f188488902b597385aacb906c3fe4d8859bc5a8898325ab484aa6"
+ },
+ "notes": [
+  "fallback band under shipped params (D-023 Q4)",
+  "F08 (D-025) counts this closure among the floor-blocked crosses; O-12 handled by option A, D-022 unchanged"
+ ]
+}
