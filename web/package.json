@@ -13,6 +13,7 @@
     "test": "vitest run --config vitest.config.ts",
     "test:out": "vitest run --config vitest.out.config.ts",
     "test:anvil": "vitest run --config vitest.anvil.config.ts",
+    "rehearse:anvil": "vitest run --config vitest.rehearsal.config.ts",
     "sync": "node scripts/sync.ts",
     "serve": "bash scripts/serve.sh"
   },

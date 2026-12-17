@@ -64,8 +64,11 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
       </div>
       {band.status === "ok" ? (
         <>
+          <h3 className="mt-1 mb-1" style={{ fontSize: 14, lineHeight: "20px", fontWeight: 600 }}>
+            {ticker} band at the {checkpointName(band.value.checkpoint)} checkpoint ({PRICE_SRC})
+          </h3>
           <BandFigure lo={band.value.lo} hi={band.value.hi} anchor={band.value.anchor} fallbackLo={band.value.fallbackLo} price={q ? q.price : null} priceLabel="oracle price" />
-          <p className="meta mt-1 mb-0">Shaded: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? `, ${usd8(q.price)}` : ""}. All prices on this page: {PRICE_SRC}.</p>
+          <p className="meta mt-1 mb-0">Shaded: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? `, ${usd8(q.price)}` : ""}. Source: BandRegistry.bandFor and GapguardOracle.quote at the block above.</p>
         </>
       ) : (
         <p className="note">

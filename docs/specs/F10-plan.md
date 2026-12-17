@@ -338,14 +338,18 @@ Under B, a bid left active would break the run itself:
 | T + | Chain (runner) | You, in the browser |
 |---|---|---|
 | 0–5 | schedule window | `/weekend`: countdown to freeze; bid form disabled ("window not yet frozen") |
-| 5 (freeze) | CRE band, bid1 floor bid + withdraw, tb over-borrow | wait until `/cross` shows **TSLA cross opened** |
-| 6–20 | bands at mid +10, late +15, resume-cp +20 | **bid TSLA, 10 gtUSDC, 1–2 ticks above the floor**; note the hash; check `/cross` ladder; **withdraw by T+20** (hard deadline resumeAt = T+25) |
+| 5 (freeze) | CRE band, bid1 floor bid + withdraw, tb over-borrow | wait until the `/cross` TSLA bid table shows **bid1 · withdrawn** (not merely "cross opened") |
+| 6–20 | bands at mid +10, late +15, resume-cp +20 | only then **bid TSLA, 10 gtUSDC, 1–2 ticks above the floor**; note the hash; check `/cross` ladder; **withdraw by T+20** (hard deadline resumeAt = T+25) |
 | 25 (resume) | resume prices pushed | `/weekend`: phase RESUMING; feed reopened |
 | 26 (enlist) | CRE ENLIST | `/cross`: lots appear; `/market`: pending debt, HFs |
 | 27 | demand bids | `/cross`: ladder, preview |
 | 35–36 (clearAt) | CRE CLEAR + settle, claims, surplus | `/cross`: PRO_RATA, price, fills, surplus; form disabled ("bidding closed") |
 | 45 (crossEndsAt) | phase OPEN; fallback at +46 | `/weekend`: OPEN, "no demo window scheduled" |
 | also | | switch the wallet to another chain: the form must refuse (screenshot) |
+
+   Why wait for "bid1 · withdrawn": `Demo.s.sol:42-47` takes bid1's id from `nextBidId()` in forge's simulation, so a
+   bid landing before bid1's `bid` tx would make its `withdraw(id)` hit the wrong bid and stop the run (A1 audit,
+   2026-12-17).
 
 8. **After the run:**
    - The run must print EXACT and all invariants.
@@ -452,7 +456,8 @@ These override the body above where they differ.
    code.
 2. **Then the rehearsal.**
    - Run the full 2025-04-04 scenario with `gg demo run --dry-run`.
-   - During the freeze, after bid1's floor bid has opened the TSLA cross, place a bid 1–2 ticks above the floor. It
+   - During the freeze, after bid1's floor bid shows as withdrawn on chain (not merely after the TSLA cross opens;
+     see §7 step 7), place a bid 1–2 ticks above the floor. It
      comes from a third, run-time key through `lib/bid.ts`.
    - Withdraw that bid before `resumeAt`.
    - The run must still print EXACT and every invariant.

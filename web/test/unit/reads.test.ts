@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crossIdOf } from "@/lib/chain";
-import { ticksFromBitmap, loadWeekend, loadMarket, loadCross, ADDR, STOCKS, type Reader } from "@/lib/reads";
+import { roleOf, ticksFromBitmap, loadWeekend, loadMarket, loadCross, ADDR, STOCKS, type Reader } from "@/lib/reads";
 import type { Call } from "@/lib/chain";
 import { WALLETS } from "@/generated/deployment";
 
@@ -126,5 +126,22 @@ describe("loadCross", () => {
     expect(ts.listed).toEqual({ status: "ok", value: true });
     expect(am.listed).toEqual({ status: "ok", value: false });
     expect(am.cross).toEqual({ status: "absent", reason: "cross not opened (no bid and no lot yet)" });
+  });
+});
+
+describe("roleOf: bid tables label wallets-file bidders by role, unknown bidders get none", () => {
+  it("every wallets-file address maps to its role, case-insensitively", () => {
+    const w = WALLETS as unknown as Record<string, string>;
+    const entries = Object.entries(w).filter(([, a]) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a));
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [role, a] of entries) {
+      expect(roleOf(a)).toBe(role);
+      expect(roleOf(a.toLowerCase())).toBe(role);
+      expect(roleOf(a.toUpperCase().replace("0X", "0x"))).toBe(role);
+    }
+    expect(roleOf(w.bid1)).toBe("bid1");
+  });
+  it("an unknown bidder has no role", () => {
+    expect(roleOf("0x000000000000000000000000000000000000dEaD")).toBeNull();
   });
 });

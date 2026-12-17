@@ -178,3 +178,36 @@ describe("discoverWallets: EIP-6963 first, window.ethereum only if nothing is an
   });
   it("nothing at all → empty list", async () => expect(await discoverWallets(fakeWindow([]), 10)).toEqual([]));
 });
+
+describe("Writer targets: the site writes only to the testnet deployment", () => {
+  it("by default mint/approve go to MockUSDC, approve's spender and bid/withdraw are OpeningCross of deployments/robinhood-testnet.json", async () => {
+    const { DEPLOYMENT } = await import("@/generated/deployment");
+    const { decodeFunctionData } = await import("viem");
+    const { MockUSDCAbi } = await import("@/generated/abi");
+    const usdc = DEPLOYMENT.contracts.MockUSDC.address.toLowerCase();
+    const cross = DEPLOYMENT.contracts.OpeningCross.address.toLowerCase();
+    const p = mockProvider();
+    const w = new Writer(p, "0x1111111111111111111111111111111111111111");
+    await w.mint(6);
+    expect(lastSendData(p).to.toLowerCase()).toBe(usdc);
+    await w.approve(10_000_000n);
+    expect(lastSendData(p).to.toLowerCase()).toBe(usdc);
+    const ap = decodeFunctionData({ abi: MockUSDCAbi, data: lastSendData(p).data });
+    expect(String((ap.args as readonly unknown[])[0]).toLowerCase()).toBe(cross);
+    await w.bid(TSLA, 36_500_000_000n, 10_000_000n);
+    expect(lastSendData(p).to.toLowerCase()).toBe(cross);
+    await w.withdraw(7n);
+    expect(lastSendData(p).to.toLowerCase()).toBe(cross);
+  });
+  it("no page or component passes targets (only test/anvil does)", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+    const uses = walk("src")
+      .filter((f) => /\.tsx?$/.test(f))
+      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/new Writer\(([^)]*)\)/g)].map((m) => m[1]));
+    expect(uses.length).toBeGreaterThan(0);
+    for (const args of uses) expect(args.split(",")).toHaveLength(2);
+  });
+});

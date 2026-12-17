@@ -20,10 +20,19 @@ const ROLE_BY_ADDR = new Map(Object.entries(WALLETS).map(([role, a]) => [a.toLow
 /** The project role of an address (A10), or null. */
 export const projectRole = (a: string): string | null => ROLE_BY_ADDR.get(a.toLowerCase()) ?? null;
 
+/** Where the writes go. The site always uses the testnet deployment (the default); only the opt-in Anvil tests pass
+ *  the addresses of a local deployment (the fixture's or the F09 dry run's), on a fork that also reports chain 46630. */
+export interface Targets {
+  usdc: `0x${string}`;
+  cross: `0x${string}`;
+}
+export const TESTNET_TARGETS: Targets = { usdc: USDC, cross: CROSS };
+
 export class Writer {
   constructor(
     private readonly provider: Eip1193,
     private readonly account: `0x${string}`,
+    private readonly to: Targets = TESTNET_TARGETS,
   ) {}
 
   private async guard(): Promise<void> {
@@ -49,22 +58,22 @@ export class Writer {
 
   /** Mint 100 test tokens to the connected account (MockUSDC: open mint, test token only). */
   mint(decimals: number): Promise<Hash> {
-    return this.write(USDC, MockUSDCAbi, "mint", [this.account, MINT_UNITS * 10n ** BigInt(decimals)]);
+    return this.write(this.to.usdc, MockUSDCAbi, "mint", [this.account, MINT_UNITS * 10n ** BigInt(decimals)]);
   }
 
   /** Approve exactly `amount` (the bid budget) to the OpeningCross; never unlimited. */
   async approve(amount: bigint): Promise<Hash> {
     if (amount <= 0n) throw new WriteRefused("Approve needs a positive amount (the bid budget).");
     if (amount === maxUint256) throw new WriteRefused("The site never approves an unlimited amount.");
-    return this.write(USDC, MockUSDCAbi, "approve", [CROSS, amount]);
+    return this.write(this.to.usdc, MockUSDCAbi, "approve", [this.to.cross, amount]);
   }
 
   bid(asset: `0x${string}`, maxPrice: bigint, budget: bigint): Promise<Hash> {
-    return this.write(CROSS, OpeningCrossAbi, "bid", [asset, maxPrice, budget]);
+    return this.write(this.to.cross, OpeningCrossAbi, "bid", [asset, maxPrice, budget]);
   }
 
   withdraw(bidId: bigint): Promise<Hash> {
-    return this.write(CROSS, OpeningCrossAbi, "withdraw", [bidId]);
+    return this.write(this.to.cross, OpeningCrossAbi, "withdraw", [bidId]);
   }
 }
 
