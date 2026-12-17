@@ -70,7 +70,7 @@ describe("Poller: failed or slow refresh keeps the last good read, with its own 
   it("failure keeps last good values (their own block) and records 'refresh failed at'", async () => {
     let n = 0;
     const fetcher = vi.fn(async () => {
-      if (++n === 2) throw new Error("HTTP 429");
+      if (++n === 2) throw new Error("fetch failed");
       return snap(n, BigInt(100 + n));
     });
     const p = new Poller(fetcher, { intervalMs: 15_000, slowMs: 12_000, isHidden: () => false });
@@ -85,7 +85,7 @@ describe("Poller: failed or slow refresh keeps the last good read, with its own 
     expect(s.last?.data.v).toBe(1); // last good values still shown
     expect(s.last?.block).toBe(101n); // with their own block, not relabelled
     expect(s.last?.readAt).toBe(firstReadAt); // nor re-timed: an old read is never presented as current
-    expect(s.failure).toEqual({ at: Date.now(), message: "HTTP 429" });
+    expect(s.failure).toEqual({ at: Date.now(), message: "fetch failed" });
     p.tick();
     await vi.advanceTimersByTimeAsync(0);
     expect(p.state().failure).toBeNull(); // cleared by the next good read
@@ -130,6 +130,47 @@ describe("Poller: failed or slow refresh keeps the last good read, with its own 
     await vi.advanceTimersByTimeAsync(0);
     expect(p.state().last).toBeNull();
     expect(p.state().failure?.message).toBe("CORS");
+  });
+});
+
+describe("Poller: rate limits back off", () => {
+  it("after a 429 the next ticks wait (doubling, capped at 120 s); a good read resets it", async () => {
+    let fail = true;
+    const fetcher = vi.fn(async () => {
+      if (fail) throw new Error("HTTP request failed. Status: 429");
+      return snap(1, 1n);
+    });
+    const p = new Poller(fetcher, { intervalMs: 15_000, slowMs: 12_000, isHidden: () => false });
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(p.state().backoffUntil).toBe(Date.now() + 30_000);
+    p.tick(); // inside the backoff: no request
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(p.state().backoffUntil).toBe(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(120_000);
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(p.state().backoffUntil).toBe(Date.now() + 120_000); // capped
+    fail = false;
+    await vi.advanceTimersByTimeAsync(120_000);
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(p.state().backoffUntil).toBe(0);
+  });
+  it("other failures do not back off", async () => {
+    const p = new Poller(async () => {
+      throw new Error("execution reverted");
+    }, { intervalMs: 15_000, slowMs: 12_000, isHidden: () => false });
+    p.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(p.state().backoffUntil).toBe(0);
   });
 });
 

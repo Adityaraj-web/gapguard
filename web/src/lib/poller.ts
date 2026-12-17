@@ -4,6 +4,7 @@
 // - A failed refresh keeps the last good snapshot untouched (its own block and read time) and records
 //   { at, message } for a visible "refresh failed at <time>" note. A refresh slower than slowMs records the same note
 //   while it is still running; one slower than hardTimeoutMs is aborted and counts as failed.
+// - A rate-limit answer (429) backs off: no request before backoffUntil, 2 × interval doubling per 429, max 120 s.
 import { errorText } from "./state";
 
 export interface Snapshot<T> {
@@ -18,7 +19,11 @@ export interface PollerState<T> {
   failure: { at: number; message: string } | null;
   inFlight: boolean;
   skipped: number;
+  backoffUntil: number; // ms; 0 = none
 }
+
+const RATE_LIMITED = /\b429\b|rate.?limit|too many requests/i;
+const MAX_BACKOFF_MS = 120_000;
 
 export interface PollerOptions {
   intervalMs: number;
@@ -28,9 +33,10 @@ export interface PollerOptions {
 }
 
 export class Poller<T> {
-  private s: PollerState<T> = { last: null, failure: null, inFlight: false, skipped: 0 };
+  private s: PollerState<T> = { last: null, failure: null, inFlight: false, skipped: 0, backoffUntil: 0 };
   private timer: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<() => void>();
+  private backoffMs = 0;
 
   constructor(
     private readonly fetcher: (signal: AbortSignal) => Promise<Snapshot<T>>,
@@ -69,6 +75,7 @@ export class Poller<T> {
   /** Start a refresh unless one is in flight (skipped) or the tab is hidden. */
   tick() {
     if (this.o.isHidden()) return;
+    if (this.s.backoffUntil && Date.now() < this.s.backoffUntil) return;
     if (this.s.inFlight) {
       this.set({ skipped: this.s.skipped + 1 });
       return;
@@ -93,14 +100,21 @@ export class Poller<T> {
         done = true;
         clearTimeout(slow);
         clearTimeout(kill);
-        this.set({ inFlight: false, last: snap, failure: null });
+        this.backoffMs = 0;
+        this.set({ inFlight: false, last: snap, failure: null, backoffUntil: 0 });
       },
       (e) => {
         if (done) return;
         done = true;
         clearTimeout(slow);
         clearTimeout(kill);
-        this.set({ inFlight: false, failure: { at: Date.now(), message: errorText(e) } });
+        const message = errorText(e);
+        let backoffUntil = 0;
+        if (RATE_LIMITED.test(message)) {
+          this.backoffMs = Math.min(MAX_BACKOFF_MS, this.backoffMs ? this.backoffMs * 2 : 2 * this.o.intervalMs);
+          backoffUntil = Date.now() + this.backoffMs;
+        }
+        this.set({ inFlight: false, failure: { at: Date.now(), message }, backoffUntil });
       },
     );
   }
