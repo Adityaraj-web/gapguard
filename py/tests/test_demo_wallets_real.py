@@ -249,3 +249,26 @@ def test_testnet_url_checks_chain_id_read_only():
 def test_forge_failure_output_never_shows_the_url():
     x = ex()
     assert x.redact(f"error sending request for url ({URL}/abc)") == "error sending request for url (<RH_TESTNET_RPC_URL>/abc)"
+
+
+# ---------------------------------------------------------------- the CRE config the testnet runner writes and run.sh reads
+def test_testnet_runner_config_has_band_gas_limit_10m(tmp_path):
+    from gapguard.demo import wconfig as WC
+    dep = json.loads((RN.DEPLOYMENTS / "robinhood-testnet.json").read_text())
+    w, cps, _ = WC.demo_window(90000004, 1_800_000_000)
+    p = WC.write("demo", WC.workflow_config("demo", dep, w, cps), cfg_dir=tmp_path)   # exactly as runner.run (testnet)
+    assert p == tmp_path / "demo.json"
+    g = json.loads(p.read_text())["gasLimit"]
+    assert g == {"band": "10000000", "enlist": "10000000", "clear": "10000000"}
+    shadow = json.loads((WC.CRE_CONFIG / "shadow.json").read_text())["gasLimit"]
+    assert shadow["band"] == "10000000"
+
+
+def test_run_sh_demo_reads_the_file_the_runner_writes():
+    from gapguard.demo import wconfig as WC
+    run_sh = (WC.CRE_CONFIG.parent.parent / "scripts" / "run.sh").read_text()
+    assert 'demo) cfg="$WF/config/demo.json"' in run_sh and 'shadow) cfg="$WF/config/shadow.json"' in run_sh
+    wf = (WC.CRE_CONFIG.parent / "workflow.yaml").read_text()
+    assert 'config-path: "./config/demo.json"' in wf and 'config-path: "./config/shadow.json"' in wf
+    assert WC.config_path("demo") == WC.CRE_CONFIG / "demo.json"
+    assert WC.config_path("local") == WC.CRE_CONFIG / "demo.local.json"

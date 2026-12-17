@@ -7,8 +7,10 @@ const load = (f: string) => JSON.parse(readFileSync(new URL(`../config/${f}`, im
 const addr = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
 
 describe("F09 configs", () => {
-  test("committed gas limits: band 10M in demo and shadow (L1 posting gas on 46630, F09)", () => {
-    for (const f of ["demo.json", "shadow.json"]) {
+  // demo.json is rewritten per run by `gg demo run` (py/src/gapguard/demo/wconfig.py GAS_LIMIT, tested in
+  // py/tests/test_demo_wallets_real.py); it records what each run used. shadow.json is static.
+  test("shadow gas limits: band 10M (L1 posting gas on 46630, F09)", () => {
+    for (const f of ["shadow.json"]) {
       const g = parseConfig(load(f)).gasLimit;
       expect(g.band).toBe("10000000");
       expect(g.enlist).toBe("10000000");

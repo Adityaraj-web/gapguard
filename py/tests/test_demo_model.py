@@ -202,7 +202,10 @@ def scan_secrets(text: str) -> list[str]:
     import re
     hits = [pat for pat in SECRET_PATTERNS if re.search(pat, text)]
     for m in re.finditer(HEX32, text):
-        if not re.search(HASH_KEYS, text[max(0, m.start() - 40):m.start()].replace("\n", " ")):
+        before = text[max(0, m.start() - 40):m.start()].replace("\n", " ")
+        if text[max(0, m.start() - 4):m.start()] == "/tx/":       # an explorer link to a transaction hash
+            continue
+        if not re.search(HASH_KEYS, before):
             hits.append(f"bare 32-byte hex at {m.start()}")
     return hits
 
@@ -211,6 +214,8 @@ def test_secret_scan_catches_keys():
     k = "0x" + "ab" * 32
     assert scan_secrets(f'PRIVATE_KEY={k}') and scan_secrets(f'{{"x": "{k}"}}') and scan_secrets("ETH_PASSWORD=hunter2")
     assert not scan_secrets(f'{{"codehash": "{k}"}}')
+    assert not scan_secrets(f"[0xabab…](https://explorer.testnet.chain.robinhood.com/tx/{k})")
+    assert scan_secrets(f"https://explorer.testnet.chain.robinhood.com/address/{k}")    # only /tx/ is exempt
 
 
 def test_no_secrets_in_committed_demo_files():

@@ -16,7 +16,9 @@ SETTLE_BUFFER = 600
 CHECKPOINTS = ("freeze", "mid", "late", "resume")
 MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11"
 CRE_CONFIG = paths.REPO / "cre" / "gapguard-workflow" / "config"
-GAS_LIMIT = {"band": "5000000", "enlist": "10000000", "clear": "10000000"}   # F07 measured (cre/README.md)
+# Write gas limits of the demo config, which the runner rewrites per run (run.sh demo → config/demo.json). Band 10M,
+# the CRE per-transaction maximum: on 46630 the write also pays L1 posting gas (5.50M at the 2026-12-16 peak).
+GAS_LIMIT = {"band": "10000000", "enlist": "10000000", "clear": "10000000"}
 
 
 def demo_window(closure_id: int, now: int) -> tuple[dict, dict, dict]:
@@ -51,8 +53,13 @@ def workflow_config(target: str, dep: dict, w: dict, checkpoints: dict[str, int]
     }
 
 
-def write(target: str, cfg: dict) -> Path:
-    p = CRE_CONFIG / ("demo.local.json" if target == "local" else "demo.json")
+def config_path(target: str, cfg_dir: Path | None = None) -> Path:
+    """The file cre/scripts/run.sh (and workflow.yaml) reads for the target: demo → demo.json, local → demo.local.json."""
+    return (cfg_dir or CRE_CONFIG) / ("demo.local.json" if target == "local" else "demo.json")
+
+
+def write(target: str, cfg: dict, cfg_dir: Path | None = None) -> Path:
+    p = config_path(target, cfg_dir)
     p.write_text(json.dumps(cfg, indent=1) + "\n")
     return p
 

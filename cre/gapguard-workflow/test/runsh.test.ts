@@ -24,7 +24,7 @@ function cfgWith(base: string, over: Record<string, unknown>) {
 
 describe("run.sh guards", () => {
   test("shadow --broadcast refused while the receiver is unset", () => {
-    const r = run(["shadow", "now", "--broadcast"]);
+    const r = run(["shadow", "now", "--broadcast"], { GG_RUN_CONFIG: cfgWith("shadow", { bandReceiver: null, registry: null }) });
     expect(r.code).toBe(2);
     expect(r.out).toContain("no shadow receiver");
   });
