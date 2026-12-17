@@ -1,0 +1,286 @@
+{
+ "label": "historical replay on testnet time; testnet values are not mainnet evidence",
+ "scenario": "2026-11-20",
+ "closure_id": "2026-11-20_2026-11-23",
+ "kind": "real-reopen",
+ "prices": {
+  "TSLA": {
+   "anchor": 35045000000,
+   "resume": 35837923693,
+   "move": 0.022625872249964374,
+   "move_kind": "j"
+  },
+  "AMZN": {
+   "anchor": 25087900000,
+   "resume": 25409392845,
+   "move": 0.012814657464355284,
+   "move_kind": "j"
+  }
+ },
+ "bands": {
+  "TSLA": {
+   "freeze": {
+    "anchor": 35045000000,
+    "lo": 33195142721,
+    "hi": 36651041473,
+    "fallbackLo": 30158487126,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "mid": {
+    "anchor": 35045000000,
+    "lo": 33246386813,
+    "hi": 36606551481,
+    "fallbackLo": 30158487126,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "late": {
+    "anchor": 35045000000,
+    "lo": 33195142721,
+    "hi": 36651041473,
+    "fallbackLo": 30158487126,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "resume": {
+    "anchor": 35045000000,
+    "lo": 33195142721,
+    "hi": 36651041473,
+    "fallbackLo": 30158487126,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   }
+  },
+  "AMZN": {
+   "freeze": {
+    "anchor": 25087900000,
+    "lo": 24429219258,
+    "hi": 25659764977,
+    "fallbackLo": 23347953917,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "mid": {
+    "anchor": 25087900000,
+    "lo": 24447465798,
+    "hi": 25643923376,
+    "fallbackLo": 23347953917,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "late": {
+    "anchor": 25087900000,
+    "lo": 24429219258,
+    "hi": 25659764977,
+    "fallbackLo": 23347953917,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   },
+   "resume": {
+    "anchor": 25087900000,
+    "lo": 24429219258,
+    "hi": 25659764977,
+    "fallbackLo": 23347953917,
+    "kind": "fallback",
+    "reason": "use_signal_false",
+    "mode": 0
+   }
+  }
+ },
+ "seed": [
+  {
+   "role": "b1",
+   "who": "0xba94C4e610f9Cb2CE334f8FFDE4Cc6Db801B086E",
+   "asset": "TSLA",
+   "amount": 1500000000000000000,
+   "debt": 331736650,
+   "hf": 1030000001507219657,
+   "targetHf": 1.03
+  },
+  {
+   "role": "b2",
+   "who": "0x5De3dFfcE67D81930319585997c0D18B8604a1e2",
+   "asset": "TSLA",
+   "amount": 1000000000000000000,
+   "debt": 207084090,
+   "hf": 1100000004828956198,
+   "targetHf": 1.1
+  },
+  {
+   "role": "b3",
+   "who": "0x7EF4eAC5adE089Bcb1f60CEDe4600397a6E3392C",
+   "asset": "TSLA",
+   "amount": 500000000000000000,
+   "debt": 84367592,
+   "hf": 1350000009482314014,
+   "targetHf": 1.35
+  },
+  {
+   "role": "b4",
+   "who": "0x49269BF2377BFEda32B8Ad1376400aE35Dc54e5a",
+   "asset": "AMZN",
+   "amount": 1500000000000000000,
+   "debt": 261630957,
+   "hf": 1050000000573326649,
+   "targetHf": 1.05
+  },
+  {
+   "role": "b5",
+   "who": "0xfcC31c055F083fa1dF4bB00f40eD99bF67562a35",
+   "asset": "AMZN",
+   "amount": 1000000000000000000,
+   "debt": 152618058,
+   "hf": 1200000002620921830,
+   "targetHf": 1.2
+  },
+  {
+   "role": "b6",
+   "who": "0xe058Ea41e54E5057022C8BAb24A92f21F67fA318",
+   "asset": "AMZN",
+   "amount": 500000000000000000,
+   "debt": 57231771,
+   "hf": 1600000024461937408,
+   "targetHf": 1.6
+  }
+ ],
+ "testBorrower": {
+  "role": "tb",
+  "who": "0x1F224055051b8E299a2AA085c3c9d8f493c7f8A3",
+  "asset": "TSLA",
+  "amount": 500000000000000000
+ },
+ "riskMode": {
+  "asset": "TSLA",
+  "borrow": 110890232,
+  "borrowPrice": 33195142721,
+  "riskLevel": 0,
+  "riskCf": 6500,
+  "riskHf": 972891948167715980,
+  "hfAtAnchor": 1027108050418723986,
+  "capacityAtBand": 107884213,
+  "capacityAtAnchor": 113896250,
+  "expect": "revert HealthFactorBelowOne(riskHf)"
+ },
+ "frozenBid": {
+  "asset": "TSLA",
+  "bidder": "0xD78c4051862670A9EEFb933b918026c82092408d",
+  "price": 31369409872,
+  "budget": 10000000
+ },
+ "crosses": {
+  "TSLA": {
+   "anchor": 35045000000,
+   "lo": 33195142721,
+   "floor": 31369409872,
+   "tickSize": 35045000,
+   "k": 100000000000000000000,
+   "resume": 35837923693,
+   "reserve": 33969595918,
+   "minTick": 75,
+   "supply": 0,
+   "lots": [],
+   "bids": [],
+   "mode": 1,
+   "price": 0,
+   "sold": 0,
+   "raised": 0,
+   "usdcDust": 0,
+   "collateralDust": 0,
+   "floorBlocked": false,
+   "floorMarginBps": 1275.0788474818091,
+   "bidStats": null
+  },
+  "AMZN": {
+   "anchor": 25087900000,
+   "lo": 24429219258,
+   "floor": 23085612199,
+   "tickSize": 25087900,
+   "k": 100000000000000000000,
+   "resume": 25409392845,
+   "reserve": 24084732555,
+   "minTick": 40,
+   "supply": 0,
+   "lots": [],
+   "bids": [],
+   "mode": 1,
+   "price": 0,
+   "sold": 0,
+   "raised": 0,
+   "usdcDust": 0,
+   "collateralDust": 0,
+   "floorBlocked": false,
+   "floorMarginBps": 926.2555439076208,
+   "bidStats": null
+  }
+ },
+ "fallback": [],
+ "final": {
+  "0xba94C4e610f9Cb2CE334f8FFDE4Cc6Db801B086E": {
+   "role": "b1",
+   "asset": "TSLA",
+   "collateral": 1500000000000000000,
+   "debt": 331736650,
+   "surplus": 0,
+   "hfAfter": 1053304649958785078
+  },
+  "0x5De3dFfcE67D81930319585997c0D18B8604a1e2": {
+   "role": "b2",
+   "asset": "TSLA",
+   "collateral": 1000000000000000000,
+   "debt": 207084090,
+   "surplus": 0,
+   "hfAfter": 1124888464413176309
+  },
+  "0x7EF4eAC5adE089Bcb1f60CEDe4600397a6E3392C": {
+   "role": "b3",
+   "asset": "TSLA",
+   "collateral": 500000000000000000,
+   "debt": 84367592,
+   "surplus": 0,
+   "hfAfter": 1380544937234311487
+  },
+  "0x49269BF2377BFEda32B8Ad1376400aE35Dc54e5a": {
+   "role": "b4",
+   "asset": "AMZN",
+   "collateral": 1500000000000000000,
+   "debt": 261630957,
+   "surplus": 0,
+   "hfAfter": 1063455390918246727
+  },
+  "0xfcC31c055F083fa1dF4bB00f40eD99bF67562a35": {
+   "role": "b5",
+   "asset": "AMZN",
+   "collateral": 1000000000000000000,
+   "debt": 152618058,
+   "surplus": 0,
+   "hfAfter": 1215377591611734438
+  },
+  "0xe058Ea41e54E5057022C8BAb24A92f21F67fA318": {
+   "role": "b6",
+   "asset": "AMZN",
+   "collateral": 500000000000000000,
+   "debt": 57231771,
+   "surplus": 0,
+   "hfAfter": 1620503476718377280
+  }
+ },
+ "badDebt": 0,
+ "summary": {
+  "lots": 0,
+  "assets_filled": 0,
+  "all_sold": true,
+  "floor_blocked": [],
+  "surplus_total": 0,
+  "surplus_borrowers": 0,
+  "fallback_calls": 0,
+  "hf_below_one_after": 0
+ }
+}

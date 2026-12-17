@@ -1,0 +1,160 @@
+{
+ "fee": {
+  "source": "testnet: forge, cast and the CRE take fees from the RPC; no tip is passed"
+ },
+ "steps": [
+  {
+   "step": "reset",
+   "txs": 26,
+   "gas": 1741416,
+   "by_wallet": {
+    "0xba94c4e610f9cb2ce334f8ffde4cc6db801b086e": 271731,
+    "0x5de3dffce67d81930319585997c0d18b8604a1e2": 271731,
+    "0x7ef4eac5ade089bcb1f60cede4600397a6e3392c": 271731,
+    "0x49269bf2377bfeda32b8ad1376400ae35dc54e5a": 263971,
+    "0xfcc31c055f083fa1df4bb00f40ed99bf67562a35": 263971,
+    "0xe058ea41e54e5057022c8bab24a92f21f67fa318": 254371,
+    "0x1f224055051b8e299a2aa085c3c9d8f493c7f8a3": 143910
+   }
+  },
+  {
+   "step": "anchor TSLA",
+   "txs": 1,
+   "gas": 75228,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 75228
+   }
+  },
+  {
+   "step": "anchor AMZN",
+   "txs": 1,
+   "gas": 75228,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 75228
+   }
+  },
+  {
+   "step": "seed",
+   "txs": 30,
+   "gas": 2975887,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 594988,
+    "0x6e0b26726a8ee42d91c17a3fde1917b0dba44b92": 94328,
+    "0xba94c4e610f9cb2ce334f8ffde4cc6db801b086e": 397894,
+    "0x5de3dffce67d81930319585997c0d18b8604a1e2": 329494,
+    "0x7ef4eac5ade089bcb1f60cede4600397a6e3392c": 346594,
+    "0x49269bf2377bfeda32b8ad1376400ae35dc54e5a": 363694,
+    "0xfcc31c055f083fa1df4bb00f40ed99bf67562a35": 346594,
+    "0xe058ea41e54e5057022c8bab24a92f21f67fa318": 346594,
+    "0x1f224055051b8e299a2aa085c3c9d8f493c7f8a3": 155707
+   }
+  },
+  {
+   "step": "schedule-demo",
+   "txs": 1,
+   "gas": 82554,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 82554
+   }
+  },
+  {
+   "step": "cre band freeze",
+   "txs": 1,
+   "gas": 576014,
+   "by_wallet": {
+    "0x4e2a8cda1d8a9628deb4ebeaed75a9cf7b374f0f": 576014
+   }
+  },
+  {
+   "step": "frozen bid + withdraw",
+   "txs": 4,
+   "gas": 711066,
+   "by_wallet": {
+    "0xd78c4051862670a9eefb933b918026c82092408d": 711066
+   }
+  },
+  {
+   "step": "over-borrow (expected revert)",
+   "txs": 1,
+   "gas": 135615,
+   "by_wallet": {
+    "0x1f224055051b8e299a2aa085c3c9d8f493c7f8a3": 135615
+   }
+  },
+  {
+   "step": "cre band mid",
+   "txs": 1,
+   "gas": 175808,
+   "by_wallet": {
+    "0x4e2a8cda1d8a9628deb4ebeaed75a9cf7b374f0f": 175808
+   }
+  },
+  {
+   "step": "cre band late",
+   "txs": 1,
+   "gas": 175808,
+   "by_wallet": {
+    "0x4e2a8cda1d8a9628deb4ebeaed75a9cf7b374f0f": 175808
+   }
+  },
+  {
+   "step": "cre band resume",
+   "txs": 1,
+   "gas": 164620,
+   "by_wallet": {
+    "0x4e2a8cda1d8a9628deb4ebeaed75a9cf7b374f0f": 164620
+   }
+  },
+  {
+   "step": "reopen TSLA",
+   "txs": 1,
+   "gas": 75228,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 75228
+   }
+  },
+  {
+   "step": "reopen AMZN",
+   "txs": 1,
+   "gas": 75228,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 75228
+   }
+  },
+  {
+   "step": "cre enlist",
+   "txs": 0,
+   "gas": 0,
+   "by_wallet": {}
+  },
+  {
+   "step": "cre clear",
+   "txs": 1,
+   "gas": 269846,
+   "by_wallet": {
+    "0x4e2a8cda1d8a9628deb4ebeaed75a9cf7b374f0f": 269846
+   }
+  },
+  {
+   "step": "sweep dust TSLA",
+   "txs": 1,
+   "gas": 70785,
+   "by_wallet": {
+    "0x450ca57667615ea704d0dc1e0a297c43d79f60be": 70785
+   }
+  }
+ ],
+ "wallets": {
+  "b1": 669625,
+  "b2": 601225,
+  "b3": 618325,
+  "b4": 627665,
+  "b5": 610565,
+  "b6": 600965,
+  "tb": 435232,
+  "deployer": 1049239,
+  "lender": 94328,
+  "cre": 1362096,
+  "bid1": 711066
+ }
+}
