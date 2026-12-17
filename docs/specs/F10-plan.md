@@ -481,3 +481,22 @@ These override the body above where they differ.
   not one of the 12.
 - **Next stop:** after step 3 (pages and bid form working against the idle testnet), or earlier if anything
   contradicts the plan.
+
+## 14. Owner's real-wallet checks at the step-3 stop (2026-12-17; for D-027 and the PR)
+Rabby, account gg-testbid (`0x50478AF244c066d9A1774c81A6EC30998B03b555`, not one of the 12 project addresses), local
+serve of `/cross/` against the idle testnet:
+1. Discovered through EIP-6963, connected, chain 46630 and balances with their block shown; Bid disabled with the
+   "no demo window scheduled … last window 90000004 ended …" reason. PASS
+2. Wallet switched to Ethereum: chain 1 shown, every write refused; the site's "Switch to Robinhood testnet" button
+   switched back through Rabby. PASS
+3. Account switched to the deployer: A10 refusal naming the deployer role. PASS
+4. One real mint from gg-testbid: tx `0x63ac63a970276798c374510c0854330efe153ad50dfee2413ae265035ce3fba8`, block
+   166,139,756 (2026-12-17 21:04:19 UTC), status success, Transfer 0 → gg-testbid 100,000,000 (100.00 gtUSDC),
+   gas 51,279, fee 0.00000051279 ETH (L1 gas 0); nothing approved. PASS (read over the public RPC; the owner's
+   estimate was ≈ 0.000001 ETH.)
+
+Owner's fixes requested at this stop: links underlined site-wide with visible hover and focus, AA in both themes; tx
+hashes with the full hash in the title and a copy button; asset, price and budget inputs disabled while no cross
+accepts bids (mint and approve stay); prices carry unit and source ("replayed price, USD"). Step-5 notes for `/`:
+body text ≤ 70ch, a short plain summary and the M1–M5 table first, the REPORT sentence below as "the full statement",
+the "Labelled historical replay · a model" label near the top, "Gapguard not better" on the M2a row, h1/h2 hierarchy.
