@@ -352,10 +352,14 @@ Under B, a bid left active would break the run itself:
    - `mv py/demo/runs/testnet/2025-04-04 py/demo/runs/testnet/f10-acceptance-2025-04-04 && mv py/demo/runs/testnet/2025-04-04.f09 py/demo/runs/testnet/2025-04-04`
    - Commit that directory and `config/demo.json` as `data(f10): acceptance window …`. I record the transcript in
      DEMO.md.
-9. **One `cast call` per page, at the block the page showed.** All are read-only, on the public RPC:
+9. **One `cast call` per page, at the block the page showed.** All are read-only, on the public RPC.
+   **Run each `cast call --block N` within about 20 min of the read:** the public RPC keeps state only
+   ≈ 5,250–6,000 blocks back (≈ 23 min, CONTEXT 2026-12-17).
    - `/weekend`: `cast call 0x84055902dEF24aA5F02E1752a1C86429e78af3B6 "bandFor(address,uint64)((uint256,uint256,uint256,uint256,uint64,uint8,uint8,bool))" 0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E <cid> --block <N> --rpc-url https://rpc.testnet.chain.robinhood.com` (compare lo and hi)
    - `/market`: `cast call 0xf282C890136dc91350ca4184953345Ef8e9f56d7 "healthFactor(address)(uint256)" 0xba94C4e610f9Cb2CE334f8FFDE4Cc6Db801B086E --block <N> --rpc-url …` (b1)
    - `/cross`: `ID=$(cast call 0xDD4aae0ad3B885DcfCf71CC133948B94Bb868120 "crossIdOf(uint64,address)(bytes32)" <cid> 0xC9f9…Bd4E --rpc-url …)`, then `cast call 0xDD4a…8120 "tickBudget(bytes32,uint256)(uint256)" $ID <tick> --block <N> --rpc-url …`. After the clear, also `"previewLot(address,uint64,uint256)(uint256,uint256,uint256)" 0xC9f9…Bd4E <cid> 0`.
+10. **Idle-state comparison after the window** (after crossEndsAt + the fallback step, when values no longer change):
+    the same three reads at `latest`, without `--block`, against the values the pages show. Both sets go into the PR.
 
 ## 8. Vercel (zero cost)
 - No env vars, no analytics, no Speed Insights, no image optimization, no functions: static files only.
@@ -458,3 +462,22 @@ These override the body above where they differ.
 - Round down, never to nearest. Show 4 decimals.
 - The "liquidatable" status comes from the raw value (`hf < 1e18`), never from the formatted string.
 - Test: 0.99999 → "0.9999" plus "liquidatable".
+
+**Checkpoint 1 instructions (2026-12-17, after step 1).**
+- **Pins:** TypeScript 5.9.3 and viem 2.58.10 (the same as `cre/`). Next 16.5.3, React 19.3.1, Tailwind 4.3.5 and
+  vitest 5.1.2, all exact pins. `package-lock.json` is committed.
+- **Runbook:** each `cast call --block N` runs within about 20 min of the read (§7 step 9). Add the idle-state
+  comparison after the window (§7 step 10). CLAUDE.md gets a line for the F10 diagnostic scripts.
+- **Polling:**
+  - Refreshes never overlap. A tick that comes due while a refresh is still in flight is skipped.
+  - A failed or slow refresh leaves the last good values on screen, still labelled with their own "read at block N ·
+    time", plus a visible "refresh failed at <time>" note.
+  - An old read is never presented as current.
+  - Both rules get unit tests.
+- **A9:** the out/ hex allowlist (§6) is shown to the owner before it is committed.
+- **A10:** the bid form refuses to send any write (mint, approve, bid, withdraw) from an address in
+  `deployments/wallets.robinhood-testnet.json`, the 12 project addresses, compared case-insensitively. The message
+  names the role. Unit test with the deployer address. The acceptance wallet is a new address on a new seed in Rabby,
+  not one of the 12.
+- **Next stop:** after step 3 (pages and bid form working against the idle testnet), or earlier if anything
+  contradicts the plan.

@@ -138,6 +138,10 @@ From `py/` (env vars come from the repo-root `.env`):
   (read-only on 46630 → runs/testnet/budget.json). Every `--chain 46630` command and `gg demo wallets` are the owner's, in the owner's terminal.
 - F09 diagnostics (read-only on 46630): `uv run python scripts/diag_f09_{faucet_tokens,forwarder,gas,explorer}.py`,
   `scripts/diag_f09_l1gas.py [--block N]` (L1 gas per dry-run transaction + ArbOS/ArbGasInfo facts)
+- F10 diagnostics (read-only, no key, no .env): `uv run python scripts/diag_f10_public_rpc.py` (public RPC
+  `rpc.testnet.chain.robinhood.com`: chain id, CORS, batch, getLogs range, state-history depth, latency, rate limit,
+  lag, code at the 9 addresses, demo and shadow windows, borrowers) · from the repo root `bash web/scripts/diag-toolchain.sh`
+  (node/npm/bun, `.ts` support, npm latest versions, headless Chromium for Lighthouse, ABI errors)
 - `uv run python scripts/diag_cre_forwarder.py` (F04 D1 gate + D3) · `uv run python scripts/diag_rh_evm.py` (F04 D2); both read-only on 46630
 - `uv run python scripts/diag_<name>.py` (incl. `diag_pending_closure.py [--now ISO]`), `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
 
