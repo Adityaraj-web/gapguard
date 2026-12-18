@@ -14,10 +14,11 @@ import { BandRegistryAbi, GapguardMarketAbi, GapguardOracleAbi, MockUSDCAbi, Ope
 import { Writer, explainError, MINT_UNITS } from "@/lib/bid";
 import { crossTerms, tickOptions } from "@/lib/crossview";
 import { borrowCapacity, healthFactor, riskCf, type Coll } from "@/lib/position";
-import { ANVIL, assertAnvil, assertLocal, keyProvider, now, rpc, sendAs, warp } from "./local";
+import { ANVIL, assertAnvil, assertLocal, keyProvider, now, resetToFixtureSnapshot, rpc, sendAs, warp } from "./local";
 
 const FIXTURE = fileURLToPath(new URL("../../../cre/gapguard-workflow/config/demo.local.json", import.meta.url));
 // MockForwarder on robinhood-testnet (cre/scripts/local-fixture.sh FWD; CRE CLI v1.42.0 supported-chains)
+const SNAPSHOT = fileURLToPath(new URL("./.snapshot.json", import.meta.url)); // gitignored
 const FWD = "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885" as const;
 const SEL = 2032988798112970440n; // robinhood-testnet chain selector (same source as the fixture)
 
@@ -72,6 +73,9 @@ describe("bid integration on the local fixture (Anvil)", () => {
   beforeAll(async () => {
     expect(await assertAnvil()).toBe(46630); // the fork of 46630
     fx = JSON.parse(readFileSync(FIXTURE, "utf8")) as Fx;
+    const how = await resetToFixtureSnapshot(SNAPSHOT, fx.registry);
+    console.log(`[bid test] fork state: ${how === "reverted" ? "reverted to the post-deploy snapshot" : "fresh fixture, snapshot taken"}`);
+    expect(await now()).toBeLessThan(fx._local.freezeStart);
     TSLA = fx.assets.find((a) => a.ticker === "TSLA")!.asset;
     dec = Number(await pc.readContract({ address: fx._local.usdc, abi: MockUSDCAbi, functionName: "decimals" }));
     await rpc("anvil_setBalance", [acct.address, "0xDE0B6B3A7640000"]); // 1 test ETH on the local fork only

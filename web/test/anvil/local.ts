@@ -47,6 +47,24 @@ export async function assertAnvil(): Promise<number> {
   return id;
 }
 
+export type ReceiptGetter = (h: Hex) => Promise<{ status: Hex } | null>;
+const getFrom = (url: string): ReceiptGetter => (h) => rpc<{ status: Hex } | null>("eth_getTransactionReceipt", [h], url);
+
+/** Wait for h to succeed. Anvil returns the hash of eth_send(Raw)Transaction before the receipt is queryable, so the
+ *  receipt is polled (every 50 ms, up to timeoutMs); status 0 throws with the status and the hash. */
+export async function waitSuccess(h: Hex, get: ReceiptGetter = getFrom(ANVIL), timeoutMs = 15_000): Promise<{ status: Hex }> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const r = await get(h);
+    if (r) {
+      if (Number(r.status) !== 1) throw new Error(`transaction ${h} reverted (status ${r.status})`);
+      return r;
+    }
+    if (Date.now() >= until) throw new Error(`no receipt for ${h} after ${timeoutMs} ms`);
+    await new Promise((res) => setTimeout(res, 50));
+  }
+}
+
 export const now = async (): Promise<number> => Number((await rpc<{ timestamp: Hex }>("eth_getBlockByNumber", ["latest", false])).timestamp);
 
 /** Mine the next block at exactly t (Anvil time travel, local only). */
@@ -61,8 +79,7 @@ export async function sendAs(from: Hex, to: Hex, data: Hex): Promise<Hex> {
   await rpc("anvil_setBalance", [from, "0x56BC75E2D63100000"]);
   try {
     const h = await rpc<Hex>("eth_sendTransaction", [{ from, to, data, gas: "0x989680" }]);
-    const rec = await rpc<{ status: Hex }>("eth_getTransactionReceipt", [h]);
-    if (Number(rec.status) !== 1) throw new Error(`transaction ${h} from ${from} reverted`);
+    await waitSuccess(h);
     return h;
   } finally {
     await rpc("anvil_stopImpersonatingAccount", [from]);
@@ -94,8 +111,7 @@ export function keyProvider(account: PrivateKeyAccount, url: string = ANVIL): Ei
             value: tx.value ? BigInt(tx.value) : undefined,
             gas: (gas * 13n) / 10n,
           });
-          const rec = await rpc<{ status: Hex } | null>("eth_getTransactionReceipt", [h], url);
-          if (!rec || Number(rec.status) !== 1) throw new Error(`transaction ${h} did not succeed`);
+          await waitSuccess(h, getFrom(url));
           sent.push(h);
           return h;
         }
@@ -104,4 +120,23 @@ export function keyProvider(account: PrivateKeyAccount, url: string = ANVIL): Ei
       }
     },
   } as Eip1193 & { sent: Hex[] };
+}
+
+// ------------------------------------------------------------------ snapshot (owner: rerun without a new fixture)
+/** Before the bid test: revert the fork to the snapshot taken right after the fixture deploy (saved in `file`, gitignored,
+ *  keyed to the fixture's registry), then take a fresh one, since evm_revert consumes it. No file yet, or one for
+ *  another deployment: this is a fresh fixture, so snapshot it now. */
+export async function resetToFixtureSnapshot(file: string, registry: string): Promise<"reverted" | "first"> {
+  const { existsSync, readFileSync, writeFileSync } = await import("node:fs");
+  let how: "reverted" | "first" = "first";
+  if (existsSync(file)) {
+    const s = JSON.parse(readFileSync(file, "utf8")) as { registry: string; id: Hex };
+    if (s.registry.toLowerCase() === registry.toLowerCase()) {
+      if (!(await rpc<boolean>("evm_revert", [s.id]))) throw new Error(`evm_revert ${s.id} failed: restart and redeploy the fixture`);
+      how = "reverted";
+    }
+  }
+  const id = await rpc<Hex>("evm_snapshot");
+  writeFileSync(file, JSON.stringify({ registry, id }) + "\n");
+  return how;
 }
