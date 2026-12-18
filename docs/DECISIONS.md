@@ -295,6 +295,17 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   was abandoned after 57 transactions (0.000048 ETH); preflight, budget and fund now check that floor for every sender
   (commit `320160b`). Follow-ups: O-13 to O-16.
 
+### D-027 · 2026-12-18 · F10 dashboard (in progress: completed at the end of F10)
+- Option A (acceptance window): an outside TSLA bid during the freeze, withdrawn before resumeAt, keeps the F09 run
+  EXACT. Rehearsed on an Anvil fork of 46630 on 2026-12-18 (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/`): the bid
+  (run-time key, through the site's `lib/bid.ts`, floor + 1 tick, 10 gtUSDC) went in after bid1's freeze bid showed
+  withdrawn and was **withdrawn one block after it was placed**; compare EXACT over 136 fields, invariants 18/18.
+  The testnet acceptance run (Sun 20 Dec) follows the same pattern: bid as soon as `/cross` shows "bid1 · withdrawn",
+  confirm on the ladder, withdraw at once, before the mid-checkpoint band at T+10; resumeAt is only the backstop
+  (F10-plan §7 step 7).
+- Owner's real-wallet checks (Rabby, 2026-12-17) and the remaining answers, deviations and outcome: recorded at the
+  end of F10 (F10-plan §14).
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 

@@ -327,7 +327,7 @@ Under B, a bid left active would break the run itself:
 3. Fund the throwaway browser wallet (Q4) with about 0.0005 test ETH from the faucet or from
    `cast send --account gapguard-dev <addr> --value 0.0005ether --rpc-url "$RH_TESTNET_RPC_URL" --chain 46630`.
 4. `cd web && npm run build && npm run serve`. Open `http://localhost:3000/cross/` in Windows Chrome with the wallet.
-   Connect it and check that "chain 46630" shows. Mint (Q3) and approve 20 gtUSDC **before** starting the run.
+   Connect it and check that "chain 46630" shows. Mint (Q3) and approve **exactly 10 gtUSDC** **before** starting the run.
 5. Keep the F09 run directory safe: `mv py/demo/runs/testnet/2025-04-04 py/demo/runs/testnet/2025-04-04.f09` (the
    run writes to the scenario's folder).
 6. `cd py && uv run gg demo run --chain 46630 --scenario 2025-04-04`. Note T (the schedule time) and the closureId it
@@ -339,7 +339,8 @@ Under B, a bid left active would break the run itself:
 |---|---|---|
 | 0–5 | schedule window | `/weekend`: countdown to freeze; bid form disabled ("window not yet frozen") |
 | 5 (freeze) | CRE band, bid1 floor bid + withdraw, tb over-borrow | wait until the `/cross` TSLA bid table shows **bid1 · withdrawn** (not merely "cross opened") |
-| 6–20 | bands at mid +10, late +15, resume-cp +20 | only then **bid TSLA, 10 gtUSDC, 1–2 ticks above the floor**; note the hash; check `/cross` ladder; **withdraw by T+20** (hard deadline resumeAt = T+25) |
+| ~5–6 | (bid1's withdraw has landed) | **at once: bid TSLA at floor + 1 tick, 10 gtUSDC**; note the hash; confirm it on the `/cross` ladder; **then withdraw immediately**, before the mid-checkpoint band at T+10; note the hash |
+| 10–20 | bands at mid +10, late +15, resume-cp +20 | nothing to do; resumeAt (T+25) is only the hard backstop for the withdraw, not the target |
 | 25 (resume) | resume prices pushed | `/weekend`: phase RESUMING; feed reopened |
 | 26 (enlist) | CRE ENLIST | `/cross`: lots appear; `/market`: pending debt, HFs |
 | 27 | demand bids | `/cross`: ladder, preview |
@@ -351,8 +352,13 @@ Under B, a bid left active would break the run itself:
    bid landing before bid1's `bid` tx would make its `withdraw(id)` hit the wrong bid and stop the run (A1 audit,
    2026-12-17).
 
+   This is the pattern the Anvil rehearsal tested (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/`): bid after bid1's
+   withdraw, withdrawn one block later, EXACT over 136 fields.
+
 8. **After the run:**
-   - The run must print EXACT and all invariants.
+   - **Pass** = EXACT and every invariant line ok. The invariant *count* will differ from F09's 20/20: the invariants
+     check every window on the registry, and the chain now holds windows 90000001–90000005. The new window's per-cross
+     lines (X3–X5 for TSLA and AMZN) must match the prediction.
    - `mv py/demo/runs/testnet/2025-04-04 py/demo/runs/testnet/f10-acceptance-2025-04-04 && mv py/demo/runs/testnet/2025-04-04.f09 py/demo/runs/testnet/2025-04-04`
    - Commit that directory and `config/demo.json` as `data(f10): acceptance window …`. I record the transcript in
      DEMO.md.
@@ -462,6 +468,23 @@ These override the body above where they differ.
    - Withdraw that bid before `resumeAt`.
    - The run must still print EXACT and every invariant.
 3. If option A fails the rehearsal, stop and ask. F09 code is not changed to make it pass.
+4. **How it was run (2026-12-18, all on 127.0.0.1:8545, each step approved).** From the repo root:
+   1. `set -a && . ./.env && set +a && cre/scripts/local-fixture.sh start` (repo-root `.env`, fork URL only).
+   2. `cre/scripts/local-fixture.sh deploy`, then `cd web && npm run test:anvil` (bid integration test, 11/11;
+      it reverts to the post-deploy snapshot in `web/test/anvil/.snapshot.json`, so a rerun needs no new fixture).
+   3. `cre/scripts/local-fixture.sh stop`, then `start` again (clean fork for the rehearsal).
+   4. `cd py && uv run gg demo deploy --dry-run`. **Note:** besides the gitignored `deployments/local-fork.json`, this
+      overwrites the committed F09 files `py/demo/runs/anvil/deploy/gas.json` and `txs.json`. Copy them aside if
+      wanted, then restore F09's with `git checkout -- py/demo/runs/anvil/deploy/`.
+   5. `cd web && npm run rehearse:anvil` (background; it waits for the runner), then
+      `cd py && uv run gg demo run --dry-run --scenario 2025-04-04`. The run writes the committed
+      `py/demo/runs/anvil/2025-04-04/{prediction,observed,compare,invariants,gas,txs,window}.json` and `summary.md`
+      (plus `compare.<what>.json` on a mismatch); its workflow config is the gitignored `demo.local.json`. Move the
+      output to its own folder and restore F09's with `git checkout -- py/demo/runs/anvil/2025-04-04/`.
+   6. `cre/scripts/local-fixture.sh stop`; `pgrep -a anvil` and `pgrep -af vitest` print nothing.
+
+   Result: EXACT over 136 fields, invariants 18/18 (fresh fork, one window), outside bid id 2 placed at block
+   166,322,639 and withdrawn one block later (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/outside_bid.json`).
 
 **A2. Health factors.**
 - Round down, never to nearest. Show 4 decimals.
