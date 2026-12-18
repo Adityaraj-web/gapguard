@@ -5,6 +5,7 @@ import { createPublicClient, encodeAbiParameters, http, keccak256, parseAbiItem,
 import { PUBLIC_RPC, robinhoodTestnet } from "@/config/chain";
 import type { CallResult } from "./state";
 import type { Window } from "./schedule";
+import type { ClaimRecord } from "./crossview";
 
 let client: PublicClient | null = null;
 export function publicClient(): PublicClient {
@@ -79,6 +80,30 @@ export async function blockAtOrBefore(t: number, head: Pinned, c: PublicClient =
   }
   blockCache.set(t, est);
   return est;
+}
+
+export const CLAIMED_EVENT = parseAbiItem(
+  "event Claimed(uint256 indexed bidId, address indexed bidder, uint256 collateral, uint256 spent, uint256 refund)",
+);
+
+/** The Claimed record of each given bid (OpeningCross), from the block at the cross's clearAt to the pinned head.
+ *  A bid missing from the map was not found in that range; the page says so rather than showing zeros. */
+export async function claimedEvents(
+  cross: `0x${string}`,
+  bidIds: bigint[],
+  clearAt: number,
+  head: Pinned,
+  c: PublicClient = publicClient(),
+): Promise<Map<bigint, ClaimRecord>> {
+  const out = new Map<bigint, ClaimRecord>();
+  if (bidIds.length === 0) return out;
+  const from = await blockAtOrBefore(clearAt, head, c);
+  const logs = await c.getLogs({ address: cross, event: CLAIMED_EVENT, args: { bidId: bidIds }, fromBlock: from, toBlock: head.block });
+  for (const l of logs) {
+    const a = l.args as { bidId: bigint; collateral: bigint; spent: bigint; refund: bigint };
+    out.set(a.bidId, { collateral: a.collateral, spent: a.spent, refund: a.refund, txHash: l.transactionHash!, blockNumber: l.blockNumber! });
+  }
+  return out;
 }
 
 export const BAND_UPDATED = parseAbiItem(

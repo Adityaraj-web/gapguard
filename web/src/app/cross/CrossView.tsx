@@ -1,16 +1,39 @@
 "use client";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { usePoll, useNow } from "@/hooks/usePoll";
-import { Addr, Freshness, PageTitle, R, Skeleton, PRICE_SRC } from "@/components/Live";
-import { loadCross, roleOf, type CrossAsset, type CrossData, type Reader } from "@/lib/reads";
-import { crossIdOf, type Pinned } from "@/lib/chain";
-import { crossTerms, previewClear, type Terms } from "@/lib/crossview";
+import { Addr, Freshness, PageTitle, R, Skeleton, TxHash, PRICE_SRC } from "@/components/Live";
+import { ADDR, loadCross, roleOf, type CrossAsset, type CrossData, type Reader } from "@/lib/reads";
+import { claimedEvents, crossIdOf, type Pinned } from "@/lib/chain";
+import { bidOutcome, booksLine, crossTerms, ladderWords, previewClear, type Terms } from "@/lib/crossview";
 import { MODE, MODE_NAME, NONE, tickPrice, type Result } from "@/lib/cross";
 import { clearAtOf, type Window } from "@/lib/schedule";
 import { fixed, tokenAmt, tokenExact, usd8, usd8Exact, utc, duration } from "@/lib/format";
 import { BidForm } from "./BidForm";
 
-const load = (rd: Reader, p: Pinned) => loadCross(rd, p.blockTime, crossIdOf);
+// After a clear, claimed bids get their actual amounts from the Claimed event (previewClaim is 0/0/0 once claimed).
+async function load(rd: Reader, p: Pinned): Promise<CrossData> {
+  const d = await loadCross(rd, p.blockTime, crossIdOf);
+  await Promise.all(
+    d.assets.map(async (a) => {
+      const c = a.cross.status === "ok" ? a.cross.value : null;
+      const claimed = a.bids.filter((b) => b.bid.status === 3).map((b) => b.bid.id);
+      if (!c || c.result.mode === MODE.NONE || claimed.length === 0) return;
+      try {
+        a.claims = { status: "ok", value: await claimedEvents(ADDR.cross, claimed, Number(c.clearAt), p) };
+      } catch (e) {
+        a.claims = { status: "failed", error: `Claimed events read failed: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}` };
+      }
+    }),
+  );
+  return d;
+}
+
+const MODE_PAST: Record<number, string> = {
+  [MODE.PRO_RATA]: "The marginal tick filled pro rata",
+  [MODE.BETWEEN]: "Demand above a tick bought everything",
+  [MODE.EXACT]: "All demand at or above the reserve filled",
+  [MODE.UNDER]: "Demand was short; everything bid filled at the reserve",
+};
 
 const MODE_WORDS: Record<number, string> = {
   [MODE.NO_SUPPLY]: "nothing to sell (no lots)",
@@ -45,19 +68,20 @@ function fillOf(r: Result, tick: number): "full" | "partial" | "out" {
   return fills && tick >= r.fullFrom ? "full" : "out";
 }
 
-function Ladder({ a, tm, r, dec, sym }: { a: CrossAsset; tm: Terms; r: Result | null; dec: number; sym: string }) {
+function Ladder({ a, tm, r, cleared, dec, sym }: { a: CrossAsset; tm: Terms; r: Result | null; cleared: boolean; dec: number; sym: string }) {
+  const words = ladderWords(cleared);
   if (a.ticks.status !== "ok") return <R r={a.ticks} f={() => null} />;
   const rows = a.ticks.value;
   if (rows.length === 0) return <p className="note m-0">No bids in the book.</p>;
   const max = rows.reduce((m, x) => (x.budget.status === "ok" && x.budget.value > m ? x.budget.value : m), 1n);
   return (
-    <table className="tbl" aria-label={`${a.ticker} order book by price tick`}>
+    <table className="tbl stack" aria-label={`${a.ticker} order book by price tick`}>
       <thead>
         <tr>
           <th className="r">Price (replayed USD)</th>
           <th style={{ width: "45%" }}>Budget at this price</th>
           <th className="r">Bids</th>
-          {r && <th>If it cleared now</th>}
+          {r && <th>{words.header}</th>}
         </tr>
       </thead>
       <tbody>
@@ -70,8 +94,8 @@ function Ladder({ a, tm, r, dec, sym }: { a: CrossAsset; tm: Terms; r: Result | 
                 {usd8(tickPrice(tm.floor, tm.tickSize, x.tick))}
                 <div className="meta">{x.tick === 0 ? "floor" : `+${x.tick} ticks`}</div>
               </td>
-              <td>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <td data-label="Budget">
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                   <span
                     aria-hidden="true"
                     style={{
@@ -87,13 +111,34 @@ function Ladder({ a, tm, r, dec, sym }: { a: CrossAsset; tm: Terms; r: Result | 
                   </span>
                 </div>
               </td>
-              <td className="r num"><R r={x.count} f={(v) => v.toString()} /></td>
-              {r && <td className="muted">{f === "full" ? "fills" : f === "partial" ? "fills in part" : "does not fill"}</td>}
+              <td data-label="Bids" className="r num"><R r={x.count} f={(v) => v.toString()} /></td>
+              {r && <td data-label={words.header} className="muted">{words[f]}</td>}
             </tr>
           );
         })}
       </tbody>
     </table>
+  );
+}
+
+const mapClaim = (m: NonNullable<CrossAsset["claims"]>, id: bigint) =>
+  m.status === "ok" ? ({ status: "ok", value: m.value.get(id) } as const) : m;
+
+function Outcome({ o, sold, usdc }: { o: ReturnType<typeof bidOutcome>; sold: (q: bigint) => string; usdc: (u: bigint) => string }) {
+  if (o.kind === "none" || o.kind === "withdrawn") return <span className="muted">—</span>;
+  if (o.kind === "failed")
+    return (
+      <span className="pill neg" title={o.error}>
+        {o.error.startsWith("claimed on chain") ? "claimed · amounts not found" : "read failed"}
+      </span>
+    );
+  const v = o.value;
+  const what = `${v.collateral > 0n ? `filled ${sold(v.collateral)}` : "not filled"} · spent ${usdc(v.spent)} · refunded ${usdc(v.refund)}`;
+  if (o.kind === "claimable") return <span className="num">{what} · <span className="muted">to claim (previewClaim on the cleared result)</span></span>;
+  return (
+    <span className="num">
+      {what} · claimed in <TxHash hash={o.value.txHash} />
+    </span>
   );
 }
 
@@ -105,7 +150,7 @@ function clearedSentence(c: { result: Result; reserve: bigint; oraclePrice: bigi
   if (r.mode === MODE.NOT_REOPENED) return `${m}: the feed had not reopened by the clear, so nothing was sold (${sold(r.supply)} enlisted).`;
   if (r.mode === MODE.NO_DEMAND)
     return `Cleared ${m}: no bid at or above the reserve ${usd8(c.reserve)} (${PRICE_SRC}); ${sold(r.supply)} went back to the market for the fallback path.`;
-  return `Cleared ${m} at ${usd8(r.price)}: sold ${sold(r.sold)} of ${sold(r.supply)} and raised ${money(r.raised)}; reserve ${usd8(c.reserve)} from the oracle price ${usd8(c.oraclePrice)} (${PRICE_SRC}). ${MODE_WORDS[r.mode] ?? ""}.`;
+  return `Cleared ${m} at ${usd8(r.price)}: sold ${sold(r.sold)} of ${sold(r.supply)} and raised ${money(r.raised)}; reserve ${usd8(c.reserve)} from the oracle price ${usd8(c.oraclePrice)} (${PRICE_SRC}). ${MODE_PAST[r.mode] ?? ""}.`;
 }
 
 function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Terms | null; t: number; live: boolean }) {
@@ -148,7 +193,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
         <dt>Supply (enlisted collateral)</dt>
         <dd>{c ? <span title={tokenExact(c.supply)}>{sold(c.supply)}</span> : <span className="muted">—</span>}</dd>
         <dt>Bids · min budget</dt>
-        <dd>{c ? <span className="num">{c.activeBids.toString()} active · {fixed(c.minBidBudget, dec, 2)} {sym}</span> : <span className="muted">—</span>}</dd>
+        <dd>{c ? <span className="num">{booksLine(c, cleared)} · min {fixed(c.minBidBudget, dec, 2)} {sym}</span> : <span className="muted">—</span>}</dd>
         <dt>Feed reopened</dt>
         <dd><R r={a.reopened} f={(v) => (v.ok ? `yes, at ${utc(Number(v.updatedAt))}` : "not yet")} /></dd>
       </dl>
@@ -173,7 +218,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
         </p>
       ) : null}
 
-      {tm && a.cross.status === "ok" ? <Ladder a={a} tm={tm} r={r} dec={dec} sym={sym} /> : null}
+      {tm && a.cross.status === "ok" ? <Ladder a={a} tm={tm} r={r} cleared={cleared} dec={dec} sym={sym} /> : null}
 
       {lots.length > 0 && (
         <div className="mt-5 scroll-x">
@@ -214,19 +259,30 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
                 <th className="r">Price (replayed USD)</th>
                 <th className="r">Budget ({sym})</th>
                 <th>Status</th>
-                {cleared && <th className="r" title="collateral received, USDC spent, USDC refunded">Fill</th>}
               </tr>
             </thead>
             <tbody>
               {a.bids.map(({ bid, preview: pv }) => (
-                <tr key={bid.id.toString()}>
+                <Fragment key={bid.id.toString()}>
+                <tr className={cleared && bid.status !== 2 ? "has-sub" : undefined}>
                   <td className="num">#{bid.id.toString()}</td>
                   <td><Addr a={bid.bidder} label={roleOf(bid.bidder)} /></td>
                   <td data-label="Price" className="r num">{usd8(tickPrice(tm.floor, tm.tickSize, bid.tick))}</td>
                   <td data-label="Budget" className="r num">{fixed(bid.budget, dec, 2)}</td>
                   <td>{["none", "active", "withdrawn", "claimed"][bid.status] ?? bid.status}</td>
-                  {cleared && <td data-label="Fill" className="r num">{bid.status === 1 ? <R r={pv} f={(v) => <><div>gets {sold(v.collateral)}</div><div className="meta">spends {fixed(v.spent, dec, 2)} · refund {fixed(v.refund, dec, 2)} {sym}</div></>} /> : <span className="muted">—</span>}</td>}
                 </tr>
+                {cleared && bid.status !== 2 && (
+                  <tr className="sub">
+                    <td colSpan={5}>
+                      <Outcome
+                        o={bidOutcome({ status: bid.status, cleared, preview: pv, claim: bid.status === 3 ? (a.claims ? mapClaim(a.claims, bid.id) : undefined) : undefined })}
+                        sold={sold}
+                        usdc={(u) => `${fixed(u, dec, 2)} ${sym}`}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

@@ -387,3 +387,11 @@ label.lbl {
   height: 14px;
   vertical-align: middle;
 }
+
+/* /cross bids after a clear: the result sits on its own line under its bid, at every width */
+.tbl tr.has-sub > td { padding-bottom: 2px; }
+.tbl tr.sub > td { border-top: 0; padding-top: 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 639px) {
+  .tbl.stack tr.has-sub { padding-bottom: 2px; }
+  .tbl.stack tr.sub { border-top: 0; padding-top: 0; }
+}

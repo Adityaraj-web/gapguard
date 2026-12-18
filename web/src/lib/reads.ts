@@ -9,6 +9,7 @@ import { SHADOW_ASSETS } from "@/generated/shadow_assets";
 import { fromCall, type CallResult, type Read } from "./state";
 import { displayWindow, type Window } from "./schedule";
 import type { Call } from "./chain";
+import type { ClaimRecord } from "./crossview";
 
 export type Reader = (calls: readonly Call[]) => Promise<CallResult<unknown>[]>;
 type Addr = `0x${string}`;
@@ -281,6 +282,8 @@ export interface CrossAsset {
   ticks: Read<{ tick: number; budget: Read<bigint>; count: Read<bigint> }[]>;
   lots: Read<{ lot: Read<Lot>; preview: Read<{ sold: bigint; proceeds: bigint; returned: bigint }> }[]>;
   bids: { bid: Bid; preview: Read<{ collateral: bigint; spent: bigint; refund: bigint }> }[];
+  /** After a clear: the Claimed records of this cross's claimed bids (set by the /cross loader; absent before). */
+  claims?: Read<Map<bigint, ClaimRecord>>;
 }
 
 export interface CrossData {

@@ -3,6 +3,7 @@
 // tick choices, and an "if it cleared now" preview from the book on chain.
 import { floorPrice, solve, tickSize, tickPrice, unitFactor, MAX_TICKS, type Solved } from "./cross";
 import type { Band, CollateralConfig, CrossState } from "./reads";
+import type { Read } from "./state";
 
 export interface Terms {
   source: "cross" | "first band";
@@ -77,4 +78,57 @@ export function previewClear(a: {
     tickSizeOverride: a.terms.tickSize,
   });
   return { solved, reserveKnown: a.reopened };
+}
+
+// ---------------------------------------------------------------- after the clear (owner, 2026-12-18)
+// Once a cross has cleared, the page shows what the chain did, never the "if it cleared now" preview. The tick
+// ladder keeps the book as it cleared (claim does not remove a bid from its tick; only withdraw does), and the
+// cross's activeBids keeps counting those bids (claim decrements only unclaimedBids), so neither may be called active.
+
+export function ladderWords(cleared: boolean) {
+  return cleared
+    ? { header: "At the clear", full: "filled", partial: "filled in part", out: "not filled" }
+    : { header: "If it cleared now", full: "fills", partial: "fills in part", out: "does not fill" };
+}
+
+export function booksLine(c: { activeBids: bigint; unclaimedBids: bigint }, cleared: boolean): string {
+  if (!cleared) return `${c.activeBids} active`;
+  return `${c.activeBids} in the book at the clear · ${c.unclaimedBids === 0n ? "all claimed" : `${c.unclaimedBids} unclaimed`}`;
+}
+
+export interface ClaimRecord {
+  collateral: bigint;
+  spent: bigint;
+  refund: bigint;
+  txHash: `0x${string}` | string;
+  blockNumber: bigint;
+}
+
+type Amounts = { collateral: bigint; spent: bigint; refund: bigint };
+
+export type BidOutcome =
+  | { kind: "none" } // before the clear: no fill to show
+  | { kind: "withdrawn" }
+  | { kind: "claimable"; value: Amounts } // cleared, still active: previewClaim on the stored result = what claim pays
+  | { kind: "claimed"; value: ClaimRecord } // from the Claimed event
+  | { kind: "failed"; error: string };
+
+const ACTIVE = 1;
+const WITHDRAWN = 2;
+const CLAIMED = 3;
+
+export function bidOutcome(a: { status: number; cleared: boolean; preview: Read<Amounts>; claim: Read<ClaimRecord | undefined> | undefined }): BidOutcome {
+  if (!a.cleared) return { kind: "none" };
+  if (a.status === WITHDRAWN) return { kind: "withdrawn" };
+  if (a.status === CLAIMED) {
+    if (!a.claim) return { kind: "failed", error: "claimed on chain; its Claimed event was not read" };
+    if (a.claim.status !== "ok") return { kind: "failed", error: a.claim.status === "failed" ? a.claim.error : a.claim.reason };
+    if (!a.claim.value) return { kind: "failed", error: "claimed on chain; its Claimed event was not found in the scanned blocks" };
+    return { kind: "claimed", value: a.claim.value };
+  }
+  if (a.status === ACTIVE) {
+    if (a.preview.status !== "ok") return { kind: "failed", error: a.preview.status === "failed" ? a.preview.error : a.preview.reason };
+    return { kind: "claimable", value: a.preview.value };
+  }
+  return { kind: "none" };
 }
