@@ -297,7 +297,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 
 ### D-027 · 2026-12-18 · F10 dashboard (in progress: completed at the end of F10)
 - Option A (acceptance window): an outside TSLA bid during the freeze, withdrawn before resumeAt, keeps the F09 run
-  EXACT. Rehearsed on an Anvil fork of 46630 on 2026-12-18 (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/`): the bid
+  EXACT. Rehearsed on an Anvil fork of 46630 on 2026-12-18 (`py/demo/runs/f10/anvil-rehearsal-2025-04-04/`): the bid
   (run-time key, through the site's `lib/bid.ts`, floor + 1 tick, 10 gtUSDC) went in after bid1's freeze bid showed
   withdrawn and was **withdrawn one block after it was placed**; compare EXACT over 136 fields, invariants 18/18.
   The testnet acceptance run (Sun 20 Dec) follows the same pattern: bid as soon as `/cross` shows "bid1 · withdrawn",

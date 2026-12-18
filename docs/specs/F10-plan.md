@@ -352,7 +352,7 @@ Under B, a bid left active would break the run itself:
    bid landing before bid1's `bid` tx would make its `withdraw(id)` hit the wrong bid and stop the run (A1 audit,
    2026-12-17).
 
-   This is the pattern the Anvil rehearsal tested (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/`): bid after bid1's
+   This is the pattern the Anvil rehearsal tested (`py/demo/runs/f10/anvil-rehearsal-2025-04-04/`): bid after bid1's
    withdraw, withdrawn one block later, EXACT over 136 fields.
 
 8. **After the run:**
@@ -484,7 +484,7 @@ These override the body above where they differ.
    6. `cre/scripts/local-fixture.sh stop`; `pgrep -a anvil` and `pgrep -af vitest` print nothing.
 
    Result: EXACT over 136 fields, invariants 18/18 (fresh fork, one window), outside bid id 2 placed at block
-   166,322,639 and withdrawn one block later (`py/demo/runs/anvil/f10-rehearsal-2025-04-04/outside_bid.json`).
+   166,322,639 and withdrawn one block later (`py/demo/runs/f10/anvil-rehearsal-2025-04-04/outside_bid.json`).
 
 **A2. Health factors.**
 - Round down, never to nearest. Show 4 decimals.
