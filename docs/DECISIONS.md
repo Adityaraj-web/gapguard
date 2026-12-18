@@ -309,6 +309,29 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   (`deployments/wallets.robinhood-testnet.json`). Public by design: the script now allows exactly that KEY name from the
   root `.env`, with this reason written in it; any other match, including the same name from `cre/.env`, still fails.
   Secrets checked and absent from `web/out`: `RH_TESTNET_RPC_URL`, `BASE_RPC_URL`, `CRE_ETH_PRIVATE_KEY`.
+- Acceptance window (owner, 2026-12-18; transcript in `docs/DEMO.md`, "F10 acceptance window").
+  - **Outcome:** window 90000006 (scenario 2025-04-04, no outside bid): compare EXACT over 136 fields, invariants 28/28
+    ok (28 rather than F09's 20 because six windows are on chain). The owner's `cast call` checks at block 166,470,237
+    match `/weekend` (TSLA band), `/market` (b2 health factor) and `/cross` (TSLA lot 0).
+  - **Criterion 4 (the site's write path on 46630), all from the owner's browser wallet gg-testbid
+    `0x50478AF244c066d9A1774c81A6EC30998B03b555`:**
+    - mint `0x63ac63a970276798c374510c0854330efe153ad50dfee2413ae265035ce3fba8`, 100.00 gtUSDC (2026-12-17);
+    - bid #7, TSLA, floor + 1 tick, 10.00 gtUSDC: `0xf1a70e7eb0701e7f7426c8e9fdfa9de1f6ab30221d76c913523051ad8d8edcb7`
+      (block 166,374,486);
+    - its withdrawal before resumeAt: `0x8dd6377f1c16e954a6524378c7d3a530312852e8799c8af0f86df1a6239d9595`
+      (block 166,375,420);
+    - the wrong-chain refusal (wallet on chain 1: every write refused) and the A10 refusal (deployer account) from
+      the 2026-12-17 checks (F10-plan §14).
+  - **Deviation:** the outside bid was placed in window 90000005, late (after the mid band, not right after "bid1 ·
+    withdrawn"), and that window was abandoned. **No testnet EXACT result exists with an outside bid in the book.**
+    That evidence is the Anvil rehearsal only (`py/demo/runs/f10/anvil-rehearsal-2025-04-04/`, above).
+  - **CRE outage:** window 90000005 stopped at the late band (T+15). The CRE CLI's credential check got HTTP 520
+    from `api.cre.chain.link`, then timed out for about 15 minutes (CONTEXT). The runner cannot resume a window
+    after a CRE failure (O-17), so the owner funded the wallets again (10 transfers), checked `budget --live`
+    (L1 gas 0) and ran a fresh window, 90000006.
+  - **Bug found in the screenshots, fixed:** after the clear, `/cross` showed "If it cleared now" and "1 active"
+    although the bids had been claimed. `claim()` leaves the tick totals and `activeBids` unchanged. The page now
+    shows the chain's result and each claimed bid's Claimed amounts.
 - Owner's real-wallet checks (Rabby, 2026-12-17) and the remaining answers, deviations and outcome: recorded at the
   end of F10 (F10-plan §14).
 
@@ -349,4 +372,9 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 - O-16 · 2026-12-17 · The CRE CLI is pinned at v1.42.0 (every F07/F09 result and the upfront-fee source read are at
   that version); v1.43.0 exists. Update in a separate step with a check: `selftest 85/85 28/28`, the dry runs, and a
   re-read of the gas-limit and fee rules (`WriteReport`, go-ethereum `bind`) at the new version's pinned modules.
+- O-17 · 2026-12-18 · The demo runner cannot resume a window after a CRE failure (from D-027). In F10's acceptance
+  window, a CRE API outage at the late band abandoned window 90000005. After a reset, a fresh window needed a new
+  fund round. Options, undecided: resume an existing window from the chain's state (the bands and steps already
+  landed); retry CRE calls with backoff up to the next checkpoint's deadline; or accept abandoning and document the
+  cost. Any change needs its own tests against the Anvil dry run.
 - New questions get a new O-number here and are settled before the spec that needs them.

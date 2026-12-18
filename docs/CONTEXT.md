@@ -102,6 +102,11 @@ Checked on 2026-12-04. These facts age fast: re-verify anything older than a few
   - The usable chains are tenant-specific (`cre workflow supported-chains`).
   - *Verified 2026-12-04 (F01 S7):* CLI v1.42.0; this tenant lists 58 chains including `robinhood-testnet`, `ethereum-testnet-sepolia-base-1`, `ethereum-testnet-sepolia-arbitrum-1` and `ethereum-testnet-sepolia`. `cre whoami`: Deploy Access "Not enabled"; access requested, pending (owner, 2026-12-04).
   - Triggers: cron, HTTP, EVM log.
+  - *Observed 2026-12-18 (F10 acceptance window, owner's terminal, CLI v1.42.0):* **the CRE CLI checks the
+    credentials against `api.cre.chain.link` on every `cre workflow simulate`.** An outage of
+    that API therefore stops a demo run mid-window. At the late band of window 90000005 the check got HTTP 520, then
+    "context deadline exceeded" for about 15 minutes (until about 11:39 UTC, when `cre whoami` worked again). The
+    window was abandoned (D-027, O-17). Nothing on chain was at fault.
   - *Verified 2026-12-07 (F04 D1/D3, `py/scripts/diag_cre_forwarder.py`, Robinhood testnet block 162,335,205 at 23:30:53Z):* for `robinhood-testnet` the CRE CLI JSON (v1.42.0) and the docs Forwarder Directory (docs.chain.link/cre/guides/workflow/using-evm-client/forwarder-directory-ts, read 2026-12-07) agree: MockKeystoneForwarder `0x0b93082D9b3C7C97fAcd250082899BAcf3af3885` (4,579 bytes of code, `typeAndVersion()` = "MockKeystoneForwarder 1.0.0") and KeystoneForwarder `0x8E6E6A1f2B2D4dF503bfd67951CF28F27BF3AF19` (8,591 bytes, "KeystoneForwarder 1.0.0"). Chain selector `2032988798112970440` (CLI JSON only; the docs page lists no selectors). D-010 holds.
   - *Verified 2026-12-10 (F07 G1–G10, CLI v1.42.0, `@chainlink/cre-sdk` 1.25.0, Bun 1.4.5; D-023):*
     - `cre workflow simulate` needs a `cre login` session (free account), not a key: with no `CRE_ETH_PRIVATE_KEY` it

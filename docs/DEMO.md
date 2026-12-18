@@ -346,3 +346,89 @@ half-seeded stop). CRE writes differ by −1,274 to +7,300 gas per transaction (
 dry run's delivery), far below the 2,734,491 L1 gas a band write carried at 47.70 gwei/byte. This is consistent with
 an L1 price of 0 throughout; the L1 price itself was not read per transaction (see `docs/CONTEXT.md`).
 
+
+## F10 acceptance window (owner, 2026-12-18)
+**historical replay on testnet time; testnet values are not mainnet evidence**
+
+Scenario 2025-04-04 again, with the dashboard open, by option A of `docs/specs/F10-plan.md` §7. Every transaction
+was sent by the owner from the owner's terminal or browser wallet (D-019). Claude Code read the committed run
+files and, read-only over the public RPC, the receipts and logs quoted below.
+
+### Window 90000005: abandoned (CRE API outage)
+Window 90000005: freeze 1797592229 (2026-12-18 11:10:29 UTC), resumeAt 1797593429 (11:30:29 UTC). The freeze and
+mid bands landed, as did bid1's frozen bid and its withdrawal (bid #6, placed at freeze + 49 s) and the tb
+over-borrow. The run then **stopped at the late band (T+15)**. The CRE CLI's credential check got HTTP 520 from
+`api.cre.chain.link`, then timed out ("context deadline exceeded") for about 15 minutes; `cre whoami` worked again by
+about 11:39 UTC (17:09 IST). The runner cannot resume a window after a CRE failure (O-17), so the window was
+abandoned. The runner's record of this attempt was not kept: the rerun below wrote over the same run folder.
+
+**The outside bid went in late**, after the mid band rather than right after "bid1 · withdrawn" as the runbook
+said (deviation, D-027). It was placed and withdrawn through the dashboard by the owner's browser wallet gg-testbid
+`0x50478AF244c066d9A1774c81A6EC30998B03b555`:
+
+| what | transaction | block | time |
+|---|---|---|---|
+| bid #7, TSLA, tick 1 = floor + 1 tick, price 31400870398 ($314.00), budget 10.00 gtUSDC | [0xf1a70e7eb0…](https://explorer.testnet.chain.robinhood.com/tx/0xf1a70e7eb0701e7f7426c8e9fdfa9de1f6ab30221d76c913523051ad8d8edcb7) | 166,374,486 | freeze + 547 s |
+| withdraw bid #7 (10.00 gtUSDC back) | [0x8dd6377f1c…](https://explorer.testnet.chain.robinhood.com/tx/0x8dd6377f1c16e954a6524378c7d3a530312852e8799c8af0f86df1a6239d9595) | 166,375,420 | 455 s before resumeAt |
+
+The bid was found in its `BidPlaced` log, and the withdrawal's receipt has status 1 with a `BidWithdrawn` log and a
+10,000,000 gtUSDC transfer back. `bidOf(7)` now reads WITHDRAWN, and the wallet's balance is back to 100.00 gtUSDC.
+**Because window 90000005 was abandoned, there is no testnet EXACT result with an outside bid in the book.** That
+evidence is the Anvil rehearsal only (`py/demo/runs/f10/anvil-rehearsal-2025-04-04/`, D-027).
+
+### Fund and budget before the rerun
+`gg demo fund`: 10 transfers from the deployer, blocks 166,395,547–166,395,606, all status 1, 120,519,109,937,992
+wei sent, fees 2,100,000,210,000 wei. Source: forge's broadcast receipts
+`contracts/broadcast/Fund.s.sol/46630/run-1797596677457.json` (local, not committed). First and last:
+[0xcd2d063151…](https://explorer.testnet.chain.robinhood.com/tx/0xcd2d063151041157c4910e54bff0c3a672e2ec3ef5282c9603eb783069502385),
+[0x8ca045b766…](https://explorer.testnet.chain.robinhood.com/tx/0x8ca045b766724af73ae2430ba3419cafad0ed997cd62be19fd7fb083e25449a4).
+Then `gg demo budget --live` returned `ok: true` with L1 gas 0
+(`py/demo/runs/testnet/f10-acceptance-2025-04-04/budget.json`).
+
+### Window 90000006: the acceptance run (commit `feed1ef`), no outside bid
+Window 90000006: freeze 1797602262 (13:57:42 UTC), resumeAt 1797603462 (14:17:42), clearAt 1797604062 (14:27:42),
+crossEndsAt 1797604662 (14:37:42). 86 transactions, blocks 166,422,957–166,435,064: 85 with status 1 and the expected
+status-0 over-borrow. **Model ↔ chain: EXACT over 136 fields. Invariants 28/28, every line ok.** The count differs
+from F09's 20 because more windows are now on chain (90000001–90000006); the per-cross lines are as predicted. Both
+crosses cleared PRO_RATA: TSLA at 32732428360 sold 1.064961610233482096 TSLA for 348.587797 gtUSDC, and AMZN at
+23965778658 sold 1.15550309400973908 AMZN for 276.925314 gtUSDC. Surplus of 29.950611 gtUSDC went to b1 and b4 and
+was withdrawn; bad debt 0. gasUsed 11,162,655, L1 gas 0, fees 111,626,557,225,005 wei ≈ 0.000112 ETH (read from the
+86 receipts over the public RPC). Summary:
+[`py/demo/runs/testnet/f10-acceptance-2025-04-04/summary.md`](../py/demo/runs/testnet/f10-acceptance-2025-04-04/summary.md).
+
+| step | transactions | block |
+|---|---|---|
+| reset (26), anchors (2), seed (30) | first [0x084a7edb37…](https://explorer.testnet.chain.robinhood.com/tx/0x084a7edb37e0a890410c1c80f82c419237dd5d42f074ed0cc2a592fb3caa047e) | 166,422,957 |
+| schedule demo window | [0xf1c8e67fdd…](https://explorer.testnet.chain.robinhood.com/tx/0xf1c8e67fdd2a6d88b4cbe5d0a6291b64d03ea1bd91a84c5e28f397682612c935) | 166,424,027 |
+| CRE band (freeze) | [0xa6cd000042…](https://explorer.testnet.chain.robinhood.com/tx/0xa6cd0000422e60b8fbc92deec3ad69fd11b0af3da1df3986f90e2ede3d14a821) | 166,425,467 |
+| FROZEN bid at the floor + withdraw (first of 4) | [0x97bdf9e02b…](https://explorer.testnet.chain.robinhood.com/tx/0x97bdf9e02b560edc3f1337783f1638b436e6238f1d82f6909d0bae5aecfc311c) | 166,425,594 |
+| tb over-borrow, `HealthFactorBelowOne` | [0xc2528763fc…](https://explorer.testnet.chain.robinhood.com/tx/0xc2528763fc4dab07630a346f2ee7c22448a391abf1be6013faf3a4b9a4fd7866) (status 0, expected) | 166,425,648 |
+| CRE bands mid, late, resume | [0x4140efc9a8…](https://explorer.testnet.chain.robinhood.com/tx/0x4140efc9a88cc064cded3f04da1c0b7643cb5586da9c1cf6d7ef45064bcfa195), [0x64eeff18a0…](https://explorer.testnet.chain.robinhood.com/tx/0x64eeff18a0defef38843dbc98bf00e3bdb156d4c4c804a9d2e7574786663535f), [0x920af38940…](https://explorer.testnet.chain.robinhood.com/tx/0x920af389401ad3d3e221db267d536dadf0e70677d387ffe1b77ed6b4544585d8) | 166,426,887–166,429,846 |
+| resume prices pushed | [0x32b9906268…](https://explorer.testnet.chain.robinhood.com/tx/0x32b9906268b7010069ab892010b20132abcd7bf7e10e94aa75dea0722774e276), [0x4b3d833ac6…](https://explorer.testnet.chain.robinhood.com/tx/0x4b3d833ac617d82baf7a87f959d239b98277184a2930e28e8ffc75866ca91d82) | 166,431,436 |
+| CRE ENLIST | [0x33692faaae…](https://explorer.testnet.chain.robinhood.com/tx/0x33692faaae0cad7b9e5381bec197821404423a373c737d2d733e5b52c6e927fd), [0x34c0f187ff…](https://explorer.testnet.chain.robinhood.com/tx/0x34c0f187ffea65746cf6b33c57567b0a00acabc6668ede4ff160bc25c69e79ea) | 166,431,636 |
+| demand bids (mint, approve, bid per asset; first) | [0xb25ea598ce…](https://explorer.testnet.chain.robinhood.com/tx/0xb25ea598ce0b9e45fe492e38264694745d89d48f680925d2a8bbb91532db7555) | 166,431,862 |
+| CRE CLEAR + settle | [0x193f0e6baa…](https://explorer.testnet.chain.robinhood.com/tx/0x193f0e6baa275721f5c804d731e31349818999f1c6bcfbeb2a5100ef8152cc02), [0x85ff316158…](https://explorer.testnet.chain.robinhood.com/tx/0x85ff316158c8f3202c3ccf3fea6bc440aebc71c34b2d98e3d5a3595ee6e39737) | 166,434,400 |
+| claims (bid1, bid2) | [0xdc9a6c3dc7…](https://explorer.testnet.chain.robinhood.com/tx/0xdc9a6c3dc73abcaa4b9f8ff7e206ec1482c807841fdd9118dad17ee80f03dd24), [0x0e970b70c9…](https://explorer.testnet.chain.robinhood.com/tx/0x0e970b70c95937e3b675e30d47618935a3c0688752bee1c5529ee7a664d40971) | 166,434,503 |
+| withdraw surplus | [0x9dca550144…](https://explorer.testnet.chain.robinhood.com/tx/0x9dca550144f617c63673398be691010fcd48a241ef5520b0974dbc19b6bbb097), [0xe8c64e6cb5…](https://explorer.testnet.chain.robinhood.com/tx/0xe8c64e6cb56eb5cd41874dda74647f7cb3551a5010e2e3bd241b7d74f225337b) | 166,434,749 |
+| sweep dust AMZN, TSLA | [0xe356456eb9…](https://explorer.testnet.chain.robinhood.com/tx/0xe356456eb9ed308b0dd5fa0ac4f6e02e2fcf4e888f4498d4f18b10f7398d21f9), [0x8ae701464c…](https://explorer.testnet.chain.robinhood.com/tx/0x8ae701464cb23250b2e604365eed5362cc6594497cfd5f904d0bc7faedc6edbd) | 166,434,990 |
+
+**Pages vs chain (owner's `cast call` at block 166,470,237, public RPC).** The pages were read at blocks
+166,469,050–166,469,340, after the window had ended, so the values were static:
+
+| page | call | chain | page showed |
+|---|---|---|---|
+| `/weekend` | `bandFor(TSLA, 90000006)` | (35040999999, 33191353861, 36646858160, 30155044867, 1797603185, 0, 3, false) | anchor $350.40, band $331.91–$366.46, fallback $301.55, NORMAL, resume |
+| `/market` | `healthFactor(b2)` | 1028100099514898194 | 1.0281 |
+| `/cross` | `previewLot(TSLA, 90000006, 0)` | (1064961610233482096, 348587797, 0) | 1.0649 TSLA · 348.58 gtUSDC · 0 |
+
+All three match. Owner's screenshots of `/cross` after this window showed "If it cleared now" and "1 active" after
+the claims. Fixed in `ae44f2a`: after a clear the page shows the chain's result and each bid's actual Claimed
+amounts.
+
+### F10 spend on testnet
+| what | transactions | fees (wei) |
+|---|---|---|
+| window 90000005 (abandoned) | not recorded | not recorded |
+| outside bid + withdraw (gg-testbid) | 2 | in the browser wallet; not summed here |
+| fund | 10 | 2,100,000,210,000 |
+| run 90000006 | 86 | 111,626,557,225,005 |
