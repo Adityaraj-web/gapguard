@@ -334,7 +334,7 @@ export function BidForm({
           {mine.length === 0 ? (
             <p className="muted m-0">None from this address.</p>
           ) : (
-            <table className="tbl">
+            <table className="tbl stack lead2">
               <thead>
                 <tr>
                   <th>Bid</th>
@@ -353,8 +353,8 @@ export function BidForm({
                     <tr key={b.bid.id.toString()}>
                       <td className="num">#{b.bid.id.toString()}</td>
                       <td>{x.ticker}</td>
-                      <td className="r num">{tmx ? usd8(tmx.floor + BigInt(b.bid.tick) * tmx.tickSize) : `tick ${b.bid.tick}`}</td>
-                      <td className="r num">{dec !== null ? fixed(b.bid.budget, dec, 2) : b.bid.budget.toString()}</td>
+                      <td data-label="Price" className="r num">{tmx ? usd8(tmx.floor + BigInt(b.bid.tick) * tmx.tickSize) : `tick ${b.bid.tick}`}</td>
+                      <td data-label="Budget" className="r num">{dec !== null ? fixed(b.bid.budget, dec, 2) : b.bid.budget.toString()}</td>
                       <td>{["none", "active", "withdrawn", "claimed"][b.bid.status] ?? b.bid.status}</td>
                       <td className="r">
                         {b.bid.status !== 1 ? (

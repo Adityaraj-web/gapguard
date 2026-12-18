@@ -72,7 +72,7 @@ function Borrowers({ d }: { d: MarketData }) {
           const rows = [...bs].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
           return (
             <div className="scroll-x">
-              <table className="tbl" style={{ minWidth: 860 }}>
+              <table className="tbl stack wide-860">
                 <thead>
                   <tr>
                     <th>Borrower</th>
@@ -95,7 +95,7 @@ function Borrowers({ d }: { d: MarketData }) {
                     return (
                       <tr key={b.address}>
                         <td><Addr a={b.address} label={b.role} /></td>
-                        <td className="r">
+                        <td data-label="Collateral" className="r">
                           <R
                             r={b.position}
                             f={(v) => {
@@ -112,15 +112,15 @@ function Borrowers({ d }: { d: MarketData }) {
                             }}
                           />
                         </td>
-                        <td className="r"><R r={b.position} f={(v) => money(v.debt, dec, sym)} /></td>
-                        <td className="r"><R r={b.position} f={(v) => money(v.pending, dec, sym)} /></td>
-                        <td className="r"><R r={b.position} f={(v) => money(v.surplus, dec, sym)} /></td>
-                        <td className="r"><Hf r={b.hf} /></td>
-                        <td className="r">
+                        <td data-label="Debt" className="r"><R r={b.position} f={(v) => money(v.debt, dec, sym)} /></td>
+                        <td data-label="Pending" className="r"><R r={b.position} f={(v) => money(v.pending, dec, sym)} /></td>
+                        <td data-label="Surplus" className="r"><R r={b.position} f={(v) => money(v.surplus, dec, sym)} /></td>
+                        <td data-label="HF" className="r"><Hf r={b.hf} /></td>
+                        <td data-label="Risk HF" className="r">
                           <Hf r={b.riskHf} />
                           {!agrees && <div className="pill warn mt-1" title={`site: ${mine}`}>site maths differs</div>}
                         </td>
-                        <td className="r">{cap === null ? <span className="muted">—</span> : money(cap, dec, sym)}</td>
+                        <td data-label="Can still borrow" className="r">{cap === null ? <span className="muted">—</span> : money(cap, dec, sym)}</td>
                       </tr>
                     );
                   })}
@@ -178,7 +178,7 @@ function Assets({ d }: { d: MarketData }) {
         <h2 id="assets">Collateral</h2>
         <R r={d.stressCfMultiplierBps} f={(v) => <span className="meta">STRESS multiplies the CF by {bps1(Number(v))}</span>} />
       </div>
-      <table className="tbl">
+      <table className="tbl stack">
         <thead>
           <tr>
             <th>Asset</th>
@@ -192,10 +192,10 @@ function Assets({ d }: { d: MarketData }) {
           {d.assets.map((a) => (
             <tr key={a.asset}>
               <td style={{ fontWeight: 600 }}>{a.ticker}</td>
-              <td><R r={a.quote} f={(q: Quote) => (q.riskLevel === 0 ? "NORMAL" : <span className="pill warn">{RISK_NAME[q.riskLevel]}</span>)} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.collateralFactor))}</span>} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.maxLiquidationBonus) - 10_000)}</span>} /></td>
-              <td className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.liquidationFee))}</span>} /></td>
+              <td data-label="Risk level"><R r={a.quote} f={(q: Quote) => (q.riskLevel === 0 ? "NORMAL" : <span className="pill warn">{RISK_NAME[q.riskLevel]}</span>)} /></td>
+              <td data-label="CF" className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.collateralFactor))}</span>} /></td>
+              <td data-label="Max bonus" className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.maxLiquidationBonus) - 10_000)}</span>} /></td>
+              <td data-label="Liq. fee" className="r"><R r={a.config} f={(c: CollateralConfig) => <span className="num">{bps1(Number(c.liquidationFee))}</span>} /></td>
             </tr>
           ))}
         </tbody>

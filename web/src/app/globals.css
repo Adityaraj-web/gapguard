@@ -26,6 +26,7 @@
   --pill-warning-ink: #92400e;
   --primary: #1d1f20;
   --on-primary: #ffffff;
+  --series-sq: #8a9099; /* chart: status quo (gray baseline), ΔE 17.7 vs accent, ≥ 3:1 (dataviz validator) */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light dark;
 }
@@ -53,6 +54,7 @@
     --pill-warning-ink: #e0b259;
     --primary: #ffffff;
     --on-primary: #000000;
+    --series-sq: #b4b7bd; /* ΔE 15.5 vs dark accent, ≥ 3:1 on #131217 */
   }
 }
 
@@ -217,6 +219,57 @@ a.plain {
 }
 .scroll-x {
   overflow-x: auto;
+}
+
+/* wide tables on phones: each row becomes a block; the first cell is its title line, the other cells follow as
+   "label value" pairs (td[data-label]), so nothing scrolls sideways at 375 px */
+@media (max-width: 639px) {
+  .tbl.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tbl.stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 2px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .tbl.stack td {
+    display: block;
+    border-top: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .tbl.stack td:first-child {
+    flex-basis: 100%;
+  }
+  .tbl.stack.lead2 td:first-child {
+    flex-basis: auto;
+  }
+  .tbl.stack.lead2 td:nth-child(2) {
+    flex: 1 1 60%;
+  }
+  .tbl.stack td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 640px) {
+  .tbl.wide-860 {
+    min-width: 860px;
+  }
+}
+
+/* running text measure */
+.prose {
+  max-width: 70ch;
 }
 
 /* pills: pale tint, same-hue ink */

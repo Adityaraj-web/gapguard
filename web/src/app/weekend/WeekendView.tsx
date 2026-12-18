@@ -187,7 +187,7 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
             <p className="note m-0">No band was reported in this window.</p>
           ) : (
             <div className="scroll-x">
-              <table className="tbl">
+              <table className="tbl stack">
                 <thead>
                   <tr>
                     <th>Block</th>
@@ -208,9 +208,9 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
                       <td>{tickerOf(e.asset) ?? e.asset.slice(0, 10)}</td>
                       <td>{checkpointName(e.checkpoint)}</td>
                       <td>{BAND_MODE[e.mode] ?? e.mode}</td>
-                      <td className="r num" title={usd8Exact(e.anchor)}>{usd8(e.anchor)}</td>
-                      <td className="r num" title={usd8Exact(e.lo)}>{usd8(e.lo)}</td>
-                      <td className="r num" title={usd8Exact(e.hi)}>{usd8(e.hi)}</td>
+                      <td data-label="anchor" className="r num" title={usd8Exact(e.anchor)}>{usd8(e.anchor)}</td>
+                      <td data-label="lo" className="r num" title={usd8Exact(e.lo)}>{usd8(e.lo)}</td>
+                      <td data-label="hi" className="r num" title={usd8Exact(e.hi)}>{usd8(e.hi)}</td>
                       <td className="muted">{e.signalUsed ? "signal" : "fallback"}</td>
                       <td className="r"><TxHash hash={e.txHash} /></td>
                     </tr>

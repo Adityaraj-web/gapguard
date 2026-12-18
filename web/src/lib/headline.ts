@@ -126,7 +126,7 @@ export function metricRows(h: Headline): MetricRow[] {
     id, name, definition, sq: h[sqF] as number, gg: h[ggF] as number, src: [sqF, ggF], tag: id === "M1" ? null : tagOf(h, id),
   });
   return [
-    r("M1", "Liquidatable debt at resume", "Debt under HF 1 when the oracle reopens, summed over all closures (context: the same in both worlds).",
+    r("M1", "Liquidatable debt at resume", "Debt under HF 1 when the oracle reopens, summed over all closures.",
       "M1_liquidatable_usd", "M1_liquidatable_usd"),
     r("M2a", "Stuck at resume", "Liquidatable debt nobody resolves at the reopen.", "A_sq_stuck_at_resume_usd", "B_gg_stuck_at_resume_usd"),
     r("M2b", "Unresolved after the open", "Debt still liquidatable and unresolved one hour after the market open.",

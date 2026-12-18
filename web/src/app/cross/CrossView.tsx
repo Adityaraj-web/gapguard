@@ -178,7 +178,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
       {lots.length > 0 && (
         <div className="mt-5 scroll-x">
           <h3 style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>Lots (positions enlisted at reopen)</h3>
-          <table className="tbl">
+          <table className="tbl stack">
             <thead>
               <tr>
                 <th>Borrower</th>
@@ -191,9 +191,9 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
               {lots.map((l, i) => (
                 <tr key={i}>
                   <td><R r={l.lot} f={(v) => <Addr a={v.user} label={roleOf(v.user)} />} /></td>
-                  <td className="r num"><R r={l.lot} f={(v) => `${fixed(v.repay, dec, 2)} ${sym}`} /></td>
-                  <td className="r num"><R r={l.lot} f={(v) => <span title={tokenExact(v.seized)}>{sold(v.seized)}</span>} /></td>
-                  <td className="r num">
+                  <td data-label="Debt repaid" className="r num"><R r={l.lot} f={(v) => `${fixed(v.repay, dec, 2)} ${sym}`} /></td>
+                  <td data-label="Seized" className="r num"><R r={l.lot} f={(v) => <span title={tokenExact(v.seized)}>{sold(v.seized)}</span>} /></td>
+                  <td data-label="Sold · proceeds · returned" className="r num">
                     {cleared ? <R r={l.preview} f={(v) => `${sold(v.sold)} · ${fixed(v.proceeds, dec, 2)} ${sym} · ${sold(v.returned)}`} /> : <span className="muted">after the clear</span>}
                   </td>
                 </tr>
@@ -206,7 +206,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
       {a.bids.length > 0 && tm && (
         <div className="mt-5 scroll-x">
           <h3 style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>Bids</h3>
-          <table className="tbl">
+          <table className="tbl stack lead2">
             <thead>
               <tr>
                 <th>Bid</th>
@@ -222,10 +222,10 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
                 <tr key={bid.id.toString()}>
                   <td className="num">#{bid.id.toString()}</td>
                   <td><Addr a={bid.bidder} label={roleOf(bid.bidder)} /></td>
-                  <td className="r num">{usd8(tickPrice(tm.floor, tm.tickSize, bid.tick))}</td>
-                  <td className="r num">{fixed(bid.budget, dec, 2)}</td>
+                  <td data-label="Price" className="r num">{usd8(tickPrice(tm.floor, tm.tickSize, bid.tick))}</td>
+                  <td data-label="Budget" className="r num">{fixed(bid.budget, dec, 2)}</td>
                   <td>{["none", "active", "withdrawn", "claimed"][bid.status] ?? bid.status}</td>
-                  {cleared && <td className="r num">{bid.status === 1 ? <R r={pv} f={(v) => <><div>gets {sold(v.collateral)}</div><div className="meta">spends {fixed(v.spent, dec, 2)} · refund {fixed(v.refund, dec, 2)} {sym}</div></>} /> : <span className="muted">—</span>}</td>}
+                  {cleared && <td data-label="Fill" className="r num">{bid.status === 1 ? <R r={pv} f={(v) => <><div>gets {sold(v.collateral)}</div><div className="meta">spends {fixed(v.spent, dec, 2)} · refund {fixed(v.refund, dec, 2)} {sym}</div></>} /> : <span className="muted">—</span>}</td>}
                 </tr>
               ))}
             </tbody>
