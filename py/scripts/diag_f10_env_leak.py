@@ -8,6 +8,7 @@ Prints, and never anything more about a value:
   - per match: env file (root .env / cre/.env), KEY name, out/ file path, the value's length, its class
     (url / 0x+40 hex / 0x+64 hex / 64 hex / numeric / other), which form matched (as written / lowercase /
     hex without 0x) and the number of occurrences in that file;
+  - matches of an ALLOWED_KEYS key as ALLOWED, with the written reason; they do not fail the check;
   - PASS or FAIL with counts.
 Never prints a value or any part of it, never writes a file, makes no network call.
 
@@ -23,6 +24,15 @@ REPO = Path(__file__).resolve().parents[2]
 ENV_FILES = [(REPO / ".env", "root .env"), (REPO / "cre" / ".env", "cre/.env")]
 OUT = REPO / "web" / "out"
 MIN_LEN = 8
+
+# Keys whose value is public by design and may appear in web/out. By KEY name, each with its reason (owner, F10,
+# D-027). Only these names, only in the root .env; any other match still fails.
+ALLOWED_KEYS = {
+    ("root .env", "DEV_WALLET_ADDRESS"): (
+        "the deployer's public address; it is in deployments/wallets.robinhood-testnet.json, which the site bundles "
+        "for the A10 bid guard and the role labels (owner's run 2026-12-18: 0x+40 hex, one JS chunk)"
+    ),
+}
 
 
 def entries(path: Path) -> list[tuple[str, str]]:
@@ -90,6 +100,7 @@ def main() -> int:
         checked += [(label, k, v) for k, v in long_]
 
     hits = 0
+    allowed = 0
     for p in files:
         text = p.read_bytes().decode("utf-8", errors="replace")
         low = text.lower()
@@ -98,15 +109,21 @@ def main() -> int:
             for form, n in forms(v):
                 count = text.count(n) if form == "as written" else low.count(n)
                 if count:
-                    hits += 1
-                    print(
-                        f"MATCH env={label} key={k} file=out/{rel} len={len(v)} class={classify(v)} "
+                    line = (
+                        f"env={label} key={k} file=out/{rel} len={len(v)} class={classify(v)} "
                         f"form={form} occurrences={count}"
                     )
+                    reason = ALLOWED_KEYS.get((label, k))
+                    if reason:
+                        allowed += 1
+                        print(f"ALLOWED {line} reason: {reason}")
+                    else:
+                        hits += 1
+                        print(f"MATCH {line}")
                     break  # one line per (key, file): the first form that matches
 
     status = "PASS" if hits == 0 else "FAIL"
-    print(f"{status}: env files read {env_found}, values checked {len(checked)}, files scanned {len(files)}, matches {hits}")
+    print(f"{status}: env files read {env_found}, values checked {len(checked)}, files scanned {len(files)}, matches {hits}, allowed {allowed}")
     return 0 if hits == 0 else 1
 
 

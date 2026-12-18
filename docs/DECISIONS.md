@@ -303,6 +303,12 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   The testnet acceptance run (Sun 20 Dec) follows the same pattern: bid as soon as `/cross` shows "bid1 · withdrawn",
   confirm on the ladder, withdraw at once, before the mid-checkpoint band at T+10; resumeAt is only the backstop
   (F10-plan §7 step 7).
+- Env-leak check (Q7, `py/scripts/diag_f10_env_leak.py`, run by the owner on 2026-12-18 because `cre/.env` is off
+  limits to Claude Code): FAIL with 1 match, root `.env` `DEV_WALLET_ADDRESS` (0x+40 hex, the deployer's public
+  address) in one JS chunk, from the wallets data the site bundles for the A10 bid guard and role labels
+  (`deployments/wallets.robinhood-testnet.json`). Public by design: the script now allows exactly that KEY name from the
+  root `.env`, with this reason written in it; any other match, including the same name from `cre/.env`, still fails.
+  Secrets checked and absent from `web/out`: `RH_TESTNET_RPC_URL`, `BASE_RPC_URL`, `CRE_ETH_PRIVATE_KEY`.
 - Owner's real-wallet checks (Rabby, 2026-12-17) and the remaining answers, deviations and outcome: recorded at the
   end of F10 (F10-plan §14).
 
