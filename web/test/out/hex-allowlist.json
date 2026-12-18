@@ -1,0 +1,157 @@
+{
+ "note": "Every bare 32-byte hex string allowed in web/out (A9, owner-reviewed). Ours: deployment code hashes and published sha256 values; the rest are public constants of bundled libraries. Anything else in out/ fails npm run test:out.",
+ "entries": [
+  {
+   "hex": "0000000000000000000000000000000000000000000000000000000000000001",
+   "source": "@noble/curves constant (the value 1 as 32 bytes)"
+  },
+  {
+   "hex": "0a914140b3d9d889f50d296b1c5f35859f168e4659ab9aa776294f324c18ea00",
+   "source": "deployments/robinhood-testnet.json contracts.CrossKeeper.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "0b8736454a5daca1925235b0476681cde8238998501e889672caed0c8f4ab349",
+   "source": "deployments/robinhood-testnet.json contracts.MockUSDC.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "1dc48c30909f188488902b597385aacb906c3fe4d8859bc5a8898325ab484aa6",
+   "source": "F08 data manifest sha256 (headline.json data_manifest_sha256, shown on /)"
+  },
+  {
+   "hex": "20be7d669f3ff54214512a0e9711e95a61664f22aa751ea0d95d2d9253cc4e34",
+   "source": "deployments/robinhood-testnet.json contracts.OpeningCross.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "29a6194691f91a73715209ef6512e576722830a201be2018a765e85a9ecee931",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "2d0b862e0095485366eb14e7b93b6b7b401ea02d15dc56ace0ed33ea08810c97",
+   "source": "deployments/robinhood-testnet.json contracts.GapguardMarket.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "2f684bda12f684bda12f684bda12f684bda12f684bda12f684bda12f38e38d84",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "340c2d0b78b8c195f328236c6a3604aeabeeb84a8396adb1472a9d4d0e03694a",
+   "source": "deployments/robinhood-testnet.json contracts.GapguardMarket.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "3af4f06c6b11f49c28d3f69759e2f4dae917ee5cad7df43db4a57bb3ddf7fde0",
+   "source": "deployments/robinhood-testnet.json contracts.FeedAMZN.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "3f8731abdd661adca08a5558f0f5d272e953d363cb6f0e5d405447c01a444533",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "4bda12f684bda12f684bda12f684bda12f684bda12f684bda12f684b8e38e23c",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "534c328d23f234e6e2a413deca25caece4506144037c40314ecbd0b53d9dd262",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "5792579257925792579257925792579257925792579257925792579257925792",
+   "source": "viem sendCalls: EIP-5792 fallback magic id"
+  },
+  {
+   "hex": "58df31ca1ab03c637f68f4599f4655ccfea88b0cdb1c0459c33f9b4e46971f59",
+   "source": "deployments/robinhood-testnet.json contracts.FeedTSLA.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "6484aa716545ca2cf3a70c3fa8fe337e0a3d21162f0d6299a7bf8192bfd2a76f",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "6492649264926492649264926492649264926492649264926492649264926492",
+   "source": "viem serializeErc6492Signature: ERC-6492 magic suffix"
+  },
+  {
+   "hex": "7a06534bb8bdb49fd5e9e6632722c2989467c1bfc8e8d978dfb425d2685c2573",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "7ae96a2b657c07106e64479eac3434e99cf0497512f58995c1396c28719501ee",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "7d47101e22ae1f96818f3c940e0fa0c892774754a29462ae7aa07a08bc47419e",
+   "source": "deployments/robinhood-testnet.json contracts.GapguardOracle.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+   "source": "viem recoverTransactionAddress: secp256k1 n/2 (low-s bound)"
+  },
+  {
+   "hex": "8010801080108010801080108010801080108010801080108010801080108010",
+   "source": "ox SignatureErc8010 (bundled by viem): ERC-8010 magic suffix"
+  },
+  {
+   "hex": "8b67a12191e35c683fc7de041338bb4112b2e54427e5f99b715d6d27277ec0ba",
+   "source": "deployments/robinhood-testnet.json contracts.GapguardOracle.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "8baab117bf7e0583c0e3629b32049b651a95c7726f0ac94ff980feac49462cbd",
+   "source": "deployments/robinhood-testnet.json contracts.OpeningCross.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "8e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38daaaaa88c",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "8e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38e38daaaaa8c7",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "9354d1e1390daebf5a596bf39b82c23bfec87cfbe9b0795b9d7f7ee4370c8cd0",
+   "source": "deployments/robinhood-testnet.json contracts.MockUSDC.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "bc34238c3c91c80df157f2cd096492227f2f42a513e7c6c1909e00dfb64f5e48",
+   "source": "deployments/robinhood-testnet.json contracts.ShadowBandRegistry.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "c75e0c32d5cb7c0fa9d0a54b12a0a6d5647ab046d686da6fdffc90fc201d71a3",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "d35771193d94918a9ca34ccbb7b640dd86cd409542f8487d9fe6b745781eb49b",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "d4cb77b508cd65ecf81d2df31cba138ad9ca22b7a40dd90f15b8c15b6022013a",
+   "source": "deployments/robinhood-testnet.json contracts.ShadowBandRegistry.codehash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "dad6ed569001abb8382b6faeabdfa44ad6d506f849b973cf38218ba313aca710",
+   "source": "sha256 of py/results/f08/headline.json (src/generated/headline.ts, shown on / provenance)"
+  },
+  {
+   "hex": "e4a1336cc3fad64d466634e92c21e4fd5b885f77e2343f2f2e4d3b55ef4b20e8",
+   "source": "deployments/robinhood-testnet.json contracts.FeedTSLA.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "edadc6f64383dc1df7c4b2d51b54225406d36b641f5e41bbc52a56612a8c6d14",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "eedcd3c78c87d40c688a0b1d12fdd61dcef6cfc9ebb6a576b16b526c67108a83",
+   "source": "deployments/robinhood-testnet.json contracts.CrossKeeper.initCodeHash (via src/generated/deployment.ts)"
+  },
+  {
+   "hex": "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+   "source": "@noble/curves secp256k1 group order n"
+  },
+  {
+   "hex": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffefffff93b",
+   "source": "@noble/curves secp256k1 hash-to-curve (SSWU isogeny) constant, node_modules/@noble/curves/esm/secp256k1.js"
+  },
+  {
+   "hex": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f",
+   "source": "@noble/curves secp256k1 field prime p"
+  }
+ ]
+}
