@@ -54,35 +54,49 @@ has −0.02 em tracking and 1.05 leading; body has 1.55 leading and a 70ch measu
 - **Masthead.** "Gapguard" set in serif small caps (600) with a dateline: "Weekend-gap research · Robinhood Chain
   testnet". There is no logo and no icon. The nav is serif small-caps text links; the current page is set at 600 and
   carries `aria-current`, with no underline bar.
-- **Gap strip.** Under the masthead, full width, one SVG serves as the rule. It runs from Friday afternoon to Monday
-  04:00 ET (Fri 12:00 → Mon 04:00, 64 h), with the freeze hatched from Fri 20:00 to Sun 20:00. Ticks mark the four checkpoints of
-  `py/src/gapguard/data/closures.py:22`: freeze Fri 20:00, mid Sat 20:00, late Sun 12:00, resume Sun 19:59. A unit
-  test checks them against `py/schedule/closures_upcoming.json`.
-  - At 1280 px the ticks are labelled; on phones only the two ends are.
-  - The full description is in the SVG's `<title>` and `<desc>`.
-- **Margin notes.** Each block is a two-column grid: the content, plus a 16 rem side column with the sources (results
-  file + run id, or contract + block). Below 1024 px the note falls under its value, after the word "Source" in small
-  caps.
+- **Gap strip.** Under the masthead, full width, one SVG serves as the rule. It runs from Fri 12:00 to Mon 04:00 ET
+  (64 h).
+  - **The freeze** is hatched from Fri 20:00 to Sun 20:00 and labelled with the oracle's own times: "equity oracles
+    frozen Fri 20:00 → Sun 20:00 ET".
+  - **The ticks** are F02's checkpoints (`py/src/gapguard/data/closures.py:22`). Each is labelled with its name and ET
+    time exactly, under the key "checkpoints (ET)": freeze Fri 20:00, mid Sat 20:00, late Sun 12:00, resume Sun 19:59.
+    The resume checkpoint is one minute before the oracle resumes, and its label says so by its time.
+  - **Tested:** a unit test checks every label against each weekend closure in `py/schedule/closures_upcoming.json`,
+    converted to New York time.
+  - **Smaller screens:** below 1100 px only freeze and resume are labelled. On phones only the freeze line shows; the
+    full text is the strip's accessible name.
+- **Sources as footnotes** (owner review, 2026-12-18; this replaces the margin notes).
+  - Every number carries a numbered marker linking to a "Sources" list at the bottom: 1 `headline.json` (sha256, run,
+    code, manifest, positions block, real-weekends run), 2 the per-closure runs CSV (column, sha256, run), 3
+    REPORT.md line 7.
+  - The JSON field name and exact value sit in each number's title. Visible text above the Sources list contains no
+    raw field names (tested). The full field list is in the Sources section's "Exact values".
 - **Tables.** Ruled like a printed report: a 1.5 px ink rule above and below, thin rules between rows. No boxes and
   no stripes. Column heads are in small caps; figures are right-aligned and tabular, with units. The 375 px two-line
   rows stay.
-- **Honesty labels** are sentences in full ink at body size, never grey small print. On `/`: "Labelled historical
-  replay · a model: …".
+- **Honesty labels** are sentences in full ink, never grey small print.
+- **No client code of our own on `/`.** The root layout holds no client component. The pages not yet redesigned get
+  their old chrome from their own `layout.tsx` (`LegacyShell`). Links on `/` are plain `<a>`, so the page does not
+  prefetch the live pages' code (viem, wallet) after it loads.
 
-## `/`, in reading order
-1. **Headline.** The h1 is "Debt stuck at the reopen". Two large serif figures follow: **$0** status quo (solid
-   swatch) and **$101.2k** Gapguard (hatched swatch). Beside them sits the tag "Gapguard not better on M2a" and one
-   sentence: almost all of the difference is in the 7 closures (19 crosses) where the cross floor stood above the
-   reopening price (O-12). Then the replay label and the plain summary.
-   - Margin note: `headline.json` fields A and B, run c037b1e82e18, and the source of the closure count.
-2. **The five measures** (table, M1–M5, tags only from `not_better_on` and `equal_on`).
-   - Margin note: fields, run and rounding.
-3. **The full statement** (the REPORT sentence, unchanged and tested).
-   - Margin note: REPORT.md line 7, F08-plan, the real-weekends run.
-4. **Chart.** Borrower cost per closure for the 20 costliest closures, drawn as paired bars: status quo solid,
-   Gapguard hatched. The table and the counts stay.
-   - Margin note: CSV path, sha and run.
-5. **Where the numbers come from:** provenance in small-caps terms, with hashes in Source Code Pro.
+## `/`, in reading order (owner review, 2026-12-18: readable by a recruiter in 30 seconds, spec §8 intact)
+**First screen**
+1. **What Gapguard is**, in one plain sentence under the masthead. The masthead name is the page's h1.
+2. **Scorecard**, status quo vs Gapguard in large serif figures, one verdict word per row (`lib/scorecard.ts`). Rows:
+   borrower cost (M3), lender loss (M4), unresolved after the open (M2b), stuck at the reopen (M2a, with the
+   floor-blocked line and O-12), and borrowing held back per weekend (M5, labelled "cost").
+   - Every measure is a loss, so lower is better. The verdict comes from the two values and must agree with
+     `not_better_on` and `equal_on`.
+   - "Better" only when Gapguard is strictly lower and the metric is in neither list. Any disagreement fails the
+     build. Unit tests cover the real file and every contradiction case, and test:out checks the rendered words.
+3. **Label line**, linking to `/method`: "Historical replay of 653 weekend and holiday closures, 2015–2026 · a model,
+   not live evidence · run c037b1e82e18". The count and run come from the JSON. It says "weekend and holiday
+   closures" rather than "weekends" because the 653 include holiday closures.
+4. **Verified**: Aave V4 liquidation maths equal to the wei on a Base fork (F05); the replay pre-registered before
+   any result (F08); the chain matched the model exactly on testnet (F09, F10). Each links to its report.
+
+**Below the fold:** the full statement (equal to REPORT.md line 7, tested) with the real-weekends line, the M1–M5
+table, the chart (status quo solid, Gapguard hatched), and the Sources.
 
 **The two closure counts, each named with its source.** The 653 on `/` is the F08 replay's closure count,
 `headline.json` `n_closures`, on manifest `1dc48c30`. The F03 fit on the same manifest also uses 653 closures for the

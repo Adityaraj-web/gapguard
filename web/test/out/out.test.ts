@@ -1,9 +1,12 @@
 // Post-build checks on web/out (npm run build && npm run test:out). Offline: reads files only.
 //  1. Every headline number on / equals headline.json: its value attribute is the exact JSON value and its text is
 //     money(value) (as REPORT.md rounds it).
-//  2. The full statement on / equals REPORT.md line 7 without markdown; the replay label is visible above the first h2.
+//  2. The full statement on / equals REPORT.md line 7 without markdown; the replay label is on the first screen; the
+//     scorecard's verdicts are the JSON's; every number has a footnote marker to a Sources entry naming its file;
+//     no raw field name is visible outside the Sources list.
 //  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
 //     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,25 +52,51 @@ describe("/ numbers equal headline.json", () => {
     expect(m).not.toBeNull();
     expect(textOf(m![1])).toBe(line7.replace(/\*\*|`/g, ""));
   });
-  it("the replay label is visible above the first section heading", () => {
-    const label = html.indexOf("Labelled historical replay · a model");
-    expect(label).toBeGreaterThan(-1);
-    expect(label).toBeLessThan(html.indexOf("<h2"));
+  const rendered = html.replace(/<script[\s\S]*?<\/script>/g, ""); // drop the RSC payload that repeats the text
+  const J = JSON.parse(HEADLINE_JSON);
+  it("the replay label is on the first screen, links to /method and names the closures and the run", () => {
+    const m = rendered.match(/<p class="label"><a href="\/method\/">([\s\S]*?)<\/a><\/p>/);
+    expect(m).not.toBeNull();
+    expect(textOf(m![1])).toBe(`Historical replay of ${J.n_closures} weekend and holiday closures, 2015–2026 · a model, not live evidence · run ${J.primary_run_id}`);
+    expect(rendered.indexOf('class="label"')).toBeLessThan(rendered.indexOf('id="statement"'));
   });
-  it("the lead names the M2a verdict beside the figures", () => {
-    const rendered = html.replace(/<script[\s\S]*?<\/script>/g, "");
-    const lead = rendered.slice(0, rendered.indexOf("<h2"));
-    expect(textOf(lead)).toContain("Gapguard not better on M2a");
+  it("the scorecard's verdicts are the JSON's: M3 better, M4 and M2b equal, M2a not better, M5 a cost", () => {
+    const v = Object.fromEntries([...rendered.matchAll(/data-verdict="([^"]+)">([\s\S]*?)<\/td>/g)].map(([, id, t]) => [id, textOf(t)]));
+    expect(v).toEqual({ M3: "better", M4: "equal", M2b: "equal", M2a: "not better", M5: "cost" });
+    expect(J.H_gg_borrower_cost_usd).toBeLessThan(J.G_sq_borrower_cost_usd);
+    expect(J.equal_on).toEqual(expect.arrayContaining(["M4", "M2b"]));
+    expect(J.not_better_on).toContain("M2a");
   });
-  it("M2a carries the 'Gapguard not better' tag", () => {
-    const rendered = html.replace(/<script[\s\S]*?<\/script>/g, ""); // drop the RSC payload that repeats the text
-    // The measures table only: the lead also says "Gapguard not better on M2a", beside the figures (F10-design).
+  it("M2a in the detailed table carries 'not better', the only such row", () => {
     const table = rendered.slice(rendered.indexOf('id="measures"'));
     const rows = table.slice(table.indexOf("<tbody"), table.indexOf("</tbody>")).split("<tr").map(textOf);
     const m2a = rows.filter((t) => t.includes("M2a · Stuck at resume"));
     expect(m2a).toHaveLength(1);
-    expect(m2a[0]).toContain("Gapguard not better");
-    expect(rows.filter((t) => t.includes("Gapguard not better"))).toHaveLength(1);
+    expect(m2a[0]).toContain("not better");
+    expect(rows.filter((t) => t.includes("not better"))).toHaveLength(1);
+  });
+  it("every number carries a footnote marker to source 1, which names headline.json and its sha256", () => {
+    const marked = [...rendered.matchAll(/data-src="headline\.[^"]+"[^>]*>[^<]*<\/data>(<sup class="fn"><a href="#src-(\d+)")?/g)];
+    expect(marked.length).toBeGreaterThanOrEqual(20);
+    for (const m of marked) expect(m[2], m[0]).toBe("1");
+    const src1 = rendered.match(/<li id="src-1">([\s\S]*?)<\/li>/);
+    expect(src1).not.toBeNull();
+    expect(textOf(src1![1])).toContain("py/results/f08/headline.json");
+    const headlineSha = createHash("sha256").update(readFileSync(join(REPO, "py/results/f08/headline.json"))).digest("hex");
+    expect(src1![1]).toContain(`title="${headlineSha}"`);
+    expect(textOf(src1![1])).toContain(J.primary_run_id);
+  });
+  it("every footnote marker points at a Sources entry", () => {
+    const ids = new Set([...rendered.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]));
+    const refs = [...rendered.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThan(20);
+    for (const r of refs) expect(ids.has(r), r).toBe(true);
+    expect(ids).toEqual(new Set(["src-1", "src-2", "src-3"]));
+  });
+  it("no raw headline.json field name is visible above the Sources list", () => {
+    const visible = textOf(rendered.slice(0, rendered.indexOf('id="sources"')));
+    const names = Object.keys(J).filter((k) => k.includes("_"));
+    for (const n of names) expect(visible.includes(n), n).toBe(false);
   });
 });
 

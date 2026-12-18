@@ -1,12 +1,8 @@
-"use client";
-// Until the design pass reaches every page (docs/specs/F10-design.md), the pages not yet redesigned keep the old top
-// bar, main frame and footer. "/" is redesigned and brings its own masthead, main and footer. Static export renders
-// each route with its own path, so the HTML carries the right chrome with no client-side switch.
-import { usePathname } from "next/navigation";
+// The old top bar, main frame and footer, for the pages the design pass has not reached yet (docs/specs/F10-design.md).
+// A server component used by each of those pages' own layout.tsx, so the root layout carries no client code and "/"
+// loads none of it. Only Nav (the active-link highlight) is a client component.
 import { Nav } from "./Nav";
 import { REPO_URL } from "@/config/chain";
-
-const REDESIGNED = new Set(["/"]);
 
 function Mark() {
   return (
@@ -18,9 +14,7 @@ function Mark() {
   );
 }
 
-export function LegacyChrome({ children }: { children: React.ReactNode }) {
-  const path = usePathname() ?? "/";
-  if (REDESIGNED.has(path)) return <>{children}</>;
+export function LegacyShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>

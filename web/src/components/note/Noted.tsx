@@ -1,16 +1,4 @@
-// A block with its margin note: the content, and beside it (≥ 1024 px) or under it (phones) where its numbers come
-// from. The note is an <aside> labelled "Source", so it is announced as such and never read as part of the value.
-export function Noted({ children, note, className = "" }: { children: React.ReactNode; note: React.ReactNode; className?: string }) {
-  return (
-    <div className={`noted ${className}`}>
-      <div className="noted-main">{children}</div>
-      <aside className="mn" aria-label="Source">
-        <span className="mn-h">Source</span> {note}
-      </aside>
-    </div>
-  );
-}
-
+// Small pieces of the research-note style (docs/specs/F10-design.md): the shared hatch, swatches, tags and hashes.
 /** The one hatch every series mark uses (Gapguard), defined once per page; inline SVGs in the same document share it. */
 export const HATCH = "gg-hatch-ink";
 export function HatchDefs() {
