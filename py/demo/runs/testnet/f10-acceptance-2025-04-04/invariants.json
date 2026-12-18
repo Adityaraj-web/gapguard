@@ -1,0 +1,142 @@
+[
+ {
+  "invariant": "I1 usdc accounting",
+  "ok": true,
+  "detail": "600000000000 == 600000000000"
+ },
+ {
+  "invariant": "I2 collateral AMZN",
+  "ok": true,
+  "detail": "total 1844496905990260920 = \u03a3 users 1844496905990260920 = balance 1844496905990260920"
+ },
+ {
+  "invariant": "I2 collateral TSLA",
+  "ok": true,
+  "detail": "total 2435038389766517904 = \u03a3 users 2435038389766517904 = balance 2435038389766517904"
+ },
+ {
+  "invariant": "I3 borrowers()",
+  "ok": true,
+  "detail": "4 owing, 4 listed"
+ },
+ {
+  "invariant": "I3 totalDebt",
+  "ok": true,
+  "detail": "503059102 == 503059102"
+ },
+ {
+  "invariant": "I3 totalPending",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "I3 totalSurplus",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "I4 bad debt never decreases",
+  "ok": true,
+  "detail": "0 \u2192 0"
+ },
+ {
+  "invariant": "I5 lots at current venue",
+  "ok": true,
+  "detail": "openLots 0, open 0"
+ },
+ {
+  "invariant": "X3 lots settled once AMZN 90000001",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000001",
+  "ok": true,
+  "detail": "2 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X4 prices AMZN 90000002",
+  "ok": true,
+  "detail": "price 23965778658 \u2265 reserve 23282624685 \u2265 floor 23282624685, sold 1155503094009739080 \u2264 1155503094009739080"
+ },
+ {
+  "invariant": "X3 lots settled once AMZN 90000002",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X5 tick aggregates AMZN 90000002 tick 27",
+  "ok": true,
+  "detail": "budget 276944484 == 276944484, count 1 == 1"
+ },
+ {
+  "invariant": "X4 prices TSLA 90000002",
+  "ok": true,
+  "detail": "price 32732428360 \u2265 reserve 31365829399 \u2265 floor 31365829399, sold 1064961610233482096 \u2264 1064961610233482096"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000002",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X5 tick aggregates TSLA 90000002 tick 39",
+  "ok": true,
+  "detail": "budget 348692596 == 348692596, count 1 == 1"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000004",
+  "ok": true,
+  "detail": "0 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000005",
+  "ok": true,
+  "detail": "0 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X4 prices AMZN 90000006",
+  "ok": true,
+  "detail": "price 23965778658 \u2265 reserve 23282624685 \u2265 floor 23282624685, sold 1155503094009739080 \u2264 1155503094009739080"
+ },
+ {
+  "invariant": "X3 lots settled once AMZN 90000006",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X5 tick aggregates AMZN 90000006 tick 27",
+  "ok": true,
+  "detail": "budget 276944484 == 276944484, count 1 == 1"
+ },
+ {
+  "invariant": "X4 prices TSLA 90000006",
+  "ok": true,
+  "detail": "price 32732428360 \u2265 reserve 31365829399 \u2265 floor 31365829399, sold 1064961610233482096 \u2264 1064961610233482096"
+ },
+ {
+  "invariant": "X3 lots settled once TSLA 90000006",
+  "ok": true,
+  "detail": "1 lots, 0 unsettled"
+ },
+ {
+  "invariant": "X5 tick aggregates TSLA 90000006 tick 39",
+  "ok": true,
+  "detail": "budget 348692596 == 348692596, count 1 == 1"
+ },
+ {
+  "invariant": "X1 cross USDC held",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "X2 cross AMZN held",
+  "ok": true,
+  "detail": "0 == 0"
+ },
+ {
+  "invariant": "X2 cross TSLA held",
+  "ok": true,
+  "detail": "0 == 0"
+ }
+]
