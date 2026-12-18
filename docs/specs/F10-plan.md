@@ -528,3 +528,17 @@ hashes with the full hash in the title and a copy button; asset, price and budge
 accepts bids (mint and approve stay); prices carry unit and source ("replayed price, USD"). Step-5 notes for `/`:
 body text ≤ 70ch, a short plain summary and the M1–M5 table first, the REPORT sentence below as "the full statement",
 the "Labelled historical replay · a model" label near the top, "Gapguard not better" on the M2a row, h1/h2 hierarchy.
+
+## 15. Step-5 measurements and review (2026-12-18; for the PR)
+- Lighthouse 12.8.2 on `/`, headless Playwright Chromium 1248, as measured (all for the PR description):
+  - desktop preset: performance 99 · accessibility 100 · best practices 100 · SEO 100;
+  - mobile, `npm run serve` (uncompressed): performance 83 / 87 / 84 (three runs), the other three 100;
+  - mobile, behind a gzip static server (as Vercel serves): performance 86 / 93 / 93, the other three 100.
+  The owner adds a run on the Vercel preview after the PR opens.
+- A9 hex allowlist approved by the owner as listed (38 entries); the bare-64-hex scan covers every text file in `out/`,
+  `.js` included.
+- M3 chart: the 20 drawn closures are the largest by max(status-quo cost, Gapguard cost) (`web/src/lib/m3.ts`, tested).
+  On run c037b1e82e18 this draws the same 20 as status quo alone: of the 244 closures with eligible positions, Gapguard
+  costs more in 0, less in 14 and the same in 230.
+- Deviations accepted: "2015–2026" is copied from REPORT; no demo-video placeholder. Design pass after the acceptance
+  window (separate instructions).
