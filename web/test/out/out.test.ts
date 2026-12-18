@@ -54,9 +54,16 @@ describe("/ numbers equal headline.json", () => {
     expect(label).toBeGreaterThan(-1);
     expect(label).toBeLessThan(html.indexOf("<h2"));
   });
+  it("the lead names the M2a verdict beside the figures", () => {
+    const rendered = html.replace(/<script[\s\S]*?<\/script>/g, "");
+    const lead = rendered.slice(0, rendered.indexOf("<h2"));
+    expect(textOf(lead)).toContain("Gapguard not better on M2a");
+  });
   it("M2a carries the 'Gapguard not better' tag", () => {
     const rendered = html.replace(/<script[\s\S]*?<\/script>/g, ""); // drop the RSC payload that repeats the text
-    const rows = rendered.split("<tr").map(textOf);
+    // The measures table only: the lead also says "Gapguard not better on M2a", beside the figures (F10-design).
+    const table = rendered.slice(rendered.indexOf('id="measures"'));
+    const rows = table.slice(table.indexOf("<tbody"), table.indexOf("</tbody>")).split("<tr").map(textOf);
     const m2a = rows.filter((t) => t.includes("M2a · Stuck at resume"));
     expect(m2a).toHaveLength(1);
     expect(m2a[0]).toContain("Gapguard not better");

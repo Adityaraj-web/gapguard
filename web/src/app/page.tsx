@@ -1,19 +1,24 @@
 // `/`: the F08 headline (D-006, D-025), static, built from py/results/f08/headline.json (src/generated/headline.ts).
-// A short plain summary and the M1–M5 table lead; the REPORT sentence follows in full as "the full statement" (equal to
-// REPORT.md line 7 without markdown, unit-tested). Every number is a <Num> carrying its exact value and source field.
+// Set as a research note (docs/specs/F10-design.md): the honest headline in large figures, then the M1–M5 table, the
+// REPORT sentence in full (equal to REPORT.md line 7 without markdown, unit-tested), the chart and the provenance.
+// Every number is a <Num> carrying its exact value and source field; every block names its source in the margin.
 import { HEADLINE_JSON, HEADLINE_SHA256 } from "@/generated/headline";
+import { M3_SOURCE } from "@/generated/m3_per_closure";
 import { equalLine, floorBlockedLine, headlineSentence, metricRows, parseHeadline, provenance, realWeekendsLine } from "@/lib/headline";
 import { Num } from "@/components/Num";
 import { Md } from "@/components/Md";
 import { M3Chart } from "@/components/M3Chart";
+import { Masthead } from "@/components/note/Masthead";
+import { Hash, HatchDefs, Noted, Swatch, Tag } from "@/components/note/Noted";
 import { REPO_URL } from "@/config/chain";
 import { moneyExact } from "@/lib/format";
+import { fontVars } from "./fonts";
 
 const h = parseHeadline(HEADLINE_JSON);
 assertSummaryHolds(h);
 const pv = provenance(h);
 const blob = (p: string) => `${REPO_URL}/blob/main/${p}`;
-const H2 = { fontSize: 18, lineHeight: "28px", fontWeight: 600, margin: "0 0 12px" } as const;
+const HEADLINE_FILE = "py/results/f08/headline.json";
 
 const FIELD: Record<string, [string, string]> = {
   M1: ["M1_liquidatable_usd", "M1_liquidatable_usd"],
@@ -24,192 +29,269 @@ const FIELD: Record<string, [string, string]> = {
 };
 
 function TagCell({ id, tag }: { id: string; tag: string | null }) {
-  if (id === "M1") return <span className="muted">context: the same in both worlds</span>;
-  if (tag === "not better") return <span className="pill warn">Gapguard not better</span>;
-  if (tag === "equal") return <span className="pill">equal</span>;
+  if (id === "M1") return <>context: the same in both worlds</>;
+  if (tag === "not better") return <Tag>Gapguard not better</Tag>;
+  if (tag === "equal") return <>equal</>;
   return null;
+}
+
+/** headline.json, a field list and the primary run: the margin note most numbers on / carry. */
+function FromHeadline({ fields }: { fields: string }) {
+  return (
+    <>
+      <a href={blob(HEADLINE_FILE)}>{HEADLINE_FILE}</a>, {fields}; run <Hash v={pv.runId} />.
+    </>
+  );
 }
 
 export default function Page() {
   const k = h.K_capacity_removed_usd_per_weekend;
   const fb = h.floor_blocked;
   return (
-    <>
-      <header className="mb-10">
-        <p className="m-0 mb-3">
-          <span className="pill">{pv.label}</span>
-        </p>
-        <h1 style={{ fontSize: 30, lineHeight: "38px", fontWeight: 600, margin: 0 }} className="prose">
-          What would Gapguard have changed over {h.n_closures} weekend gaps?
-        </h1>
-        <div className="prose mt-6" style={{ fontSize: 17, lineHeight: "28px" }}>
-          <p className="m-0">
-            We replayed every weekend and holiday gap of 2015–2026 on today&apos;s Aave V4 positions on Base and today&apos;s
-            pool depth, once as things work now (status quo) and once with Gapguard.
-          </p>
-          <p className="mt-3 mb-0">
-            Borrowers would have paid less in liquidations with Gapguard (<Num src="G_sq_borrower_cost_usd" v={h.G_sq_borrower_cost_usd} />{" "}
-            against <Num src="H_gg_borrower_cost_usd" v={h.H_gg_borrower_cost_usd} />), and lenders would have lost <Num src="I_sq_bad_debt_usd" v={h.I_sq_bad_debt_usd} /> against{" "}
-            <Num src="J_gg_bad_debt_usd" v={h.J_gg_bad_debt_usd} />. Gapguard
-            is <strong>not better</strong> on debt stuck at the reopen: <Num src="A_sq_stuck_at_resume_usd" v={h.A_sq_stuck_at_resume_usd} /> under the
-            status quo against <Num src="B_gg_stuck_at_resume_usd" v={h.B_gg_stuck_at_resume_usd} />, almost all of it (
-            <Num src="floor_blocked.gg_minus_sq.m2a_usd" v={fb.gg_minus_sq.m2a_usd} />) in the {fb.closures} closures where the cross floor sat
-            above the reopening price. Risk mode holds back about <Num src="K_capacity_removed_usd_per_weekend.mean" v={k.mean} /> of new borrowing
-            per weekend.
-          </p>
-          <p className="mt-3 mb-0">This is a model of history, not evidence from real weekends.</p>
-        </div>
-      </header>
+    <div className={`rn ${fontVars}`}>
+      <HatchDefs />
+      <Masthead current="/" />
+      <main className="frame">
+        <section className="lead" aria-labelledby="lead-h">
+          <Noted
+            note={
+              <>
+                <FromHeadline fields="A_sq_stuck_at_resume_usd and B_gg_stuck_at_resume_usd (M2a), floor_blocked" />{" "}
+                The {h.n_closures} closures are the F08 replay&apos;s (headline.json n_closures), every weekend and holiday
+                gap of 2015–2026 on data manifest <Hash v={pv.manifest} n={8} />.
+              </>
+            }
+          >
+            <h1 id="lead-h">Debt stuck at the reopen</h1>
+            <div className="lead-grid">
+              <dl className="figs">
+                <div>
+                  <dt>
+                    <Swatch kind="sq" /> Status quo
+                  </dt>
+                  <dd className="fig">
+                    <Num src="A_sq_stuck_at_resume_usd" v={h.A_sq_stuck_at_resume_usd} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <Swatch kind="gg" /> Gapguard
+                  </dt>
+                  <dd className="fig">
+                    <Num src="B_gg_stuck_at_resume_usd" v={h.B_gg_stuck_at_resume_usd} />
+                  </dd>
+                </div>
+              </dl>
+              <div className="verdict">
+                <p className="m-0">
+                  <Tag>Gapguard not better on M2a</Tag>
+                </p>
+                <p className="mt-3 mb-0">
+                  Almost all of the difference, <Num src="floor_blocked.gg_minus_sq.m2a_usd" v={fb.gg_minus_sq.m2a_usd} />, sits in{" "}
+                  {fb.closures} closures ({fb.crosses} crosses) where the cross floor stood above the reopening price. Open
+                  question O-12.
+                </p>
+              </div>
+            </div>
+            <p className="label">
+              {pv.label} of history on today&apos;s positions, not evidence from real weekends.
+            </p>
+            <div className="prose summary">
+              <p className="m-0">
+                We replayed all {h.n_closures} weekend and holiday gaps of 2015–2026 on today&apos;s Aave V4 positions on
+                Base and today&apos;s pool depth, once as things work now (status quo) and once with Gapguard.
+              </p>
+              <p className="mt-4 mb-0">
+                Borrowers would have paid less in liquidations with Gapguard (<Num src="G_sq_borrower_cost_usd" v={h.G_sq_borrower_cost_usd} />{" "}
+                against <Num src="H_gg_borrower_cost_usd" v={h.H_gg_borrower_cost_usd} />), and lenders would have lost{" "}
+                <Num src="I_sq_bad_debt_usd" v={h.I_sq_bad_debt_usd} /> against <Num src="J_gg_bad_debt_usd" v={h.J_gg_bad_debt_usd} />.
+                Gapguard is <strong>not better</strong> on debt stuck at the reopen. Risk mode holds back about{" "}
+                <Num src="K_capacity_removed_usd_per_weekend.mean" v={k.mean} /> of new borrowing per weekend.
+              </p>
+            </div>
+          </Noted>
+        </section>
 
-      <section className="mb-12" aria-labelledby="measures">
-        <h2 id="measures" style={H2}>
-          The five measures, summed over all {h.n_closures} closures
-        </h2>
-        <div className="panel">
-          <table className="tbl stack">
-            <thead>
-              <tr>
-                <th>Measure</th>
-                <th className="r">Status quo</th>
-                <th className="r">Gapguard</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {metricRows(h).map((m) => (
-                <tr key={m.id}>
-                  <td style={{ maxWidth: 420 }}>
-                    <span style={{ fontWeight: 600 }}>
-                      {m.id} · {m.name}
-                    </span>
-                    <div className="meta">{m.definition}</div>
+        <section aria-labelledby="measures">
+          <Noted
+            note={
+              <>
+                <FromHeadline fields="fields A–K and M1" /> Rounded as REPORT.md rounds; hover a number for its exact
+                value. Tags come only from not_better_on and equal_on.
+              </>
+            }
+          >
+            <h2 id="measures">The five measures, summed over all {h.n_closures} closures</h2>
+            <table className="tbl stack book">
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th className="r">
+                    <Swatch kind="sq" size={11} /> Status quo
+                  </th>
+                  <th className="r">
+                    <Swatch kind="gg" size={11} /> Gapguard
+                  </th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metricRows(h).map((m) => (
+                  <tr key={m.id}>
+                    <td className="m">
+                      <span className="m-name">
+                        {m.id} · {m.name}
+                      </span>
+                      <span className="m-def">{m.definition}</span>
+                    </td>
+                    <td className="r" data-label="Status quo">
+                      <Num src={FIELD[m.id][0]} v={m.sq} />
+                    </td>
+                    <td className="r" data-label="Gapguard">
+                      <Num src={FIELD[m.id][1]} v={m.gg} />
+                    </td>
+                    <td className="res">
+                      <TagCell id={m.id} tag={m.tag} />
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="m">
+                    <span className="m-name">M5 · Borrowing capacity held back per weekend</span>
+                    <span className="m-def">New borrowing that risk mode refuses on frozen prices (Gapguard only), per weekend.</span>
                   </td>
                   <td className="r" data-label="Status quo">
-                    <Num src={FIELD[m.id][0]} v={m.sq} />
+                    no risk mode
                   </td>
                   <td className="r" data-label="Gapguard">
-                    <Num src={FIELD[m.id][1]} v={m.gg} />
+                    <Num src="K_capacity_removed_usd_per_weekend.mean" v={k.mean} /> mean
+                    <span className="sub">
+                      min–max <Num src="K_capacity_removed_usd_per_weekend.min" v={k.min} />–<Num src="K_capacity_removed_usd_per_weekend.max" v={k.max} />
+                    </span>
+                    <span className="sub">
+                      P5–P95 <Num src="K_capacity_removed_usd_per_weekend.p5" v={k.p5} />–<Num src="K_capacity_removed_usd_per_weekend.p95" v={k.p95} />
+                    </span>
                   </td>
-                  <td>
-                    <TagCell id={m.id} tag={m.tag} />
-                  </td>
+                  <td className="res">the cost of the protection</td>
                 </tr>
-              ))}
-              <tr>
-                <td style={{ maxWidth: 420 }}>
-                  <span style={{ fontWeight: 600 }}>M5 · Borrowing capacity held back per weekend</span>
-                  <div className="meta">New borrowing that risk mode refuses on frozen prices (Gapguard only), per weekend.</div>
-                </td>
-                <td className="r muted" data-label="Status quo">
-                  no risk mode
-                </td>
-                <td className="r" data-label="Gapguard">
-                  <Num src="K_capacity_removed_usd_per_weekend.mean" v={k.mean} /> <span className="meta">mean</span>
-                  <div className="meta">
-                    min–max <Num src="K_capacity_removed_usd_per_weekend.min" v={k.min} />–<Num src="K_capacity_removed_usd_per_weekend.max" v={k.max} />
-                  </div>
-                  <div className="meta">
-                    P5–P95 <Num src="K_capacity_removed_usd_per_weekend.p5" v={k.p5} />–<Num src="K_capacity_removed_usd_per_weekend.p95" v={k.p95} />
-                  </div>
-                </td>
-                <td>
-                  <span className="muted">the cost of the protection</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="meta mt-3 mb-0 prose">
-            Rounded as in REPORT.md; hover a number for its exact value. Worst single closure stuck at the reopen:{" "}
-            <Num src="E_sq_worst_closure_stuck.1" v={h.E_sq_worst_closure_stuck[1]} /> (status quo) against{" "}
-            <Num src="F_gg_worst_closure_stuck.1" v={h.F_gg_worst_closure_stuck[1]} /> (Gapguard, {h.F_gg_worst_closure_stuck[0] ?? "none"}).
-          </p>
-        </div>
-      </section>
+              </tbody>
+            </table>
+            <p className="after prose">
+              Worst single closure stuck at the reopen: <Num src="E_sq_worst_closure_stuck.1" v={h.E_sq_worst_closure_stuck[1]} /> under the
+              status quo against <Num src="F_gg_worst_closure_stuck.1" v={h.F_gg_worst_closure_stuck[1]} /> with Gapguard (
+              {h.F_gg_worst_closure_stuck[0] ?? "none"}).
+            </p>
+          </Noted>
+        </section>
 
-      <section className="mb-12" aria-labelledby="statement">
-        <h2 id="statement" style={H2}>
-          The full statement
-        </h2>
-        <div className="prose">
-          <p className="m-0" id="full-statement">
-            <Md text={headlineSentence(h)} />
-          </p>
-          <ul className="mt-3 mb-0 pl-5" style={{ listStyle: "disc" }}>
-            <li>
-              <Md text={equalLine(h).slice(2)} />
-            </li>
-            <li>
-              <Md text={floorBlockedLine(h).slice(2)} /> Open question O-12; the testnet demo handles it as D-026 option A.
-            </li>
-            <li>
-              <Md text={realWeekendsLine(h).slice(2)} />
-            </li>
-          </ul>
-          <p className="meta mt-3 mb-0">
-            The same sentence opens <a href={blob("py/results/f08/REPORT.md")}>py/results/f08/REPORT.md</a>; the method was
-            pre-registered in <a href={blob("docs/specs/F08-plan.md")}>docs/specs/F08-plan.md</a>.
-          </p>
-        </div>
-      </section>
+        <section aria-labelledby="statement">
+          <Noted
+            note={
+              <>
+                The sentence opens <a href={blob("py/results/f08/REPORT.md")}>py/results/f08/REPORT.md</a> (line 7); the
+                method was pre-registered in <a href={blob("docs/specs/F08-plan.md")}>docs/specs/F08-plan.md</a>. Real
+                weekends: run <Hash v={pv.realWeekendsRunId} />.
+              </>
+            }
+          >
+            <h2 id="statement">The full statement</h2>
+            <div className="prose statement">
+              <p className="m-0" id="full-statement">
+                <Md text={headlineSentence(h)} />
+              </p>
+              <ul>
+                <li>
+                  <Md text={equalLine(h).slice(2)} />
+                </li>
+                <li>
+                  <Md text={floorBlockedLine(h).slice(2)} /> Open question O-12; the testnet demo handles it as D-026 option A.
+                </li>
+                <li>
+                  <Md text={realWeekendsLine(h).slice(2)} />
+                </li>
+              </ul>
+            </div>
+          </Noted>
+        </section>
 
-      <section className="mb-12" aria-labelledby="chart">
-        <h2 id="chart" style={H2}>
-          Where borrowers pay: closure by closure
-        </h2>
-        <div className="panel">
-          <M3Chart />
-        </div>
-      </section>
+        <section aria-labelledby="chart">
+          <Noted
+            note={
+              <>
+                <a href={blob(M3_SOURCE.path)}>{M3_SOURCE.path}</a>, column m3_usd, sha256 <Hash v={M3_SOURCE.sha256} n={12} />;
+                run <Hash v={M3_SOURCE.runId} />.
+              </>
+            }
+          >
+            <h2 id="chart">Where borrowers pay, closure by closure</h2>
+            <M3Chart />
+          </Noted>
+        </section>
 
-      <section aria-labelledby="provenance">
-        <h2 id="provenance" style={H2}>
-          Where these numbers come from
-        </h2>
-        <dl className="kv prose">
-          <dt>Label</dt>
-          <dd>{pv.label}</dd>
-          <dt>Source file</dt>
-          <dd>
-            <a href={blob(pv.source)}>{pv.source}</a>
-          </dd>
-          <dt>Source sha256</dt>
-          <dd className="mono" title={HEADLINE_SHA256}>
-            {HEADLINE_SHA256.slice(0, 16)}…
-          </dd>
-          <dt>Primary run</dt>
-          <dd className="mono">{pv.runId}</dd>
-          <dt>Code (git)</dt>
-          <dd className="mono">{pv.git}</dd>
-          <dt>Data manifest</dt>
-          <dd className="mono" title={pv.manifest}>
-            {pv.manifest.slice(0, 16)}…
-          </dd>
-          <dt>Positions</dt>
-          <dd>Aave V4 on Base, block {pv.positionsBlock}</dd>
-          <dt>Real weekends run</dt>
-          <dd className="mono">{pv.realWeekendsRunId}</dd>
-        </dl>
-        <details className="mt-4 prose">
-          <summary>Exact values of every headline field</summary>
-          <table className="tbl mt-2">
-            <thead>
-              <tr>
-                <th>Field</th>
-                <th className="r">Exact value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exactRows(h).map(([f, v]) => (
-                <tr key={f}>
-                  <td>{f}</td>
-                  <td className="r num">{typeof v === "number" ? moneyExact(v) : String(v)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      </section>
-    </>
+        <section aria-labelledby="provenance">
+          <Noted note={<>Every value on this page is read at build time from the file named here; nothing is typed in.</>}>
+            <h2 id="provenance">Where these numbers come from</h2>
+            <dl className="prov">
+              <dt>Label</dt>
+              <dd>{pv.label}</dd>
+              <dt>Source file</dt>
+              <dd>
+                <a href={blob(pv.source)}>{pv.source}</a>
+              </dd>
+              <dt>Source sha256</dt>
+              <dd>
+                <Hash v={HEADLINE_SHA256} n={16} full />
+              </dd>
+              <dt>Primary run</dt>
+              <dd>
+                <Hash v={pv.runId} />
+              </dd>
+              <dt>Code (git)</dt>
+              <dd>
+                <Hash v={pv.git} />
+              </dd>
+              <dt>Data manifest</dt>
+              <dd>
+                <Hash v={pv.manifest} n={16} full />
+              </dd>
+              <dt>Positions</dt>
+              <dd>Aave V4 on Base, block {pv.positionsBlock}</dd>
+              <dt>Real weekends run</dt>
+              <dd>
+                <Hash v={pv.realWeekendsRunId} />
+              </dd>
+            </dl>
+            <details className="exact">
+              <summary>Exact values of every headline field</summary>
+              <table className="tbl book">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <th className="r">Exact value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {exactRows(h).map(([f, v]) => (
+                    <tr key={f}>
+                      <td>{f}</td>
+                      <td className="r num">{typeof v === "number" ? moneyExact(v) : String(v)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </Noted>
+        </section>
+      </main>
+      <footer className="frame foot">
+        <p className="foot-name">Gapguard</p>
+        <p className="foot-text">
+          A weekend-gap risk layer for lending markets that take tokenized US stocks as collateral. Testnet pages are a
+          historical replay on testnet time; testnet values are not mainnet evidence. Open source:{" "}
+          <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>. No analytics, no cookies, no backend.
+        </p>
+      </footer>
+    </div>
   );
 }
 

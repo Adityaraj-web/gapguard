@@ -309,6 +309,18 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   (`deployments/wallets.robinhood-testnet.json`). Public by design: the script now allows exactly that KEY name from the
   root `.env`, with this reason written in it; any other match, including the same name from `cre/.env`, still fails.
   Secrets checked and absent from `web/out`: `RH_TESTNET_RPC_URL`, `BASE_RPC_URL`, `CRE_ETH_PRIVATE_KEY`.
+- Design pass (owner decision, 2026-12-18; brief `docs/specs/F10-design.md`). **Amends spec §5:** "one type family"
+  becomes one superfamily, Adobe Source: Serif 4 for headlines and figures, Sans 3 for body and tables, Code Pro for
+  hashes and addresses only. The fonts are self-hosted, subset to latin, and keep true small caps and tabular figures.
+  The rest of §5 is unchanged. The site is set as a markets research note:
+  - a masthead with the weekend gap strip as its rule;
+  - margin notes naming each number's source;
+  - report-style ruled tables;
+  - a warm paper (light) and deep ink (dark) palette with one accent reserved for the freeze;
+  - status quo vs Gapguard as solid vs hatched, with labels.
+
+  `/` came first, behind an owner checkpoint; `/weekend`, `/market`, `/cross` and `/method` follow after approval.
+  Until then those pages keep their old header and footer (`web/src/components/LegacyChrome.tsx`).
 - Acceptance window (owner, 2026-12-18; transcript in `docs/DEMO.md`, "F10 acceptance window").
   - **Outcome:** window 90000006 (scenario 2025-04-04, no outside bid): compare EXACT over 136 fields, invariants 28/28
     ok (28 rather than F09's 20 because six windows are on chain). The owner's `cast call` checks at block 166,470,237
