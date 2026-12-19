@@ -12,6 +12,8 @@ import { biddingState, withdrawOpen, type Window } from "@/lib/schedule";
 import { MockUSDCAbi } from "@/generated/abi";
 import { CHAIN_ID } from "@/config/chain";
 import { TxHash, PRICE_SRC } from "@/components/Live";
+import { Fn } from "@/components/Num";
+import { SRC } from "./sources";
 import { fixed, usd8, utc, duration } from "@/lib/format";
 import type { Abi } from "viem";
 
@@ -194,9 +196,12 @@ export function BidForm({
   const opts = tm ? tickOptions(tm, 41) : [];
 
   return (
-    <section className="panel" aria-labelledby="bidform">
+    <section className="panel" aria-labelledby="bidform" data-fn={SRC.cross}>
       <div className="panel-h">
-        <h2 id="bidform">Place a test bid</h2>
+        <h2 id="bidform">
+          Place a test bid
+          <Fn n={SRC.cross} />
+        </h2>
         <span className="meta">testnet only · test tokens with no value · your wallet signs every transaction</span>
       </div>
 
@@ -207,7 +212,7 @@ export function BidForm({
               Find browser wallets
             </button>
           ) : wallets.length === 0 ? (
-            <p className="note m-0">No browser wallet found. Install one (for example Rabby), then reload.</p>
+            <p className="note">No browser wallet found. Install one (for example Rabby), then reload.</p>
           ) : (
             <>
               <span className="muted">Choose a wallet:</span>
@@ -233,13 +238,16 @@ export function BidForm({
             ) : (
               <span className="inline-flex items-center gap-2">
                 <span className="pill warn">chain {chain ?? "?"}</span>
-                <button type="button" className="btn" style={{ height: 28 }} onClick={switchChain}>
+                <button type="button" className="btn small" onClick={switchChain}>
                   Switch to Robinhood testnet
                 </button>
               </span>
             )}
           </dd>
-          <dt>Balances</dt>
+          <dt>
+            Balances
+            <Fn n={SRC.usdc} />
+          </dt>
           <dd className="num">
             {wr ? (
               <>
@@ -265,7 +273,10 @@ export function BidForm({
           </select>
         </div>
         <div>
-          <label className="lbl" htmlFor="bf-tick">Highest price you pay per token ({PRICE_SRC})</label>
+          <label className="lbl" htmlFor="bf-tick">
+            Highest price you pay per token ({PRICE_SRC})
+            <Fn n={SRC.registry} />
+          </label>
           <select id="bf-tick" className="field w-full" value={tick} onChange={(e) => setTick(Number(e.target.value))} disabled={!tm || closed}>
             {tm ? (
               opts.map((o) => (
@@ -282,7 +293,7 @@ export function BidForm({
         <div>
           <label className="lbl" htmlFor="bf-budget">Budget ({sym})</label>
           <input id="bf-budget" className="field w-full" disabled={closed} inputMode="decimal" value={budgetText} onChange={(e) => setBudgetText(e.target.value)} aria-describedby="bf-budget-h" />
-          <p id="bf-budget-h" className="meta mt-1 mb-0">
+          <p id="bf-budget-h" className="meta mt-1">
             {minBid !== null && dec !== null ? `at least ${fixed(minBid, dec, 2)} ${sym}` : ""}
           </p>
         </div>
@@ -309,10 +320,10 @@ export function BidForm({
           Bid {budget !== null && dec !== null ? `${fixed(budget, dec, 2)} ${sym}` : ""} on {a?.ticker ?? "—"}
         </button>
       </div>
-      {bidWhy && <p className="muted mt-3 mb-0" role="status">{bidWhy}</p>}
+      {bidWhy && <p className="muted mt-3" role="status">{bidWhy}</p>}
 
       {tx && (
-        <p className={`note mt-4 mb-0 ${tx.state === "error" || tx.state === "reverted" ? "neg" : ""}`} role="status" aria-live="polite">
+        <p className={`note mt-4 ${tx.state === "error" || tx.state === "reverted" ? "neg" : ""}`} role="status" aria-live="polite">
           {tx.label}:{" "}
           {tx.state === "wallet" && "waiting for your wallet…"}
           {tx.state === "pending" && "sent, waiting for the receipt…"}
@@ -330,9 +341,9 @@ export function BidForm({
 
       {account && (
         <div className="mt-5">
-          <h3 style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>Your bids in this window</h3>
+          <h3>Your bids in this window</h3>
           {mine.length === 0 ? (
-            <p className="muted m-0">None from this address.</p>
+            <p className="muted">None from this address.</p>
           ) : (
             <table className="tbl stack lead2">
               <thead>
@@ -360,7 +371,7 @@ export function BidForm({
                         {b.bid.status !== 1 ? (
                           <span className="muted">—</span>
                         ) : canW ? (
-                          <button type="button" className="btn" style={{ height: 28 }} disabled={!!why} onClick={() => send(`Withdraw bid #${b.bid.id}`, (w) => w.withdraw(b.bid.id))}>
+                          <button type="button" className="btn small" disabled={!!why} onClick={() => send(`Withdraw bid #${b.bid.id}`, (w) => w.withdraw(b.bid.id))}>
                             Withdraw · {duration(window_!.resumeAt - t)} left
                           </button>
                         ) : (

@@ -156,6 +156,52 @@ function hexInOut(): Map<string, string[]> {
   return m;
 }
 
+describe("every page is set as the note: masthead, footnotes that resolve, the testnet label", () => {
+  const PAGES = [
+    ["/", "index.html"],
+    ["/weekend/", "weekend/index.html"],
+    ["/market/", "market/index.html"],
+    ["/cross/", "cross/index.html"],
+    ["/method/", "method/index.html"],
+  ] as const;
+  for (const [href, file] of PAGES) {
+    const html = readFileSync(join(OUT, file), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+    it(`${href}: the masthead marks this page current, and only this one`, () => {
+      const nav = html.match(/<nav aria-label="Pages" class="mast-nav">([\s\S]*?)<\/nav>/);
+      expect(nav).not.toBeNull();
+      const cur = [...nav![1].matchAll(/<a href="([^"]+)"[^>]*aria-current="page"/g)].map((m) => m[1]);
+      expect(cur).toEqual([href]);
+      expect(html).toContain('class="strip"');
+    });
+    it(`${href}: every footnote marker points at an entry of its Sources list, and every entry is used`, () => {
+      const ids = new Set([...html.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]));
+      const refs = new Set([...html.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]));
+      expect(ids.size).toBeGreaterThan(0);
+      for (const r of refs) expect(ids.has(r), r).toBe(true);
+      if (href === "/" || href === "/method/") expect(refs).toEqual(ids); // static pages: all markers render at build
+    });
+    it(`${href}: the footer carries the F09 testnet label; no old chrome`, () => {
+      expect(textOf(html)).toContain("Testnet pages are a historical replay on testnet time; testnet values are not mainnet evidence.");
+      expect(html).not.toContain("test tokens only");
+      expect(html).toContain('<body class="rn ');
+    });
+  }
+  it("/method: the closures in the band test are F03's fallback.n_closures, on the replay's manifest; no stale 651", () => {
+    const html = readFileSync(join(OUT, "method/index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+    const bp = JSON.parse(readFileSync(join(REPO, "py/params/band_params.json"), "utf8"));
+    const J = JSON.parse(HEADLINE_JSON);
+    const m = html.match(/<data value="(\d+)" data-src="band_params\.fallback\.n_closures"[^>]*>(\d+)<\/data><sup class="fn"><a href="#(src-\d+)"/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(bp.fallback.n_closures);
+    expect(Number(m![2])).toBe(bp.fallback.n_closures);
+    expect(bp.data_manifest_sha256).toBe(J.data_manifest_sha256);
+    expect(bp.fallback.n_closures).toBe(J.n_closures);
+    const src = html.match(new RegExp(`<li id="${m![3]}">([\\s\\S]*?)</li>`));
+    expect(textOf(src![1])).toContain("band_params.json");
+    expect(textOf(html)).not.toMatch(/\b651\b/);
+  });
+});
+
 describe("secret scan of out/", () => {
   const files = walk(OUT).filter((f) => TEXT.test(f));
   it("no env names or private RPC hosts", () => {

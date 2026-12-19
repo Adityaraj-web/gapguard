@@ -30,8 +30,14 @@ the margin, and tables ruled like a printed report.
   tabular-nums lining-nums` is set on tables, figures and data.
 - **Not used.** No Inter, Geist, Instrument Serif or Fraunces.
 
-Five sizes do all the work: figures 80/48 px (desktop/phone), h1 44/32, h2 26/22, body 18/17, notes 15. Display type
-has −0.02 em tracking and 1.05 leading; body has 1.55 leading and a 70ch measure.
+**Six sizes, as tokens, and no others** (owner review, 2026-12-19): `--fs-fig` 40/30 px (desktop/phone; scorecard
+figures), `--fs-display` 26/22 (masthead name, page titles), `--fs-lead` 21/19 (the intro and section heads, serif),
+`--fs-body` 17, `--fs-small` 15 (notes, table heads, captions, strip labels, controls), `--fs-micro` 13 (footnote
+markers, chart and figure text). Display type has −0.01 em tracking and 1.15 leading; body has 1.55 leading.
+
+**One reading column.** The masthead and strip span the frame (1200 px). Everything under them sits in one centred
+column: 880 px on `/` and `/method`, 1040 px on the live pages, whose positions and band-history tables need it.
+Nothing sits in a left half with the right half empty.
 
 ## Colour: paper and ink, one accent for the freeze
 | token | light (warm paper) | dark (deep ink) | contrast on ground |
@@ -65,19 +71,40 @@ has −0.02 em tracking and 1.05 leading; body has 1.55 leading and a 70ch measu
     converted to New York time.
   - **Smaller screens:** below 1100 px only freeze and resume are labelled. On phones only the freeze line shows; the
     full text is the strip's accessible name.
-- **Sources as footnotes** (owner review, 2026-12-18; this replaces the margin notes).
-  - Every number carries a numbered marker linking to a "Sources" list at the bottom: 1 `headline.json` (sha256, run,
-    code, manifest, positions block, real-weekends run), 2 the per-closure runs CSV (column, sha256, run), 3
-    REPORT.md line 7.
+- **Sources as footnotes** (owner reviews, 2026-12-18 and 2026-12-19; this replaces the margin notes).
+  - One marker per section heading whose numbers share a source; a number carries its own marker only when its
+    source differs from its section's (on `/`, the real-weekends line). Sections carry `data-fn`; test:out checks every
+    number resolves to its entry through its section or its own marker.
+  - Each Sources entry leads with a plain name and a link ("The replay results. F08 backtest, run c037b1e82e18 ·
+    headline.json on GitHub"). sha256, data manifest, code commit and Base block sit in a collapsed "Verification
+    details". The visible Sources text has no hex except run ids (tested).
+  - Live pages: the source is a contract and a block ("GapguardMarket, read at block N · the contract on the
+    explorer"), with the address and the functions read in the details. The wallet roles come from a file and say so.
   - The JSON field name and exact value sit in each number's title. Visible text above the Sources list contains no
     raw field names (tested). The full field list is in the Sources section's "Exact values".
 - **Tables.** Ruled like a printed report: a 1.5 px ink rule above and below, thin rules between rows. No boxes and
   no stripes. Column heads are in small caps; figures are right-aligned and tabular, with units. The 375 px two-line
   rows stay.
 - **Honesty labels** are sentences in full ink, never grey small print.
-- **No client code of our own on `/`.** The root layout holds no client component. The pages not yet redesigned get
-  their old chrome from their own `layout.tsx` (`LegacyShell`). Links on `/` are plain `<a>`, so the page does not
-  prefetch the live pages' code (viem, wallet) after it loads.
+- **No client code of our own on `/`.** The root layout holds no client component; it puts `.rn` and the font
+  variables on the body. Each page renders the Masthead (its current link) and the shared Foot. Links are plain `<a>`,
+  so `/` does not prefetch the live pages' code (viem, wallet) after it loads. LegacyShell, Nav and the per-page
+  layouts are gone (2026-12-19).
+
+## The other pages (rollout, owner review 2026-12-19)
+- **Same chrome and parts.** Masthead, strip, type tokens, ruled tables and key–value lists, footnote Sources. A
+  section is its heading and its content, with no box. State words are ruled tags: failure and "liquidatable" in a
+  neg ink (6.4 / 7.9 contrast), weekend state ("opened") in the accent, always with the word.
+- **`/weekend`'s strip is the real window,** drawn from the BandRegistry's window in UTC and labelled "window N" or
+  "last window N", plus the key "testnet time (UTC)". It shows freeze, resume, clearAt (when the settle buffer was
+  read) and cross ends, with the chain's time now as a dashed tick (`windowStrip`, unit-tested). Before the first
+  read it shows the typical weekend.
+- **Every F10 state label is unchanged:** cleared, claimed, "to claim", absent vs read failed, read at block N.
+- **Bid form:** square ruled controls; a disabled control is dashed. Every guard and message is unchanged.
+- **`/method`:** the closures in the band test come from F03 `band_params.json` `fallback.n_closures` (653 on manifest
+  1dc48c30), the same closures as the replay. The page renders the count from `headline.json`, and test:out checks it
+  equals band_params on the same manifest. The architecture figure uses the note palette: on-chain boxes on the raised
+  tone, off-chain boxes dashed, square corners.
 
 ## `/`, in reading order (owner review, 2026-12-18: readable by a recruiter in 30 seconds, spec §8 intact)
 **First screen**
@@ -101,7 +128,7 @@ table, the chart (status quo solid, Gapguard hatched), and the Sources.
 **The two closure counts, each named with its source.** The 653 on `/` is the F08 replay's closure count,
 `headline.json` `n_closures`, on manifest `1dc48c30`. The F03 fit on the same manifest also uses 653 closures for the
 fallback band (`band_params.json` `fallback.n_closures`). The "651 past closures" on `/method` is stale: it came from
-F03's spec wording. It is fixed in the `/method` pass, with its source named.
+F03's spec wording. Fixed on 2026-12-19, with its source named (see "The other pages").
 
 ## Notes on the design skill (design-taste-frontend)
 The owner fixed the direction, type, palette and composition, so no direction was drawn. Three of the skill's

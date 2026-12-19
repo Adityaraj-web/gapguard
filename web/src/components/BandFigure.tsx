@@ -1,5 +1,7 @@
-// The band on its price axis: [lo, hi] as a tinted span, the anchor as an ink tick, fallbackLo as a grey tick, the
-// oracle's current price as a dot. All positions from bigint prices (8 decimals); labels carry the exact values.
+// The band on its price axis: [lo, hi] hatched in the accent (a weekend band: frozen-state colour), the anchor as an
+// ink tick, fallbackLo as a dashed tick, the oracle's current price as a dot. All positions from bigint prices
+// (8 decimals); labels carry the exact values. Text takes the page's micro size from CSS (.band-fig).
+import { useId } from "react";
 import { usd8, usd8Exact } from "@/lib/format";
 
 export interface BandFigureProps {
@@ -12,6 +14,7 @@ export interface BandFigureProps {
 }
 
 export function BandFigure(p: BandFigureProps) {
+  const hatch = `gg-band-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const vals = [p.lo, p.hi, p.anchor, p.fallbackLo, ...(p.price !== null ? [p.price] : [])];
   let min = vals.reduce((a, b) => (b < a ? b : a));
   let max = vals.reduce((a, b) => (b > a ? b : a));
@@ -24,26 +27,31 @@ export function BandFigure(p: BandFigureProps) {
     p.price !== null ? `; ${p.priceLabel} ${usd8(p.price)}` : ""
   }.`;
   return (
-    <svg viewBox={`0 0 ${W} 74`} width="100%" role="img" aria-label={desc} style={{ display: "block", maxWidth: W }}>
+    <svg className="band-fig" viewBox={`0 0 ${W} 78`} width="100%" role="img" aria-label={desc} style={{ display: "block", maxWidth: W }}>
       <title>{desc}</title>
-      <line x1="12" x2={W - 12} y1="34" y2="34" stroke="var(--border)" strokeWidth="1" />
-      <rect x={x(p.lo)} y="24" width={Math.max(2, x(p.hi) - x(p.lo))} height="20" fill="var(--accent-tint)" />
-      <rect x={x(p.lo)} y="24" width="2" height="20" fill="var(--accent)" />
-      <rect x={x(p.hi) - 2} y="24" width="2" height="20" fill="var(--accent)" />
-      <line x1={x(p.fallbackLo)} x2={x(p.fallbackLo)} y1="18" y2="50" stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 2" />
-      <line x1={x(p.anchor)} x2={x(p.anchor)} y1="16" y2="52" stroke="var(--text)" strokeWidth="1.5" />
-      {p.price !== null && <circle cx={x(p.price)} cy="34" r="4.5" fill="var(--text)" stroke="var(--surface)" strokeWidth="1.5" />}
-      <text x={x(p.anchor)} y="11" textAnchor="middle" fontSize="11" fill="var(--text)">
+      <defs>
+        <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="2" height="6" fill="var(--accent)" />
+        </pattern>
+      </defs>
+      <rect x="12" y="34" width={W - 24} height="1.5" fill="var(--ink)" />
+      <rect x={x(p.lo)} y="24" width={Math.max(2, x(p.hi) - x(p.lo))} height="20" fill={`url(#${hatch})`} />
+      <rect x={x(p.lo)} y="22" width="1.5" height="24" fill="var(--accent)" />
+      <rect x={x(p.hi) - 1.5} y="22" width="1.5" height="24" fill="var(--accent)" />
+      <line x1={x(p.fallbackLo)} x2={x(p.fallbackLo)} y1="18" y2="50" stroke="var(--ink-2)" strokeWidth="1" strokeDasharray="3 2" />
+      <line x1={x(p.anchor)} x2={x(p.anchor)} y1="16" y2="52" stroke="var(--ink)" strokeWidth="1.5" />
+      {p.price !== null && <circle cx={x(p.price)} cy="34" r="5" fill="var(--ink)" stroke="var(--ground)" strokeWidth="2" />}
+      <text className="ink" x={x(p.anchor)} y="11" textAnchor="middle">
         anchor
       </text>
-      <text x={x(p.fallbackLo)} y="11" textAnchor={x(p.fallbackLo) < 60 ? "start" : "middle"} fontSize="11" fill="var(--muted)">
+      <text x={x(p.fallbackLo)} y="11" textAnchor={x(p.fallbackLo) < 60 ? "start" : "middle"}>
         fallback floor
       </text>
-      <text x={x(p.lo)} y="66" textAnchor="start" fontSize="11" fill="var(--muted)">
+      <text x={x(p.lo)} y="70" textAnchor="start">
         <tspan>lo {usd8(p.lo)}</tspan>
         <title>{usd8Exact(p.lo)}</title>
       </text>
-      <text x={x(p.hi)} y="66" textAnchor="end" fontSize="11" fill="var(--muted)">
+      <text x={x(p.hi)} y="70" textAnchor="end">
         <tspan>hi {usd8(p.hi)}</tspan>
         <title>{usd8Exact(p.hi)}</title>
       </text>

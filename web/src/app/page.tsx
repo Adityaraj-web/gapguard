@@ -10,11 +10,10 @@ import { scoreRows, verdictOf } from "@/lib/scorecard";
 import { Fn, Num } from "@/components/Num";
 import { Md } from "@/components/Md";
 import { M3Chart } from "@/components/M3Chart";
-import { Masthead } from "@/components/note/Masthead";
+import { Foot, Masthead } from "@/components/note/Masthead";
 import { Hash, HatchDefs, Swatch, Tag } from "@/components/note/Noted";
 import { REPO_URL } from "@/config/chain";
 import { moneyExact } from "@/lib/format";
-import { fontVars } from "./fonts";
 
 const h = parseHeadline(HEADLINE_JSON);
 assertSummaryHolds(h);
@@ -57,7 +56,7 @@ export default function Page() {
   const k = h.K_capacity_removed_usd_per_weekend;
   const fb = h.floor_blocked;
   return (
-    <div className={`rn ${fontVars}`}>
+    <>
       <HatchDefs />
       <Masthead current="/" title />
       <main className="column">
@@ -325,14 +324,8 @@ export default function Page() {
           </details>
         </section>
       </main>
-      <footer className="column foot">
-        <p className="foot-name">Gapguard</p>
-        <p className="foot-text">
-          Testnet pages are a historical replay on testnet time; testnet values are not mainnet evidence. Open source:{" "}
-          <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>. No analytics, no cookies, no backend.
-        </p>
-      </footer>
-    </div>
+      <Foot />
+    </>
   );
 }
 

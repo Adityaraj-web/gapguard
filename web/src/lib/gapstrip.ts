@@ -34,3 +34,76 @@ export const pct = (h: number): string => `${((h / STRIP_HOURS) * 100).toFixed(3
 export const STRIP_DESC =
   `A weekend from ${STRIP_START} to Mon 04:00 ET. Equity oracle prices are frozen from ${FREEZE.fromWhen} to ` +
   `${FREEZE.toWhen} ET (hatched); band checkpoints (ET): ${TICKS.map(tickLabel).join(", ")}.`;
+
+// ---- the strip as drawn: one model for the generic weekend (every page's masthead) and for the real window (/weekend)
+
+export interface StripTick {
+  name: string;
+  /** Position, 0–100 % of the strip. */
+  at: number;
+  label: string;
+  /** Label alignment class: freeze (starts at its tick), mid / late (centred, hidden below 1100 px), resume (starts at
+   *  its tick, ends at it below 1100 px), end (ends at its tick). */
+  cls: "freeze" | "mid" | "late" | "resume" | "end";
+}
+export interface StripModel {
+  band: { from: number; to: number };
+  bandLabel: string;
+  ticks: StripTick[];
+  key: string;
+  desc: string;
+  /** Chain time now, 0–100 %, when it falls on the strip. */
+  now: number | null;
+}
+
+const toPct = (h: number) => (h / STRIP_HOURS) * 100;
+
+/** The typical weekend in ET: the freeze and F02's four checkpoints. */
+export function weekendStrip(): StripModel {
+  return {
+    band: { from: toPct(FREEZE.from), to: toPct(FREEZE.to) },
+    bandLabel: FREEZE_LABEL,
+    ticks: TICKS.map((t) => ({ name: t.name, at: toPct(t.h), label: tickLabel(t), cls: t.name })),
+    key: TICKS_KEY,
+    desc: STRIP_DESC,
+    now: null,
+  };
+}
+
+const hm = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16);
+
+export interface StripWindow {
+  closureId: bigint;
+  freezeStart: number;
+  resumeAt: number;
+  crossEndsAt: number;
+}
+
+/** A demo window on testnet time, in UTC: frozen from freezeStart to resumeAt (hatched), with its boundaries as ticks
+ *  (clearAt only when the settle buffer was read) and the chain's time now. `current` false labels it as the last
+ *  window. Padding: a quarter of the window on each side (room for the key before the freeze tick). */
+export function windowStrip(w: StripWindow, settleBuffer: number | null, t: number, current: boolean): StripModel {
+  const pad = Math.max(60, Math.round((w.crossEndsAt - w.freezeStart) / 4));
+  const a = w.freezeStart - pad;
+  const b = w.crossEndsAt + pad;
+  const at = (x: number) => ((x - a) / (b - a)) * 100;
+  const clearAt = settleBuffer === null ? null : w.crossEndsAt - settleBuffer;
+  const ticks: StripTick[] = [
+    { name: "freeze", at: at(w.freezeStart), label: `freeze ${hm(w.freezeStart)}`, cls: "freeze" },
+    { name: "resume", at: at(w.resumeAt), label: `resume ${hm(w.resumeAt)}`, cls: "mid" },
+    ...(clearAt === null ? [] : [{ name: "clearAt", at: at(clearAt), label: `clearAt ${hm(clearAt)}`, cls: "late" as const }]),
+    { name: "cross ends", at: at(w.crossEndsAt), label: `cross ends ${hm(w.crossEndsAt)}`, cls: "end" },
+  ];
+  const which = current ? "Demo window" : "Last demo window";
+  return {
+    band: { from: at(w.freezeStart), to: at(w.resumeAt) },
+    bandLabel: `${current ? "window" : "last window"} ${w.closureId} · oracle frozen ${hm(w.freezeStart)} → ${hm(w.resumeAt)} UTC`,
+    ticks,
+    key: "testnet time (UTC)",
+    desc:
+      `${which} ${w.closureId} on Robinhood Chain testnet, read from the BandRegistry, in UTC: oracle frozen ` +
+      `${hm(w.freezeStart)} → ${hm(w.resumeAt)} (hatched); ${ticks.map((x) => x.label).join(", ")}.` +
+      (t >= a && t <= b ? ` Chain time now ${hm(t)}.` : ""),
+    now: t >= a && t <= b ? at(t) : null,
+  };
+}

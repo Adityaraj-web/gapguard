@@ -1,17 +1,19 @@
-// The masthead's rule: the weekend gap drawn to scale (lib/gapstrip.ts). The freeze is hatched in the accent, the
-// only place on / where the accent appears; the four checkpoints are ink ticks. Bars are SVG in user units = CSS
-// pixels with percentage x, so the hatch keeps its angle at every width; labels are HTML placed at the same
-// percentages. Above: the oracle freeze (Fri 20:00 → Sun 20:00 ET). Below: each tick with F02's checkpoint name and
-// time (the last is the resume checkpoint, Sun 19:59). Below 1100 px only freeze and resume are labelled; phones
-// show the freeze line only (the full text is the strip's accessible name).
-import { FREEZE, FREEZE_LABEL, STRIP_DESC, TICKS, TICKS_KEY, pct, tickLabel } from "@/lib/gapstrip";
+// The masthead's rule: a weekend gap drawn to scale (lib/gapstrip.ts). The freeze is hatched in the accent; the ticks
+// are ink. Bars are SVG in user units = CSS pixels with percentage x, so the hatch keeps its angle at every width;
+// labels are HTML placed at the same percentages. Every page draws the typical weekend in ET (F02's checkpoints); on
+// /weekend the strip is the real demo window in UTC, labelled as such, with the chain's time now as a dashed tick.
+// Below 1100 px only the first and last ticks are labelled; phones show the freeze line only (the full text is the
+// strip's accessible name). Plain markup, so the client /weekend view can render it.
+import { weekendStrip, type StripModel } from "@/lib/gapstrip";
 
-export function GapStrip() {
-  const mid = (FREEZE.from + FREEZE.to) / 2;
+const p = (x: number) => `${x.toFixed(3)}%`;
+
+export function GapStrip({ model = weekendStrip() }: { model?: StripModel }) {
+  const m = model;
   return (
-    <div className="strip" role="img" aria-label={STRIP_DESC}>
-      <p className="strip-freeze" style={{ left: pct(mid) }} aria-hidden="true">
-        {FREEZE_LABEL}
+    <div className="strip" role="img" aria-label={m.desc}>
+      <p className="strip-freeze" style={{ left: p((m.band.from + m.band.to) / 2) }} aria-hidden="true">
+        {m.bandLabel}
       </p>
       <svg className="strip-bar" width="100%" height="22" aria-hidden="true" focusable="false">
         <defs>
@@ -19,22 +21,25 @@ export function GapStrip() {
             <rect width="2" height="6" fill="var(--accent)" />
           </pattern>
         </defs>
-        <rect x={pct(FREEZE.from)} y="4" width={pct(FREEZE.to - FREEZE.from)} height="12" fill="url(#gg-hatch-strip)" />
+        <rect x={p(m.band.from)} y="4" width={p(m.band.to - m.band.from)} height="12" fill="url(#gg-hatch-strip)" />
         <rect x="0" y="15.25" width="100%" height="1.5" fill="var(--ink)" />
-        {TICKS.map((t) => (
-          <rect key={t.name} x={pct(t.h)} y="0" width="1.5" height="22" fill="var(--ink)" transform="translate(-0.75 0)" />
+        {m.ticks.map((t) => (
+          <rect key={t.name} x={p(t.at)} y="0" width="1.5" height="22" fill="var(--ink)" transform="translate(-0.75 0)" />
         ))}
       </svg>
+      {m.now !== null && <span className="strip-now" style={{ left: p(m.now) }} aria-hidden="true" />}
       <p className="strip-key" aria-hidden="true">
-        {TICKS_KEY}
+        {m.key}
       </p>
       <ol className="strip-ticks" aria-hidden="true">
-        {TICKS.map((t) => (
-          <li key={t.name} style={{ left: pct(t.h) }} className={t.name}>
-            {tickLabel(t)}
+        {m.ticks.map((t) => (
+          <li key={t.name} style={{ left: p(t.at) }} className={t.cls}>
+            {t.label}
           </li>
         ))}
       </ol>
     </div>
   );
 }
+
+

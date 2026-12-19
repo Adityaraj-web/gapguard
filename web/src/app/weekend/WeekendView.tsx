@@ -1,6 +1,10 @@
 "use client";
 import { usePoll, useNow } from "@/hooks/usePoll";
-import { Freshness, PageTitle, R, Skeleton, Dash, TxHash, PRICE_SRC } from "@/components/Live";
+import { Freshness, LiveSources, PageTitle, R, Skeleton, Dash, TxHash, PRICE_SRC, type LiveSource } from "@/components/Live";
+import { Fn } from "@/components/Num";
+import { Masthead } from "@/components/note/Masthead";
+import { GapStrip } from "@/components/note/GapStrip";
+import { windowStrip } from "@/lib/gapstrip";
 import { BandFigure } from "@/components/BandFigure";
 import { loadWeekend, BAND_MODE, PHASE_NAME, checkpointName, tickerOf, ADDR, type Band, type Quote, type WeekendData } from "@/lib/reads";
 import { bandHistory, type BandEvent, type Pinned } from "@/lib/chain";
@@ -14,6 +18,15 @@ import { RISK_NAME } from "@/lib/position";
 type History = { fromBlock: bigint; toBlock: bigint; events: BandEvent[] };
 // History is re-read only when a band changed or the shown window changed (be polite to the public RPC).
 const histCache = new Map<string, History>();
+
+// Footnotes: every number in a section comes from the contract its heading's marker names, at the page's block.
+const SRC = { registry: 1, oracle: 2, cross: 3, shadow: 4 } as const;
+const SOURCES: LiveSource[] = [
+  { n: SRC.registry, name: "Windows and bands", contract: "BandRegistry", address: ADDR.registry, reads: "windowCount and windowAt (the schedule), bandFor, firstBandFor and maxBandAge at the page's block; BandUpdated logs over the shown window's blocks" },
+  { n: SRC.oracle, name: "Oracle prices and risk", contract: "GapguardOracle", address: ADDR.oracle, reads: "quote(asset): phase, price, borrow and liquidation prices, risk level, staleness" },
+  { n: SRC.cross, name: "When bids close", contract: "OpeningCross", address: ADDR.cross, reads: "settleBuffer (clearAt = crossEndsAt − settleBuffer)" },
+  { n: SRC.shadow, name: "The shadow registry", contract: "ShadowBandRegistry (a BandRegistry)", address: ADDR.shadow, reads: "its windows and bandFor for the 7 Base tickers" },
+];
 
 interface WeekendPage extends WeekendData {
   history: Read<History> | null;
@@ -55,7 +68,7 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
 }) {
   const q = quote.status === "ok" ? quote.value : null;
   return (
-    <section className="panel" aria-labelledby={`band-${ticker}`}>
+    <section className="panel" aria-labelledby={`band-${ticker}`} data-fn={SRC.registry}>
       <div className="panel-h">
         <h2 id={`band-${ticker}`}>
           {ticker} <span className="meta">faucet test token</span>
@@ -64,18 +77,25 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
       </div>
       {band.status === "ok" ? (
         <>
-          <h3 className="mt-1 mb-1" style={{ fontSize: 14, lineHeight: "20px", fontWeight: 600 }}>
-            {ticker} band at the {checkpointName(band.value.checkpoint)} checkpoint ({PRICE_SRC})
+          <h3>
+            Band at the {checkpointName(band.value.checkpoint)} checkpoint ({PRICE_SRC})
+            <Fn n={SRC.registry} />
           </h3>
           <BandFigure lo={band.value.lo} hi={band.value.hi} anchor={band.value.anchor} fallbackLo={band.value.fallbackLo} price={q ? q.price : null} priceLabel="oracle price" />
-          <p className="meta mt-1 mb-0">Shaded: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? `, ${usd8(q.price)}` : ""}. Source: BandRegistry.bandFor and GapguardOracle.quote at the block above.</p>
+          <p className="meta mt-1 mb-4">Hatched: the band [lo, hi]. Dot: the oracle&apos;s price now{q ? `, ${usd8(q.price)}` : ""}. Solid tick: the anchor; dashed: the fallback floor.</p>
         </>
       ) : (
-        <p className="note">
-          <R r={band} f={() => null} />
-        </p>
+        <>
+          <h3>
+            Band
+            <Fn n={SRC.registry} />
+          </h3>
+          <p className="note mb-4">
+            <R r={band} f={() => null} />
+          </p>
+        </>
       )}
-      <div className="mt-4 grid gap-0">
+      <div>
         <dl className="kv">
           <dt>Anchor, last close (replayed USD)</dt>
           <dd><R r={band} f={(b) => <data value={b.anchor.toString()} title={usd8Exact(b.anchor)}>{usd8(b.anchor)}</data>} /></dd>
@@ -104,6 +124,10 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
           <dt>First band of the window</dt>
           <dd><R r={firstBand} f={(b) => <span className="num">{utc(Number(b.updatedAt))}</span>} /></dd>
         </dl>
+        <h3>
+          Oracle
+          <Fn n={SRC.oracle} />
+        </h3>
         <dl className="kv">
           <dt>Oracle phase</dt>
           <dd><R r={quote} f={(v) => PHASE_NAME[v.phase] ?? v.phase} /></dd>
@@ -126,18 +150,21 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
 function Schedule({ ws, shown, t, now, settle }: { ws: Window[]; shown: WeekendData["shown"]; t: number; now: number; settle: number | null }) {
   const nb = settle === null ? null : nextBoundary(ws, settle, now);
   return (
-    <section className="panel" aria-labelledby="sched">
+    <section className="panel" aria-labelledby="sched" data-fn={SRC.registry}>
       <div className="panel-h">
-        <h2 id="sched">Window {shown ? <span className="num">{shown.window.closureId.toString()}</span> : null}</h2>
+        <h2 id="sched">
+          Window {shown ? <span className="num">{shown.window.closureId.toString()}</span> : null}
+          <Fn n={SRC.registry} />
+        </h2>
         {nb && (
           <span className="meta">
             {nb.name === "freeze" && nb.closureId !== undefined && nb.closureId !== shown?.window.closureId ? `next window ${nb.closureId} freezes` : `${nb.name}`} in{" "}
-            <span className="num" style={{ color: "var(--text)" }}>{duration(nb.t - now)}</span> (your clock)
+            <span className="num" style={{ color: "var(--ink)" }}>{duration(nb.t - now)}</span> (your clock)
           </span>
         )}
       </div>
       {shown && settle === null ? (
-        <p className="note neg m-0">OpeningCross.settleBuffer could not be read, so clearAt is unknown.</p>
+        <p className="note neg">OpeningCross.settleBuffer could not be read, so clearAt is unknown.</p>
       ) : shown && settle !== null ? (
         <table className="tbl">
           <thead>
@@ -150,7 +177,10 @@ function Schedule({ ws, shown, t, now, settle }: { ws: Window[]; shown: WeekendD
           <tbody>
             {boundaries(shown.window, settle).map((b) => (
               <tr key={b.name}>
-                <td>{{ freeze: "Freeze (oracle stops)", resume: "Resume (feed reopens)", clearAt: "clearAt (bids close)", crossEndsAt: "Cross ends" }[b.name]}</td>
+                <td>
+                  {{ freeze: "Freeze (oracle stops)", resume: "Resume (feed reopens)", clearAt: "clearAt (bids close)", crossEndsAt: "Cross ends" }[b.name]}
+                  {b.name === "clearAt" && <Fn n={SRC.cross} />}
+                </td>
                 <td>{when(b.t)}</td>
                 <td className="r muted">{b.t <= t ? "passed" : `in ${duration(b.t - t)}`}</td>
               </tr>
@@ -171,9 +201,12 @@ function Schedule({ ws, shown, t, now, settle }: { ws: Window[]; shown: WeekendD
 function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["shown"] }) {
   if (!shown || !h) return null;
   return (
-    <section className="panel" aria-labelledby="hist">
+    <section className="panel" aria-labelledby="hist" data-fn={SRC.registry}>
       <div className="panel-h">
-        <h2 id="hist">Band updates in window {shown.window.closureId.toString()}</h2>
+        <h2 id="hist">
+          Band updates in window {shown.window.closureId.toString()}
+          <Fn n={SRC.registry} />
+        </h2>
         {h.status === "ok" && (
           <span className="meta">
             BandUpdated logs, blocks {intGroup(h.value.fromBlock)}–{intGroup(h.value.toBlock)}
@@ -184,7 +217,7 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
         r={h}
         f={(v) =>
           v.events.length === 0 ? (
-            <p className="note m-0">No band was reported in this window.</p>
+            <p className="note">No band was reported in this window.</p>
           ) : (
             <div className="scroll-x">
               <table className="tbl stack">
@@ -228,12 +261,15 @@ function History({ h, shown }: { h: Read<History> | null; shown: WeekendData["sh
 function Shadow({ d }: { d: WeekendData["shadow"] }) {
   const w = d.shown?.current ? d.shown.window : d.next;
   return (
-    <section className="panel" aria-labelledby="shadow">
+    <section className="panel" aria-labelledby="shadow" data-fn={SRC.shadow}>
       <div className="panel-h">
-        <h2 id="shadow">Shadow registry · 7 Base tickers</h2>
+        <h2 id="shadow">
+          Shadow registry · 7 Base tickers
+          <Fn n={SRC.shadow} />
+        </h2>
         <span className="meta">real NYSE closures; the CRE workflow logs only, so no band is expected yet</span>
       </div>
-      <dl className="kv mb-3">
+      <dl className="kv mb-4">
         <dt>{d.shown?.current ? "Current window" : "Next window"}</dt>
         <dd>{w ? <span className="num">{w.closureId.toString()} · {utc(w.freezeStart)} → {utc(w.crossEndsAt)}</span> : <R r={d.windows} f={() => <Dash />} />}</dd>
       </dl>
@@ -277,35 +313,37 @@ export function WeekendView() {
         : d.shown.current
           ? `Window ${d.shown.window.closureId} is ${phase}: the equity feeds are ${phase === "FROZEN" ? "frozen, and new borrowing is priced from the band" : "reopening; the opening cross settles enlisted positions"}.`
           : `No demo window is running; the oracle is ${phase}. Showing the last window, ${d.shown.window.closureId}, which ended ${utc(d.shown.window.crossEndsAt)}.`;
+  const settle = d?.settleBuffer.status === "ok" ? Number(d.settleBuffer.value) : null;
+  const strip = d?.shown ? <GapStrip model={windowStrip(d.shown.window, settle, t, d.shown.current)} /> : undefined;
   return (
     <>
-      <PageTitle title="Weekend" sub={sub}>
-        <Freshness s={s} refresh={s.refresh} polling />
-      </PageTitle>
-      {!d ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {["TSLA", "AMZN"].map((k) => (
-            <section key={k} className="panel">
-              <h2 style={{ fontSize: 16, margin: 0 }}>{k}</h2>
-              <div className="mt-4"><Skeleton w={420} h={54} /></div>
-              <div className="mt-4"><Skeleton w={260} /></div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-6">
-          <div className="grid gap-6 lg:grid-cols-2">
+      <Masthead current="/weekend/" strip={strip} />
+      <main className="column wide">
+        <PageTitle title="Weekend" sub={sub}>
+          <Freshness s={s} refresh={s.refresh} polling />
+        </PageTitle>
+        {!d ? (
+          <>
+            {["TSLA", "AMZN"].map((k) => (
+              <section key={k} className="panel">
+                <h2>{k}</h2>
+                <div className="mt-4"><Skeleton w={420} h={54} /></div>
+                <div className="mt-4"><Skeleton w={260} /></div>
+              </section>
+            ))}
+          </>
+        ) : (
+          <>
             {d.assets.map((a) => (
               <AssetBand key={a.asset} ticker={a.ticker} band={a.band} firstBand={a.firstBand} quote={a.quote} now={t} maxAge={d.maxBandAge} live={!!d.shown?.current} />
             ))}
-          </div>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <Schedule ws={ws} shown={d.shown} t={t} now={now} settle={d.settleBuffer.status === "ok" ? Number(d.settleBuffer.value) : null} />
+            <Schedule ws={ws} shown={d.shown} t={t} now={now} settle={settle} />
+            <History h={d.history} shown={d.shown} />
             <Shadow d={d.shadow} />
-          </div>
-          <History h={d.history} shown={d.shown} />
-        </div>
-      )}
+          </>
+        )}
+        <LiveSources items={SOURCES} block={s.last ? BigInt(s.last.block) : null} />
+      </main>
     </>
   );
 }

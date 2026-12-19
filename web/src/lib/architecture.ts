@@ -1,6 +1,7 @@
 // The architecture figure (owner answer Q6): one source for the inline /method figure and web/public/architecture.svg
 // (which F11 can embed). Boxes are labelled in text; arrows carry their meaning in words where it is not obvious;
-// nothing depends on colour. Inline it uses the page's tokens; standalone it carries its own light and dark colours.
+// nothing depends on colour. Inline it uses the page's note tokens (docs/specs/F10-design.md); standalone it carries
+// the same palette, light and dark. Square boxes; on-chain boxes on the raised tone, off-chain ones dashed.
 
 interface Box { id: string; x: number; y: number; title: string; sub: string; onchain: boolean }
 interface Edge { d: string; label?: string; lx?: number; ly?: number }
@@ -71,28 +72,28 @@ export function architectureSvg(standalone: boolean, layout: keyof typeof LAYOUT
   const id = layout === "wide" ? "gg-arch" : "gg-arch-n"; // unique ids when both layouts are on one page
   const c = standalone
     ? { text: "var(--a-text)", muted: "var(--a-muted)", line: "var(--a-line)", box: "var(--a-box)", chain: "var(--a-chain)" }
-    : { text: "var(--text)", muted: "var(--muted)", line: "var(--control)", box: "var(--surface)", chain: "var(--raised)" };
+    : { text: "var(--ink)", muted: "var(--ink-2)", line: "var(--ui)", box: "var(--ground)", chain: "var(--raised)" };
   const style = standalone
-    ? `<style>svg{--a-text:#111111;--a-muted:#5f6368;--a-line:#858a92;--a-box:#ffffff;--a-chain:#f3f4f6;background:#ffffff}` +
-      `@media (prefers-color-scheme: dark){svg{--a-text:#ffffff;--a-muted:#9a9ca2;--a-line:#707078;--a-box:#131217;--a-chain:#212023;background:#131217}}</style>`
+    ? `<style>svg{--a-text:#1f1c17;--a-muted:#4f4940;--a-line:#857c6d;--a-box:#f5f0e6;--a-chain:#ece5d7;background:#f5f0e6}` +
+      `@media (prefers-color-scheme: dark){svg{--a-text:#ece6da;--a-muted:#b4ad9f;--a-line:#767c87;--a-box:#15181d;--a-chain:#1d2128;background:#15181d}}</style>`
     : "";
   const boxes = BOXES.map((b) => ({ ...b, x: L.pos(b)[0], y: L.pos(b)[1] })).map(
     (b) =>
-      `<g><rect x="${b.x}" y="${b.y}" width="${W}" height="${H}" rx="6" fill="${b.onchain ? c.chain : c.box}" stroke="${c.line}" stroke-width="1"${b.onchain ? "" : ' stroke-dasharray="4 3"'}/>` +
-      `<text x="${b.x + 12}" y="${b.y + 24}" font-size="14" font-weight="600" fill="${c.text}">${esc(b.title)}</text>` +
-      `<text x="${b.x + 12}" y="${b.y + 43}" font-size="12" fill="${c.muted}">${esc(b.sub)}</text></g>`,
+      `<g><rect x="${b.x}" y="${b.y}" width="${W}" height="${H}" fill="${b.onchain ? c.chain : c.box}" stroke="${c.line}" stroke-width="1"${b.onchain ? "" : ' stroke-dasharray="4 3"'}/>` +
+      `<text x="${b.x + 12}" y="${b.y + 24}" font-size="15" font-weight="600" fill="${c.text}">${esc(b.title)}</text>` +
+      `<text x="${b.x + 12}" y="${b.y + 43}" font-size="13" fill="${c.muted}">${esc(b.sub)}</text></g>`,
   ).join("");
   const edges = L.edges.map(
     (e) =>
       `<path d="${e.d}" fill="none" stroke="${c.line}" stroke-width="1.5" marker-end="url(#${id}-arrow)"/>` +
-      (e.label ? `<text x="${e.lx}" y="${e.ly}" font-size="11" text-anchor="middle" fill="${c.muted}">${esc(e.label)}</text>` : ""),
+      (e.label ? `<text x="${e.lx}" y="${e.ly}" font-size="13" text-anchor="middle" fill="${c.muted}">${esc(e.label)}</text>` : ""),
   ).join("");
   const legend =
-    `<rect x="${L.legend[0]}" y="${L.legend[1]}" width="22" height="14" rx="3" fill="${c.chain}" stroke="${c.line}"/><text x="${L.legend[0] + 30}" y="${L.legend[1] + 11}" font-size="12" fill="${c.muted}">on chain (Robinhood Chain testnet in the demo)</text>` +
-    `<rect x="${L.legend[0]}" y="${L.legend[1] + 26}" width="22" height="14" rx="3" fill="${c.box}" stroke="${c.line}" stroke-dasharray="4 3"/><text x="${L.legend[0] + 30}" y="${L.legend[1] + 37}" font-size="12" fill="${c.muted}">off chain</text>`;
+    `<rect x="${L.legend[0]}" y="${L.legend[1]}" width="22" height="14" fill="${c.chain}" stroke="${c.line}"/><text x="${L.legend[0] + 30}" y="${L.legend[1] + 11}" font-size="13" fill="${c.muted}">on chain (Robinhood Chain testnet in the demo)</text>` +
+    `<rect x="${L.legend[0]}" y="${L.legend[1] + 26}" width="22" height="14" fill="${c.box}" stroke="${c.line}" stroke-dasharray="4 3"/><text x="${L.legend[0] + 30}" y="${L.legend[1] + 37}" font-size="13" fill="${c.muted}">off chain</text>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.w} ${L.h}" role="img" aria-labelledby="${id}-title ${id}-desc"` +
-    ` font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">` +
+    ` font-family="'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">` +
     `<title id="${id}-title">${TITLE}</title><desc id="${id}-desc">${esc(DESC)}</desc>${style}` +
     `<defs><marker id="${id}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
     `<path d="M0 0 L10 5 L0 10 z" fill="${c.line}"/></marker></defs>` +

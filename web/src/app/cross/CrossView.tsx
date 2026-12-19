@@ -1,7 +1,9 @@
 "use client";
 import { Fragment, useMemo } from "react";
 import { usePoll, useNow } from "@/hooks/usePoll";
-import { Addr, Freshness, PageTitle, R, Skeleton, TxHash, PRICE_SRC } from "@/components/Live";
+import { Addr, Freshness, LiveSources, PageTitle, R, Skeleton, TxHash, PRICE_SRC, type LiveSource } from "@/components/Live";
+import { Fn } from "@/components/Num";
+import { Masthead } from "@/components/note/Masthead";
 import { ADDR, loadCross, roleOf, type CrossAsset, type CrossData, type Reader } from "@/lib/reads";
 import { claimedEvents, crossIdOf, type Pinned } from "@/lib/chain";
 import { bidOutcome, booksLine, crossTerms, ladderWords, previewClear, type Terms } from "@/lib/crossview";
@@ -9,6 +11,7 @@ import { MODE, MODE_NAME, NONE, tickPrice, type Result } from "@/lib/cross";
 import { clearAtOf, type Window } from "@/lib/schedule";
 import { fixed, tokenAmt, tokenExact, usd8, usd8Exact, utc, duration } from "@/lib/format";
 import { BidForm } from "./BidForm";
+import { SRC } from "./sources";
 
 // After a clear, claimed bids get their actual amounts from the Claimed event (previewClaim is 0/0/0 once claimed).
 async function load(rd: Reader, p: Pinned): Promise<CrossData> {
@@ -27,6 +30,17 @@ async function load(rd: Reader, p: Pinned): Promise<CrossData> {
   );
   return d;
 }
+
+// Footnotes: a section's numbers come from the contract its heading's marker names, at the page's block; a value read
+// elsewhere (the floor, the preview's reserve, the roles, the wallet's balances) carries its own marker.
+const SOURCES: LiveSource[] = [
+  { n: SRC.cross, name: "The crosses, bids and lots", contract: "OpeningCross", address: ADDR.cross, reads: "crossOf, bitmapOf, tickBudget and tickBidCount (the book), lotCount, lotAt and previewLot, bidOf over the newest 512 bids and previewClaim, reopened, settleBuffer, tickBps and minBidBudget; Claimed events for claimed bids" },
+  { n: SRC.registry, name: "The floor and the window", contract: "BandRegistry", address: ADDR.registry, reads: "the windows, firstBandFor (the floor is fixed from the window's first band) and isAsset" },
+  { n: SRC.oracle, name: "The reserve in the preview", contract: "GapguardOracle", address: ADDR.oracle, reads: "quote(asset): the liquidation price once the feed has reopened" },
+  { n: SRC.market, name: "The liquidation bonus in the reserve", contract: "GapguardMarket", address: ADDR.market, reads: "collateralConfig(asset): max liquidation bonus and decimals" },
+  { n: SRC.usdc, name: "Your wallet", contract: "MockUSDC (Gapguard Test USDC)", address: ADDR.usdc, at: "the block shown beside your balances", reads: "balanceOf and allowance for the connected account; the ETH balance from the node" },
+  { n: SRC.roles, name: "Wallet roles", contract: "F09 demo wallets", file: "deployments/wallets.robinhood-testnet.json", reads: "the role name of each project address; public addresses only" },
+];
 
 const MODE_PAST: Record<number, string> = {
   [MODE.PRO_RATA]: "The marginal tick filled pro rata",
@@ -72,7 +86,7 @@ function Ladder({ a, tm, r, cleared, dec, sym }: { a: CrossAsset; tm: Terms; r: 
   const words = ladderWords(cleared);
   if (a.ticks.status !== "ok") return <R r={a.ticks} f={() => null} />;
   const rows = a.ticks.value;
-  if (rows.length === 0) return <p className="note m-0">No bids in the book.</p>;
+  if (rows.length === 0) return <p className="note">No bids in the book.</p>;
   const max = rows.reduce((m, x) => (x.budget.status === "ok" && x.budget.value > m ? x.budget.value : m), 1n);
   return (
     <table className="tbl stack" aria-label={`${a.ticker} order book by price tick`}>
@@ -102,8 +116,7 @@ function Ladder({ a, tm, r, cleared, dec, sym }: { a: CrossAsset; tm: Terms; r: 
                       display: "inline-block",
                       height: 10,
                       width: `${Math.max(1, w)}%`,
-                      background: r && f !== "out" ? "var(--accent)" : "var(--muted)",
-                      opacity: r && f === "partial" ? 0.55 : 1,
+                      background: r && f === "full" ? "var(--ink)" : r && f === "partial" ? "var(--ink-2)" : "var(--ui)",
                     }}
                   />
                   <span className="num" style={{ whiteSpace: "nowrap" }}>
@@ -175,9 +188,12 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
   const sold = (q: bigint) => tokenAmt(q, a.ticker, tm?.collateralDecimals ?? 18);
 
   return (
-    <section className="panel" aria-labelledby={`x-${a.ticker}`}>
+    <section className="panel" aria-labelledby={`x-${a.ticker}`} data-fn={SRC.cross}>
       <div className="panel-h">
-        <h2 id={`x-${a.ticker}`}>{a.ticker} cross</h2>
+        <h2 id={`x-${a.ticker}`}>
+          {a.ticker} cross
+          <Fn n={SRC.cross} />
+        </h2>
         {a.cross.status === "ok" ? (
           cleared ? <span className="pill">cleared · {MODE_NAME[c!.result.mode]}</span> : <span className="pill pos">opened</span>
         ) : (
@@ -186,7 +202,10 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
       </div>
 
       <dl className="kv mb-4">
-        <dt>Floor (replayed USD){tm?.source === "first band" ? ", fixed when the cross opens" : ""}</dt>
+        <dt>
+          Floor (replayed USD){tm?.source === "first band" ? ", fixed when the cross opens" : ""}
+          <Fn n={SRC.registry} />
+        </dt>
         <dd>{tm ? <span title={usd8Exact(tm.floor)}>{usd8(tm.floor)}</span> : <span className="muted">no band yet</span>}</dd>
         <dt>Tick (USD)</dt>
         <dd>{tm ? usd8(tm.tickSize) : <span className="muted">—</span>}</dd>
@@ -215,6 +234,8 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
                 : "The reserve is unknown until the feed reopens, so this preview uses the floor."}
             </>
           )}
+          <Fn n={SRC.oracle} />
+          <Fn n={SRC.market} />
         </p>
       ) : null}
 
@@ -222,11 +243,14 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
 
       {lots.length > 0 && (
         <div className="mt-5 scroll-x">
-          <h3 style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>Lots (positions enlisted at reopen)</h3>
+          <h3>Lots (positions enlisted at reopen)</h3>
           <table className="tbl stack">
             <thead>
               <tr>
-                <th>Borrower</th>
+                <th>
+                  Borrower
+                  <Fn n={SRC.roles} />
+                </th>
                 <th className="r">Debt repaid</th>
                 <th className="r">Seized</th>
                 <th className="r">Sold · proceeds · returned</th>
@@ -250,12 +274,15 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
 
       {a.bids.length > 0 && tm && (
         <div className="mt-5 scroll-x">
-          <h3 style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>Bids</h3>
+          <h3>Bids</h3>
           <table className="tbl stack lead2">
             <thead>
               <tr>
                 <th>Bid</th>
-                <th>Bidder</th>
+                <th>
+                  Bidder
+                  <Fn n={SRC.roles} />
+                </th>
                 <th className="r">Price (replayed USD)</th>
                 <th className="r">Budget ({sym})</th>
                 <th>Status</th>
@@ -289,7 +316,7 @@ function AssetCross({ a, d, tm, t, live }: { a: CrossAsset; d: CrossData; tm: Te
         </div>
       )}
       {c && !cleared && (
-        <p className="meta mt-3 mb-0">
+        <p className="meta mt-3">
           Bids close at clearAt {utc(Number(c.clearAt))}
           {Number(c.clearAt) > t ? ` (in ${duration(Number(c.clearAt) - t)})` : ""}; withdrawals close at resume {utc(Number(c.resumeAt))}.
         </p>
@@ -316,26 +343,30 @@ export function CrossView() {
         : `No demo window is running. Showing the crosses of the last window, ${d.shown.window.closureId}.`;
   return (
     <>
-      <PageTitle title="Opening cross" sub={sub}>
-        <Freshness s={s} refresh={s.refresh} polling />
-      </PageTitle>
-      {!d ? (
-        <section className="panel"><Skeleton w={600} h={160} /></section>
-      ) : (
-        <div className="grid gap-6">
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Masthead current="/cross/" />
+      <main className="column wide">
+        <PageTitle title="Opening cross" sub={sub}>
+          <Freshness s={s} refresh={s.refresh} polling />
+        </PageTitle>
+        {!d ? (
+          <section className="panel">
+            <Skeleton w={600} h={160} />
+          </section>
+        ) : (
+          <>
             {d.assets.map((a) => (
               <AssetCross key={a.asset} a={a} d={d} tm={terms[a.ticker]} t={t} live={!!d.shown?.current} />
             ))}
-          </div>
-          <BidForm data={d} terms={terms} t={t} windows={ws} onSent={s.refresh} />
-          {d.bidsScanned && (
-            <p className="meta m-0">
-              Bids read: ids {d.bidsScanned.from.toString()}–{d.bidsScanned.to.toString()} (the newest 512), kept when they belong to this window&apos;s crosses.
-            </p>
-          )}
-        </div>
-      )}
+            <BidForm data={d} terms={terms} t={t} windows={ws} onSent={s.refresh} />
+            {d.bidsScanned && (
+              <p className="meta mt-4">
+                Bids read: ids {d.bidsScanned.from.toString()}–{d.bidsScanned.to.toString()} (the newest 512), kept when they belong to this window&apos;s crosses.
+              </p>
+            )}
+          </>
+        )}
+        <LiveSources items={SOURCES} block={s.last ? BigInt(s.last.block) : null} />
+      </main>
     </>
   );
 }

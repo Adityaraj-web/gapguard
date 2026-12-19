@@ -1,12 +1,24 @@
 "use client";
 import { usePoll } from "@/hooks/usePoll";
-import { Addr, Freshness, PageTitle, R, Skeleton } from "@/components/Live";
+import { Addr, Freshness, LiveSources, PageTitle, R, Skeleton, type LiveSource } from "@/components/Live";
+import { Fn } from "@/components/Num";
+import { Masthead } from "@/components/note/Masthead";
+import { ADDR } from "@/lib/reads";
 import { loadMarket, STOCKS, tickerOf, type MarketData, type Quote, type CollateralConfig } from "@/lib/reads";
 import { borrowCapacity, healthFactor, riskCf, RISK_NAME, type Coll } from "@/lib/position";
 import { bps1, fixed, hf4, isLiquidatable, HF_NO_DEBT, tokenAmt, tokenExact } from "@/lib/format";
 import type { Read } from "@/lib/state";
 
 const load = (rd: Parameters<typeof loadMarket>[0]) => loadMarket(rd);
+
+// Footnotes: a section's numbers come from the contract its heading's marker names, at the page's block; a column
+// read elsewhere carries its own marker.
+const SRC = { market: 1, oracle: 2, roles: 3 } as const;
+const SOURCES: LiveSource[] = [
+  { n: SRC.market, name: "Positions and totals", contract: "GapguardMarket", address: ADDR.market, reads: "borrowers, positionOf, healthFactor, riskHealthFactor, the market totals, collateralConfig and stressCfMultiplierBps; the test USDC's symbol and decimals from MockUSDC" },
+  { n: SRC.oracle, name: "Risk levels and prices", contract: "GapguardOracle", address: ADDR.oracle, reads: "quote(asset): risk level and borrow price (for what can still be borrowed)" },
+  { n: SRC.roles, name: "Wallet roles", contract: "F09 demo wallets", file: "deployments/wallets.robinhood-testnet.json", reads: "the role name of each project address (b1…b6, tb, lender); public addresses only" },
+];
 
 type B = Extract<MarketData["borrowers"], { status: "ok" }>["value"][number];
 
@@ -60,9 +72,12 @@ function Borrowers({ d }: { d: MarketData }) {
   const dec = d.usdc.decimals.status === "ok" ? Number(d.usdc.decimals.value) : 6;
   const sym = d.usdc.symbol.status === "ok" ? d.usdc.symbol.value : "gtUSDC";
   return (
-    <section className="panel" aria-labelledby="borrowers">
+    <section className="panel" aria-labelledby="borrowers" data-fn={SRC.market}>
       <div className="panel-h">
-        <h2 id="borrowers">Positions, closest to liquidation first</h2>
+        <h2 id="borrowers">
+          Positions, closest to liquidation first
+          <Fn n={SRC.market} />
+        </h2>
         <span className="meta">from GapguardMarket.borrowers(); health factors rounded down to 4 decimals</span>
       </div>
       <R
@@ -75,14 +90,20 @@ function Borrowers({ d }: { d: MarketData }) {
               <table className="tbl stack wide-860">
                 <thead>
                   <tr>
-                    <th>Borrower</th>
+                    <th>
+                      Borrower
+                      <Fn n={SRC.roles} />
+                    </th>
                     <th className="r">Collateral</th>
                     <th className="r">Debt</th>
                     <th className="r">Pending debt</th>
                     <th className="r">Surplus</th>
                     <th className="r">Health factor</th>
                     <th className="r">Risk HF (new loans)</th>
-                    <th className="r">Can still borrow</th>
+                    <th className="r">
+                      Can still borrow
+                      <Fn n={SRC.oracle} />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -130,7 +151,7 @@ function Borrowers({ d }: { d: MarketData }) {
           );
         }}
       />
-      <p className="meta mt-3 mb-0">
+      <p className="meta mt-3">
         Health factor values collateral at the oracle&apos;s liquidation price with full collateral factors; a position
         below 1.0000 can be liquidated. Risk HF and &quot;can still borrow&quot; value it at the borrow price with the
         risk level&apos;s collateral factor, and count pending debt.
@@ -154,9 +175,12 @@ function Totals({ d }: { d: MarketData }) {
   const sym = d.usdc.symbol.status === "ok" ? d.usdc.symbol.value : "gtUSDC";
   const order: (keyof MarketData["totals"])[] = ["totalSupplied", "availableLiquidity", "totalDebt", "totalPending", "totalSurplus", "badDebt", "totalWithdrawn"];
   return (
-    <section className="panel" aria-labelledby="totals">
+    <section className="panel" aria-labelledby="totals" data-fn={SRC.market}>
       <div className="panel-h">
-        <h2 id="totals">Market totals</h2>
+        <h2 id="totals">
+          Market totals
+          <Fn n={SRC.market} />
+        </h2>
         <span className="meta">{sym} is a test token (Gapguard Test USDC), not dollars</span>
       </div>
       <dl className="kv">
@@ -173,16 +197,22 @@ function Totals({ d }: { d: MarketData }) {
 
 function Assets({ d }: { d: MarketData }) {
   return (
-    <section className="panel" aria-labelledby="assets">
+    <section className="panel" aria-labelledby="assets" data-fn={SRC.market}>
       <div className="panel-h">
-        <h2 id="assets">Collateral</h2>
+        <h2 id="assets">
+          Collateral
+          <Fn n={SRC.market} />
+        </h2>
         <R r={d.stressCfMultiplierBps} f={(v) => <span className="meta">STRESS multiplies the CF by {bps1(Number(v))}</span>} />
       </div>
       <table className="tbl stack">
         <thead>
           <tr>
             <th>Asset</th>
-            <th>Risk level</th>
+            <th>
+              Risk level
+              <Fn n={SRC.oracle} />
+            </th>
             <th className="r">Collateral factor</th>
             <th className="r">Max bonus</th>
             <th className="r">Liq. fee</th>
@@ -215,21 +245,25 @@ export function MarketView() {
   } else if (d) sub = "The borrower list could not be read.";
   return (
     <>
-      <PageTitle title="Market" sub={sub}>
-        <Freshness s={s} refresh={s.refresh} polling={false} />
-      </PageTitle>
-      {!d ? (
-        <section className="panel"><Skeleton w={600} h={160} /></section>
-      ) : (
-        <div className="grid gap-6">
-          <Borrowers d={d} />
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Masthead current="/market/" />
+      <main className="column wide">
+        <PageTitle title="Market" sub={sub}>
+          <Freshness s={s} refresh={s.refresh} polling={false} />
+        </PageTitle>
+        {!d ? (
+          <section className="panel">
+            <Skeleton w={600} h={160} />
+          </section>
+        ) : (
+          <>
+            <Borrowers d={d} />
             <Totals d={d} />
             <Assets d={d} />
-          </div>
-        </div>
-      )}
-      <p className="meta mt-6">Collateral tokens: {STOCKS.map((s) => s.ticker).join(", ")} (faucet test tokens). Loans in the market&apos;s test USDC.</p>
+          </>
+        )}
+        <p className="meta mt-6">Collateral tokens: {STOCKS.map((s) => s.ticker).join(", ")} (faucet test tokens). Loans in the market&apos;s test USDC.</p>
+        <LiveSources items={SOURCES} block={s.last ? BigInt(s.last.block) : null} />
+      </main>
     </>
   );
 }
