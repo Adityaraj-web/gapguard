@@ -9,7 +9,6 @@ import { money, moneyExact } from "@/lib/format";
 import { REPO_URL } from "@/config/chain";
 import { selectM3 } from "@/lib/m3";
 import { HATCH, Swatch } from "@/components/note/Noted";
-import { Fn } from "@/components/Num";
 
 export const TOP = 20;
 const SEL = selectM3(M3_ROWS, TOP);
@@ -85,14 +84,13 @@ function Plot({ W, L }: { W: number; L: number }) {
   );
 }
 
-/** `fn`: the footnote number of the runs CSV in the page's Sources list. */
-export function M3Chart({ fn }: { fn: number }) {
+export function M3Chart() {
   const { rest, restSq, restGg, ggAbove, sqAbove, equal } = SEL;
   return (
     <figure className="m-0">
       <figcaption>
         <h3>
-          Borrower cost per closure (M3, USD): the {TOP} costliest closures in either world <Fn n={fn} />
+          Borrower cost per closure (M3, USD): the {TOP} costliest closures in either world
         </h3>
         <p className="key">
           <Swatch kind="sq" size={12} /> solid: status quo · <Swatch kind="gg" size={12} /> hatched: Gapguard. A closure
@@ -100,7 +98,7 @@ export function M3Chart({ fn }: { fn: number }) {
         </p>
       </figcaption>
       <div className="plot hidden sm:block">
-        <Plot W={760} L={96} />
+        <Plot W={880} L={96} />
       </div>
       <div className="plot sm:hidden">
         <Plot W={343} L={80} />
@@ -111,7 +109,7 @@ export function M3Chart({ fn }: { fn: number }) {
         costs borrowers more in {ggAbove}, less in {sqAbove} and the same in {equal}. The other {rest.length} closures with positions that could be liquidated
         cost <span title={moneyExact(restSq)}>{money(restSq)}</span> (status quo) and{" "}
         <span title={moneyExact(restGg)}>{money(restGg)}</span> (Gapguard) together; {M3_SOURCE.closuresTotal - M3_ROWS.length} of the{" "}
-        {M3_SOURCE.closuresTotal} closures had none. <Fn n={fn} />
+        {M3_SOURCE.closuresTotal} closures had none.
       </p>
       <details className="exact">
         <summary>The {TOP} closures above as a table</summary>

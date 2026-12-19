@@ -2,7 +2,8 @@
 //  1. Every headline number on / equals headline.json: its value attribute is the exact JSON value and its text is
 //     money(value) (as REPORT.md rounds it).
 //  2. The full statement on / equals REPORT.md line 7 without markdown; the replay label is on the first screen; the
-//     scorecard's verdicts are the JSON's; every number has a footnote marker to a Sources entry naming its file;
+//     scorecard's verdicts are the JSON's; every number resolves to a Sources entry through its section's marker
+//     or its own; the Sources list shows no hex but run ids outside its verification details;
 //     no raw field name is visible outside the Sources list.
 //  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
 //     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
@@ -75,23 +76,46 @@ describe("/ numbers equal headline.json", () => {
     expect(m2a[0]).toContain("not better");
     expect(rows.filter((t) => t.includes("not better"))).toHaveLength(1);
   });
-  it("every number carries a footnote marker to source 1, which names headline.json and its sha256", () => {
-    const marked = [...rendered.matchAll(/data-src="headline\.[^"]+"[^>]*>[^<]*<\/data>(<sup class="fn"><a href="#src-(\d+)")?/g)];
-    expect(marked.length).toBeGreaterThanOrEqual(20);
-    for (const m of marked) expect(m[2], m[0]).toBe("1");
+  it("every number resolves to source 1 (headline.json) through its section's marker or its own", () => {
+    const nums = [...rendered.matchAll(/data-src="headline\.([^"]+)"[^>]*>[^<]*<\/data>(<sup class="fn"><a href="#src-(\d+)")?/g)];
+    expect(nums.length).toBeGreaterThanOrEqual(20);
+    for (const m of nums) {
+      if (m[3]) {
+        expect(m[3], m[1]).toBe("1");
+        continue;
+      }
+      const at = m.index!;
+      const open = rendered.lastIndexOf("<section", at);
+      expect(open, m[1]).toBeGreaterThan(-1);
+      expect(rendered.indexOf("</section>", open), m[1]).toBeGreaterThan(at); // the number is inside that section
+      const tag = rendered.slice(open, rendered.indexOf(">", open) + 1);
+      expect(tag, m[1]).toContain('data-fn="1"');
+      const head = rendered.slice(open, rendered.indexOf("</h2>", open));
+      expect(head, m[1]).toContain('<sup class="fn"><a href="#src-1"');
+    }
+  });
+  it("source 1 names the replay results, headline.json and its sha256 (in the verification details)", () => {
     const src1 = rendered.match(/<li id="src-1">([\s\S]*?)<\/li>/);
     expect(src1).not.toBeNull();
-    expect(textOf(src1![1])).toContain("py/results/f08/headline.json");
     const headlineSha = createHash("sha256").update(readFileSync(join(REPO, "py/results/f08/headline.json"))).digest("hex");
+    expect(textOf(src1![1])).toContain("headline.json");
     expect(src1![1]).toContain(`title="${headlineSha}"`);
     expect(textOf(src1![1])).toContain(J.primary_run_id);
+  });
+  it("the Sources list shows no hex outside its verification details, except run ids", () => {
+    const list = rendered.slice(rendered.indexOf('<ol class="sources">'), rendered.indexOf("</ol>", rendered.indexOf('<ol class="sources">')));
+    const visible = textOf(list.replace(/<details>[\s\S]*?<\/details>/g, ""));
+    const hex = visible.match(/\b[0-9a-f]{7,}\b/g) ?? [];
+    expect(hex.length).toBeGreaterThan(0);
+    for (const x of hex) expect([J.primary_run_id], x).toContain(x);
   });
   it("every footnote marker points at a Sources entry", () => {
     const ids = new Set([...rendered.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]));
     const refs = [...rendered.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]);
-    expect(refs.length).toBeGreaterThan(20);
+    expect(refs.length).toBeGreaterThanOrEqual(4);
     for (const r of refs) expect(ids.has(r), r).toBe(true);
     expect(ids).toEqual(new Set(["src-1", "src-2", "src-3"]));
+    expect(new Set(refs)).toEqual(ids);
   });
   it("no raw headline.json field name is visible above the Sources list", () => {
     const visible = textOf(rendered.slice(0, rendered.indexOf('id="sources"')));

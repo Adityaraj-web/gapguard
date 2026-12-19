@@ -20,7 +20,8 @@ const h = parseHeadline(HEADLINE_JSON);
 assertSummaryHolds(h);
 const pv = provenance(h);
 const blob = (p: string) => `${REPO_URL}/blob/main/${p}`;
-/** Footnote numbers: 1 headline.json (Num's default), 2 the per-closure runs CSV, 3 REPORT.md. */
+/** Footnote numbers: 1 headline.json, 2 the per-closure runs CSV, 3 REPORT.md. A section's heading carries its source's
+ *  marker (data-fn on the section); a number with a different source than its section carries its own. */
 const SRC = { headline: 1, csv: 2, report: 3 } as const;
 
 const FIELD: Record<string, [string, string]> = {
@@ -59,14 +60,17 @@ export default function Page() {
     <div className={`rn ${fontVars}`}>
       <HatchDefs />
       <Masthead current="/" title />
-      <main className="frame">
+      <main className="column">
         <p className="intro">
           Tokenized-stock lending stays open while stock oracles freeze for the weekend. Gapguard is a safety layer for
           that gap: a price band, a brake on new borrowing, and one fair auction at the reopen.
         </p>
 
-        <section className="score-s" aria-labelledby="score">
-          <h2 id="score">What it would have changed, summed over {h.n_closures} closures</h2>
+        <section className="score-s" aria-labelledby="score" data-fn={SRC.headline}>
+          <h2 id="score">
+            What it would have changed, summed over {h.n_closures} closures
+            <Fn n={SRC.headline} />
+          </h2>
           <table className="score">
             <thead>
               <tr>
@@ -147,13 +151,15 @@ export default function Page() {
           </ul>
         </section>
 
-        <section aria-labelledby="statement">
-          <h2 id="statement">The full statement</h2>
+        <section aria-labelledby="statement" data-fn={SRC.report}>
+          <h2 id="statement">
+            The full statement
+            <Fn n={SRC.report} />
+          </h2>
           <div className="prose statement">
             <p className="m-0" id="full-statement">
               <Md text={headlineSentence(h)} />
             </p>
-            <Fn n={SRC.report} />
             <ul>
               <li>
                 <Md text={equalLine(h).slice(2)} />
@@ -168,8 +174,11 @@ export default function Page() {
           </div>
         </section>
 
-        <section aria-labelledby="measures">
-          <h2 id="measures">The five measures in detail</h2>
+        <section aria-labelledby="measures" data-fn={SRC.headline}>
+          <h2 id="measures">
+            The five measures in detail
+            <Fn n={SRC.headline} />
+          </h2>
           <table className="tbl stack book">
             <thead>
               <tr>
@@ -232,27 +241,67 @@ export default function Page() {
           </p>
         </section>
 
-        <section aria-labelledby="chart">
-          <h2 id="chart">Where borrowers pay, closure by closure</h2>
-          <M3Chart fn={SRC.csv} />
+        <section aria-labelledby="chart" data-fn={SRC.csv}>
+          <h2 id="chart">
+            Where borrowers pay, closure by closure
+            <Fn n={SRC.csv} />
+          </h2>
+          <M3Chart />
         </section>
 
         <section aria-labelledby="sources">
           <h2 id="sources">Sources</h2>
           <ol className="sources">
             <li id={`src-${SRC.headline}`}>
-              <a href={blob(pv.source)}>{pv.source}</a>, sha256 <Hash v={HEADLINE_SHA256} n={16} full />. Primary run{" "}
-              <Hash v={pv.runId} />, code <Hash v={pv.git} />, data manifest <Hash v={pv.manifest} n={16} full />, Aave V4
-              positions on Base at block {pv.positionsBlock}; real-weekends run <Hash v={pv.realWeekendsRunId} />. Every
-              figure marked 1 is a field of this file; hover it for the field and its exact value.
+              <span className="src-name">The replay results.</span> F08 backtest, run <Hash v={pv.runId} /> ·{" "}
+              <a href={blob(pv.source)}>headline.json on GitHub</a>
+              <details>
+                <summary>Verification details</summary>
+                <dl>
+                  <dt>File</dt>
+                  <dd>{pv.source}</dd>
+                  <dt>sha256</dt>
+                  <dd>
+                    <Hash v={HEADLINE_SHA256} n={16} full />
+                  </dd>
+                  <dt>Data manifest</dt>
+                  <dd>
+                    <Hash v={pv.manifest} n={16} full />
+                  </dd>
+                  <dt>Code commit</dt>
+                  <dd>
+                    <Hash v={pv.git} />
+                  </dd>
+                  <dt>Positions</dt>
+                  <dd>Aave V4 on Base, block {pv.positionsBlock}</dd>
+                  <dt>Real weekends</dt>
+                  <dd>
+                    run <Hash v={pv.realWeekendsRunId} />
+                  </dd>
+                </dl>
+              </details>
             </li>
             <li id={`src-${SRC.csv}`}>
-              <a href={blob(M3_SOURCE.path)}>{M3_SOURCE.path}</a>, column m3_usd, sha256{" "}
-              <Hash v={M3_SOURCE.sha256} n={12} />, run <Hash v={M3_SOURCE.runId} />.
+              <span className="src-name">Borrower cost per closure.</span> F08 backtest, run <Hash v={M3_SOURCE.runId} />{" "}
+              · <a href={blob(M3_SOURCE.path)}>the run&apos;s per-closure table on GitHub</a>
+              <details>
+                <summary>Verification details</summary>
+                <dl>
+                  <dt>File</dt>
+                  <dd>{M3_SOURCE.path}</dd>
+                  <dt>Column</dt>
+                  <dd>m3_usd</dd>
+                  <dt>sha256</dt>
+                  <dd>
+                    <Hash v={M3_SOURCE.sha256} n={12} />
+                  </dd>
+                </dl>
+              </details>
             </li>
             <li id={`src-${SRC.report}`}>
-              <a href={blob("py/results/f08/REPORT.md")}>py/results/f08/REPORT.md</a>, line 7 (the sentence above, word for
-              word); method pre-registered in <a href={blob("docs/specs/F08-plan.md")}>docs/specs/F08-plan.md</a>.
+              <span className="src-name">The report&apos;s headline sentence.</span> F08 report, line 7, word for word ·{" "}
+              <a href={blob("py/results/f08/REPORT.md")}>REPORT.md on GitHub</a>; the method was pre-registered in{" "}
+              <a href={blob("docs/specs/F08-plan.md")}>the F08 plan</a>.
             </li>
           </ol>
           <details className="exact">
@@ -276,7 +325,7 @@ export default function Page() {
           </details>
         </section>
       </main>
-      <footer className="frame foot">
+      <footer className="column foot">
         <p className="foot-name">Gapguard</p>
         <p className="foot-text">
           Testnet pages are a historical replay on testnet time; testnet values are not mainnet evidence. Open source:{" "}
