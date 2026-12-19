@@ -1,0 +1,230 @@
+// Post-build checks on web/out (npm run build && npm run test:out). Offline: reads files only.
+//  1. Every headline number on / equals headline.json: its value attribute is the exact JSON value and its text is
+//     money(value) (as REPORT.md rounds it).
+//  2. The full statement on / equals REPORT.md line 7 without markdown; the replay label is on the first screen; the
+//     scorecard's verdicts are the JSON's; every number resolves to a Sources entry through its section's marker
+//     or its own; the Sources list shows no hex but run ids outside its verification details;
+//     no raw field name is visible outside the Sources list.
+//  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
+//     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { HEADLINE_JSON } from "@/generated/headline";
+import { money } from "@/lib/format";
+
+const OUT = fileURLToPath(new URL("../../out", import.meta.url));
+const REPO = fileURLToPath(new URL("../../..", import.meta.url));
+const ALLOW = fileURLToPath(new URL("./hex-allowlist.json", import.meta.url));
+
+const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const TEXT = /\.(html|js|css|txt|json|svg|xml|map)$/;
+const decode = (s: string) =>
+  s.replace(/&#x27;/g, "'").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const textOf = (html: string) => decode(html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, ""));
+
+function field(path: string): unknown {
+  let v: unknown = JSON.parse(HEADLINE_JSON);
+  for (const k of path.split(".")) v = (v as Record<string, unknown>)[k];
+  return v;
+}
+
+describe("out/ exists", () => {
+  it("was built", () => expect(existsSync(join(OUT, "index.html"))).toBe(true));
+});
+
+describe("/ numbers equal headline.json", () => {
+  const html = readFileSync(join(OUT, "index.html"), "utf8");
+  const nums = [...html.matchAll(/<data value="([^"]*)" data-src="headline\.([^"]+)"[^>]*>([\s\S]*?)<\/data>/g)];
+  it("at least 20 numbers carry their source field", () => expect(nums.length).toBeGreaterThanOrEqual(20));
+  it("each one's value is the exact JSON value and its text is money(value)", () => {
+    for (const [, value, path, text] of nums) {
+      const v = field(path);
+      expect(typeof v, path).toBe("number");
+      expect(value, path).toBe(String(v));
+      expect(textOf(text), path).toBe(money(v as number));
+    }
+  });
+  it("the full statement equals REPORT.md line 7 without markdown", () => {
+    const line7 = readFileSync(join(REPO, "py/results/f08/REPORT.md"), "utf8").split("\n")[6];
+    const m = html.match(/<p[^>]*id="full-statement"[^>]*>([\s\S]*?)<\/p>/);
+    expect(m).not.toBeNull();
+    expect(textOf(m![1])).toBe(line7.replace(/\*\*|`/g, ""));
+  });
+  const rendered = html.replace(/<script[\s\S]*?<\/script>/g, ""); // drop the RSC payload that repeats the text
+  const J = JSON.parse(HEADLINE_JSON);
+  it("the replay label is on the first screen, links to /method and names the closures and the run", () => {
+    const m = rendered.match(/<p class="label"><a href="\/method\/">([\s\S]*?)<\/a><\/p>/);
+    expect(m).not.toBeNull();
+    expect(textOf(m![1])).toBe(`Historical replay of ${J.n_closures} weekend and holiday closures, 2015–2026 · a model, not live evidence · run ${J.primary_run_id}`);
+    expect(rendered.indexOf('class="label"')).toBeLessThan(rendered.indexOf('id="statement"'));
+  });
+  it("the scorecard's verdicts are the JSON's: M3 better, M4 and M2b equal, M2a not better, M5 a cost", () => {
+    const v = Object.fromEntries([...rendered.matchAll(/data-verdict="([^"]+)">([\s\S]*?)<\/td>/g)].map(([, id, t]) => [id, textOf(t)]));
+    expect(v).toEqual({ M3: "better", M4: "equal", M2b: "equal", M2a: "not better", M5: "cost" });
+    expect(J.H_gg_borrower_cost_usd).toBeLessThan(J.G_sq_borrower_cost_usd);
+    expect(J.equal_on).toEqual(expect.arrayContaining(["M4", "M2b"]));
+    expect(J.not_better_on).toContain("M2a");
+  });
+  it("M2a in the detailed table carries 'not better', the only such row", () => {
+    const table = rendered.slice(rendered.indexOf('id="measures"'));
+    const rows = table.slice(table.indexOf("<tbody"), table.indexOf("</tbody>")).split("<tr").map(textOf);
+    const m2a = rows.filter((t) => t.includes("M2a · Stuck at resume"));
+    expect(m2a).toHaveLength(1);
+    expect(m2a[0]).toContain("not better");
+    expect(rows.filter((t) => t.includes("not better"))).toHaveLength(1);
+  });
+  it("every number resolves to source 1 (headline.json) through its section's marker or its own", () => {
+    const nums = [...rendered.matchAll(/data-src="headline\.([^"]+)"[^>]*>[^<]*<\/data>(<sup class="fn"><a href="#src-(\d+)")?/g)];
+    expect(nums.length).toBeGreaterThanOrEqual(20);
+    for (const m of nums) {
+      if (m[3]) {
+        expect(m[3], m[1]).toBe("1");
+        continue;
+      }
+      const at = m.index!;
+      const open = rendered.lastIndexOf("<section", at);
+      expect(open, m[1]).toBeGreaterThan(-1);
+      expect(rendered.indexOf("</section>", open), m[1]).toBeGreaterThan(at); // the number is inside that section
+      const tag = rendered.slice(open, rendered.indexOf(">", open) + 1);
+      expect(tag, m[1]).toContain('data-fn="1"');
+      const head = rendered.slice(open, rendered.indexOf("</h2>", open));
+      expect(head, m[1]).toContain('<sup class="fn"><a href="#src-1"');
+    }
+  });
+  it("source 1 names the replay results, headline.json and its sha256 (in the verification details)", () => {
+    const src1 = rendered.match(/<li id="src-1">([\s\S]*?)<\/li>/);
+    expect(src1).not.toBeNull();
+    const headlineSha = createHash("sha256").update(readFileSync(join(REPO, "py/results/f08/headline.json"))).digest("hex");
+    expect(textOf(src1![1])).toContain("headline.json");
+    expect(src1![1]).toContain(`title="${headlineSha}"`);
+    expect(textOf(src1![1])).toContain(J.primary_run_id);
+  });
+  it("the Sources list shows no hex outside its verification details, except run ids", () => {
+    const list = rendered.slice(rendered.indexOf('<ol class="sources">'), rendered.indexOf("</ol>", rendered.indexOf('<ol class="sources">')));
+    const visible = textOf(list.replace(/<details>[\s\S]*?<\/details>/g, ""));
+    const hex = visible.match(/\b[0-9a-f]{7,}\b/g) ?? [];
+    expect(hex.length).toBeGreaterThan(0);
+    for (const x of hex) expect([J.primary_run_id], x).toContain(x);
+  });
+  it("every footnote marker points at a Sources entry", () => {
+    const ids = new Set([...rendered.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]));
+    const refs = [...rendered.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThanOrEqual(4);
+    for (const r of refs) expect(ids.has(r), r).toBe(true);
+    expect(ids).toEqual(new Set(["src-1", "src-2", "src-3"]));
+    expect(new Set(refs)).toEqual(ids);
+  });
+  it("no raw headline.json field name is visible above the Sources list", () => {
+    const visible = textOf(rendered.slice(0, rendered.indexOf('id="sources"')));
+    const names = Object.keys(J).filter((k) => k.includes("_"));
+    for (const n of names) expect(visible.includes(n), n).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------- secret scan
+
+// F09 SECRET_PATTERNS (py/tests/test_demo_model.py), as regular expressions.
+const SECRET_PATTERNS = [/private[_-]?key\s*[:=]/i, /mnemonic/i, /password\s*[:=]/i, /api[_-]?key\s*[:=]/i, /https?:\/\/[^\s"']*\?[^\s"']*key=/, /BEGIN [A-Z ]*PRIVATE KEY/i];
+// In minified JS the three "name = value" patterns also match field assignments of URL/form libraries (the URL polyfill
+// Next bundles writes s.password="" and s.password=r.password); there they require a non-empty string literal value.
+const JS_PATTERNS = [
+  /\bprivate[_-]?key\s*[:=]\s*["'`][^"'`]+["'`]/i,
+  /\bmnemonic\s*[:=]\s*["'`][^"'`]+["'`]/i,
+  /\bpassword\s*[:=]\s*["'`][^"'`]+["'`]/i,
+  /\bapi[_-]?key\s*[:=]\s*["'`][^"'`]+["'`]/i,
+  SECRET_PATTERNS[4],
+  SECRET_PATTERNS[5],
+];
+const NAMES = ["RH_TESTNET" + "_RPC_URL", "BASE" + "_RPC_URL", "CRE_ETH" + "_PRIVATE_KEY", "ETH" + "_PASSWORD", "NEXT" + "_PUBLIC_", "alchemy" + ".com", "alchemy" + "api"];
+const HEX64 = /(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])/g;
+
+/** Every bare 64-hex string in out/, normalised (lowercase, no 0x), with the files it is in. */
+function hexInOut(): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  for (const f of walk(OUT).filter((f) => TEXT.test(f))) {
+    for (const [h] of readFileSync(f, "utf8").matchAll(HEX64)) {
+      const k = h.toLowerCase().replace(/^0x/, "");
+      const fs = m.get(k) ?? [];
+      const rel = f.slice(OUT.length + 1);
+      if (!fs.includes(rel)) fs.push(rel);
+      m.set(k, fs);
+    }
+  }
+  return m;
+}
+
+describe("every page is set as the note: masthead, footnotes that resolve, the testnet label", () => {
+  const PAGES = [
+    ["/", "index.html"],
+    ["/weekend/", "weekend/index.html"],
+    ["/market/", "market/index.html"],
+    ["/cross/", "cross/index.html"],
+    ["/method/", "method/index.html"],
+  ] as const;
+  for (const [href, file] of PAGES) {
+    const html = readFileSync(join(OUT, file), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+    it(`${href}: the masthead marks this page current, and only this one`, () => {
+      const nav = html.match(/<nav aria-label="Pages" class="mast-nav">([\s\S]*?)<\/nav>/);
+      expect(nav).not.toBeNull();
+      const cur = [...nav![1].matchAll(/<a href="([^"]+)"[^>]*aria-current="page"/g)].map((m) => m[1]);
+      expect(cur).toEqual([href]);
+      expect(html).toContain('class="strip"');
+    });
+    it(`${href}: every footnote marker points at an entry of its Sources list, and every entry is used`, () => {
+      const ids = new Set([...html.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]));
+      const refs = new Set([...html.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]));
+      expect(ids.size).toBeGreaterThan(0);
+      for (const r of refs) expect(ids.has(r), r).toBe(true);
+      if (href === "/" || href === "/method/") expect(refs).toEqual(ids); // static pages: all markers render at build
+    });
+    it(`${href}: the footer carries the F09 testnet label; no old chrome`, () => {
+      expect(textOf(html)).toContain("Testnet pages are a historical replay on testnet time; testnet values are not mainnet evidence.");
+      expect(html).not.toContain("test tokens only");
+      expect(html).toContain('<body class="rn ');
+    });
+  }
+  it("/method: the closures in the band test are F03's fallback.n_closures, on the replay's manifest; no stale 651", () => {
+    const html = readFileSync(join(OUT, "method/index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+    const bp = JSON.parse(readFileSync(join(REPO, "py/params/band_params.json"), "utf8"));
+    const J = JSON.parse(HEADLINE_JSON);
+    const m = html.match(/<data value="(\d+)" data-src="band_params\.fallback\.n_closures"[^>]*>(\d+)<\/data><sup class="fn"><a href="#(src-\d+)"/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(bp.fallback.n_closures);
+    expect(Number(m![2])).toBe(bp.fallback.n_closures);
+    expect(bp.data_manifest_sha256).toBe(J.data_manifest_sha256);
+    expect(bp.fallback.n_closures).toBe(J.n_closures);
+    const src = html.match(new RegExp(`<li id="${m![3]}">([\\s\\S]*?)</li>`));
+    expect(textOf(src![1])).toContain("band_params.json");
+    expect(textOf(html)).not.toMatch(/\b651\b/);
+  });
+});
+
+describe("secret scan of out/", () => {
+  const files = walk(OUT).filter((f) => TEXT.test(f));
+  it("no env names or private RPC hosts", () => {
+    for (const f of files) {
+      const s = readFileSync(f, "utf8");
+      for (const n of NAMES) expect(s.includes(n), `${f}: ${n}`).toBe(false);
+    }
+  });
+  it("no F09 secret pattern (JS: with a non-empty literal value)", () => {
+    for (const f of files) {
+      const s = readFileSync(f, "utf8");
+      for (const p of f.endsWith(".js") ? JS_PATTERNS : SECRET_PATTERNS) expect(p.test(s), `${f}: ${p}`).toBe(false);
+    }
+  });
+  it("the only RPC URL is the public one", () => {
+    const urls = new Set<string>();
+    for (const f of files) for (const [u] of readFileSync(f, "utf8").matchAll(/https?:\/\/[a-z0-9.-]*rpc[a-z0-9.-]*/gi)) urls.add(u);
+    expect([...urls].sort()).toEqual(["https://rpc.testnet.chain.robinhood.com"]);
+  });
+  it("every bare 32-byte hex is on the owner-reviewed allowlist (A9)", () => {
+    expect(existsSync(ALLOW), "test/out/hex-allowlist.json missing: run node scripts/hex-candidates.ts").toBe(true);
+    const allow = new Set((JSON.parse(readFileSync(ALLOW, "utf8")).entries as { hex: string }[]).map((e) => e.hex));
+    const extra = [...hexInOut().entries()].filter(([h]) => !allow.has(h));
+    expect(extra.map(([h, fs]) => `${h} in ${fs.join(", ")}`)).toEqual([]);
+  });
+});

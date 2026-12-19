@@ -1,0 +1,56 @@
+{
+ "abi.ts": [
+  {
+   "source": "contracts/out/BandRegistry.sol/BandRegistry.json (abi field, internalType removed)",
+   "sha256": "c2c8ae72e294aee0b8bb144d50f230e7541b9645c95fda60c45a194a6d888c00"
+  },
+  {
+   "source": "contracts/out/GapguardOracle.sol/GapguardOracle.json (abi field, internalType removed)",
+   "sha256": "82a30b2b4937a8b004b93e6e78b2450179d87174c003b270c6ada4b005b99f06"
+  },
+  {
+   "source": "contracts/out/GapguardMarket.sol/GapguardMarket.json (abi field, internalType removed)",
+   "sha256": "a3b50171d176066e60bacd4d7935c7e91c00d2268d67ad407b51c3455c6a38d8"
+  },
+  {
+   "source": "contracts/out/OpeningCross.sol/OpeningCross.json (abi field, internalType removed)",
+   "sha256": "868135c6b2169ab3715a1279eccb874377d82f61a004b191c585bd81c3615216"
+  },
+  {
+   "source": "contracts/out/MockUSDC.sol/MockUSDC.json (abi field, internalType removed)",
+   "sha256": "d5b5a4ad5856743efdf3ee45aab88c6cf0d5cf2f5e678dcce4a2d9dd177e4a85"
+  },
+  {
+   "source": "contracts/out/ReplayFeed.sol/ReplayFeed.json (abi field, internalType removed)",
+   "sha256": "914944bb87b6c596e3037a676bf836f7bdebaf3e9eb16d307b9426d955f19aa5"
+  }
+ ],
+ "deployment.ts": [
+  {
+   "source": "deployments/robinhood-testnet.json",
+   "sha256": "ba33c1214de9123542961e3dbdc5d6dc09d51278048fecc51e351566aa46a716"
+  },
+  {
+   "source": "deployments/wallets.robinhood-testnet.json",
+   "sha256": "16063539d8735e8d378e6c5b0333f0a6ebcdc7af0a66627be15d3398358445ee"
+  }
+ ],
+ "shadow_assets.ts": [
+  {
+   "source": "cre/gapguard-workflow/config/shadow.json",
+   "sha256": "1f5547f26a6db346e7a71a9ab3f97b4959984fd3526fd6efb75e69fd958b594b"
+  }
+ ],
+ "headline.ts": [
+  {
+   "source": "py/results/f08/headline.json",
+   "sha256": "dad6ed569001abb8382b6faeabdfa44ad6d506f849b973cf38218ba313aca710"
+  }
+ ],
+ "m3_per_closure.ts": [
+  {
+   "source": "py/results/f08/runs/c037b1e82e18.csv",
+   "sha256": "783ae35710854bc1a126f7964f2f31f0302c754432a3842e017b14ab51c37494"
+  }
+ ]
+}

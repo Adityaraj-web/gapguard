@@ -29,6 +29,8 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
 - Record every address or external constant with its source (URL or on-chain derivation).
 - If a discovered fact contradicts `docs/CONTEXT.md` or a spec, record it under "Deviations" in the feature's report. Do not silently adapt.
 - Keep verification lean: unit tests per module, one end-to-end run at the end, reuse caches instead of re-pulling data.
+- Run all four suites before every commit: forge (`forge test`), bun (`bun test`), py (`uv run pytest`) and web
+  (`npm test`, `npm run build`, `npm run test:out`); spike too when it is touched. Put the counts in the commit message.
 
 ## Constraints
 - Zero cost: free tiers only. Stop and report before using anything that needs payment. Pyth is trial-only, so it is optional.
@@ -67,7 +69,9 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   │                    compare, invariants, gas, l1 (L1 posting gas), budget, runner, cli}  (F09, `gg demo`)
     │   ├── demo/            scenarios/{2020-03-13, 2025-04-04, 2026-11-20}.json + selection.csv; runs/anvil/<scenario>/
     │   │                    (prediction, observed, compare, invariants, gas, txs, window, summary.md), runs/anvil/deploy,
-    │   │                    budget.json, calldata.json; runs/testnet/ (budget.json from `budget --live`; deploy/, fund/ and <scenario>/ transcripts of the owner's runs)  (F09)
+    │   │                    budget.json, calldata.json; runs/testnet/ (budget.json from `budget --live`; deploy/, fund/ and <scenario>/ transcripts of the owner's runs)  (F09);
+    │   │                    runs/f10/anvil-rehearsal-2025-04-04/ (option-A rehearsal: run files + outside_bid.json, deploy/),
+    │   │                    runs/testnet/f10-acceptance-2025-04-04/ (window 90000006: run files, budget.json, cre-config-demo.json)  (F10)
     │   ├── scripts/         diag_*.py (incl. diag_f08_timing.py: grid runtime on synthetic books) and diag_path_independence.sh (+ path_independence/ Foundry helper, local fork only),
     │   │                    ref_cross.py (F06: independent Fraction reference for the opening cross, test-only)
     │   ├── tests/           unit tests + fixtures (no network)
@@ -104,6 +108,22 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │                        lib/{bandmath (F03 float64 port), report, schedule, chain (Multicall3, budget), config,
     │                        dex, hip3, isotime, abi, chains}, generated/ (sync.ts output, committed),
     │                        config/{demo, shadow}.json, scripts/sync.ts, test/ (bun, offline; fixtures/dex_slot0.json)
+    ├── web/                 F10 static Next.js export (npm; next 16.5.3, react 19.3.1, viem 2.58.10, Tailwind 4.3.5,
+    │                        vitest 5.1.2, TS 5.9.3, exact pins + package-lock.json); README.md: commands, Lighthouse, Vercel
+    │   ├── scripts/         sync.ts (copies ABIs, deployments, headline, M3 CSV, shadow assets → src/generated; --check),
+    │   │                    serve.sh (out/ on 127.0.0.1:3000), diag-toolchain.sh, figures.ts (public/architecture.svg),
+    │   │                    hex-candidates.ts (32-byte hex in out/, for the A9 allowlist)
+    │   ├── src/app/         / (headline, scorecard, M3 chart), weekend/, market/, cross/ (+ BidForm), method/; fonts.ts
+    │   ├── src/lib/         format, headline(-schema), scorecard, m3, schedule, gapstrip, cross (bigint CrossMath port),
+    │   │                    crossview, position, state, reads, chain, poller, wallet (EIP-6963), bid (46630 + A10 guards),
+    │   │                    architecture
+    │   ├── src/components/  note/{Masthead, GapStrip, Noted}, BandFigure, Live, M3Chart, Md, Num; src/hooks/usePoll
+    │   ├── src/config/      chain.ts (46630, public RPC + source, explorer, Multicall3; no env)
+    │   ├── src/generated/   sync.ts output (committed; Vercel reads only web/), MANIFEST.json
+    │   ├── src/fonts/       Adobe Source Serif 4 / Sans 3 / Code Pro subsets (woff2, OFL licences, subset command)
+    │   ├── public/          architecture.svg (for F11)
+    │   └── test/            unit/ (offline), out/ (post-build: headline, secret scan, hex-allowlist.json),
+    │                        anvil/ (opt-in, 127.0.0.1:8545 only), screens/ (design-pass screenshots)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
         ├── config/          addresses.json (every address with source/status), abi/
@@ -138,6 +158,10 @@ From `py/` (env vars come from the repo-root `.env`):
   (read-only on 46630 → runs/testnet/budget.json). Every `--chain 46630` command and `gg demo wallets` are the owner's, in the owner's terminal.
 - F09 diagnostics (read-only on 46630): `uv run python scripts/diag_f09_{faucet_tokens,forwarder,gas,explorer}.py`,
   `scripts/diag_f09_l1gas.py [--block N]` (L1 gas per dry-run transaction + ArbOS/ArbGasInfo facts)
+- F10 diagnostics (read-only, no key, no .env): `uv run python scripts/diag_f10_public_rpc.py` (public RPC
+  `rpc.testnet.chain.robinhood.com`: chain id, CORS, batch, getLogs range, state-history depth, latency, rate limit,
+  lag, code at the 9 addresses, demo and shadow windows, borrowers) · from the repo root `bash web/scripts/diag-toolchain.sh`
+  (node/npm/bun, `.ts` support, npm latest versions, headless Chromium for Lighthouse, ABI errors)
 - `uv run python scripts/diag_cre_forwarder.py` (F04 D1 gate + D3) · `uv run python scripts/diag_rh_evm.py` (F04 D2); both read-only on 46630
 - `uv run python scripts/diag_<name>.py` (incl. `diag_pending_closure.py [--now ISO]`), `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
 
@@ -165,6 +189,20 @@ From `cre/` (see `cre/README.md`):
 - `--broadcast` only by the owner (D-019); run.sh refuses local, selftest, any write chain but 46630, and shadow without a receiver
 - `scripts/local-fixture.sh start|deploy|warp|push|deliver|stop` — Anvil fork of 46630 on 127.0.0.1, unlocked dev accounts
 - F07 diagnostics (read-only): `cd py && uv run python scripts/diag_rh_cre_reads.py` (G8/G9), `scripts/diag_cre_dex_fixture.py` (T-D1)
+
+From `web/` (Node 22, npm; see `web/README.md`):
+- `npm ci` · `npm run typecheck` · `npm test` (unit, offline) · `npm run build` (next build → `out/`) ·
+  `npm run test:out` (after build: headline numbers, full statement = REPORT.md line 7, secret scan, hex allowlist)
+- After changing contracts, deployments or F08 results: `cd contracts && forge build`, then `cd web && npm run sync -- --check`
+  (`npm run sync` rewrites `src/generated/`; commit it)
+- `npm run serve` (out/ on http://127.0.0.1:3000) · Lighthouse on `/`: the command in `web/README.md` (headless
+  Playwright Chromium via `CHROME_PATH`, explicit `--user-data-dir`)
+- Opt-in, Anvil only (after `cre/scripts/local-fixture.sh start` + `deploy`): `npm run test:anvil` · `npm run rehearse:anvil`
+  (F10-plan A1)
+- F10 diagnostics: see the F10 line under `py/` (`diag_f10_public_rpc.py`, `web/scripts/diag-toolchain.sh`)
+- Env-leak check, **owner only** (it reads `.env` and `cre/.env`; `cre/.env` is off limits to Claude Code): after
+  `npm run build`, `cd py && uv run python scripts/diag_f10_env_leak.py` (offline; prints PASS/FAIL and counts, never a
+  value; allows only root `.env` `DEV_WALLET_ADDRESS` by name, D-027)
 
 From `research/spike/`:
 - `uv sync` — install
@@ -203,3 +241,13 @@ F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a la
 - 2026-12-17 — F09 fix: the testnet run 2020-03-13 wrote band reports with gasLimit 5M although 9ce36af set 10M: `gg demo run` regenerates `cre/gapguard-workflow/config/demo.json` per run from `wconfig.GAS_LIMIT` (band 5M); the workflow reads `gasLimit.band` only from that file. GAS_LIMIT band → 10M; py test builds the exact config the testnet runner writes. bun shadow tests updated for the wired shadow receiver (4d11181). Fund transcript `py/demo/runs/testnet/fund/` from forge's broadcast receipts (`scripts/record_f09_fund.py`). py 924, bun 235.
 - 2026-12-17 — F09 fix (owner's testnet run 2026-11-20 stopped at the first CRE band write, "have 199888420000000 want 200000000000000"; window 90000003 abandoned after reset, anchors, seed and schedule, 57 tx, 0.000048 ETH): the node checks gasLimit × maxFeePerGas upfront, and the CRE CLI sets gasLimit = the config's 10M and maxFee = 2 × base fee (go-ethereum bind). Preflight now checks gas limit × live maxFee for every sender (CRE: the written config's gasLimit + the run's remaining writes, also at run start before the reset; cast: its own limit; forge: estimate × 1.3); `budget --live` reports `cre_floor_wei_per_run` and `fund` tops the CRE wallet up to its 3× budget + 10M × maxFee. A rerun waits out a still-current window, then resets and schedules after it. DEMO.md deviation 6. py 924 → 938.
 - 2026-12-17 — F09 testnet runs done (owner): deploy blocks 165,829,361–165,829,571 (`gg demo verify` 30/30), fund + top-up, then 2020-03-13 EXACT 152 / 14/14, 2025-04-04 EXACT 136 / 20/20, 2026-11-20 EXACT 80 / 21/21 (window 90000004; 90000003 abandoned, Deviation 6); fees 0.000527 ETH over 318 transactions. Transcript in `docs/DEMO.md` (Testnet runs), addresses and L1/upfront facts in CONTEXT, D-026 outcome, O-13–O-16 opened. Awaiting owner review; PR text in `/tmp/pr-f09.md` (not committed).
+- 2026-12-19 — F10 built on `f10-dashboard` (plan `docs/specs/F10-plan.md`, Q1–Q8, A1–A10, §14–§15; design brief
+  `docs/specs/F10-design.md`; D-027). `web/`: static Next.js export, five pages (`/` F08 headline and scorecard;
+  `/weekend`, `/market`, `/cross` live on 46630 over the public RPC; `/method`), one write path (test bid + mint,
+  exact approve, withdraw; 46630 only, A10 refuses the 12 project addresses). Acceptance: window 90000006 EXACT over
+  136 fields, invariants 28/28; owner's `cast call` at block 166,470,237 matches all three pages; outside bid #7 placed
+  and withdrawn from Rabby in abandoned window 90000005 (CRE API outage, O-17), so the outside-bid EXACT evidence is the
+  Anvil rehearsal only. Lighthouse `/` (local, d684aed): desktop 100 × 4; mobile behind gzip performance
+  75 / 82 / 91, others 100. Tests: forge 301, bun 235, py 938, spike 84, web 239 unit + 32 test:out.
+  Awaiting owner review; PR text in `/tmp/pr-f10.md` (not committed). Owner: Vercel preview + PageSpeed Insights,
+  env-leak check on the final build.

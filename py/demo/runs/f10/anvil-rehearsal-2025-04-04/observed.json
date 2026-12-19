@@ -1,0 +1,225 @@
+{
+ "seed": {
+  "0xb37155f90518a6032a11f7192ac4c83ac438c266": {
+   "amount": 1500000000000000000,
+   "debt": 331698786,
+   "hf": 1030000001236814897
+  },
+  "0xb10024330f99c1d18bd60837717b0346a3d0cec2": {
+   "amount": 1000000000000000000,
+   "debt": 207060454,
+   "hf": 1100000002866312656
+  },
+  "0xc7ccb1d8e9a54982b6f0f2b862575fd44cc7f771": {
+   "amount": 500000000000000000,
+   "debt": 84357962,
+   "hf": 1350000015371992983
+  },
+  "0xa4ee39dc3da28df2b6465da9a19109e6eca90de2": {
+   "amount": 1500000000000000000,
+   "debt": 263863714,
+   "hf": 1050000001095451874
+  },
+  "0x27bd16fd3e9911b839daeb7993344ef80fb4acc0": {
+   "amount": 1000000000000000000,
+   "debt": 153920499,
+   "hf": 1200000007748805440
+  },
+  "0x0279a8d66bea4d9144e42ebd09fc5a27ef2da1dd": {
+   "amount": 500000000000000000,
+   "debt": 57720187,
+   "hf": 1600000013796732848
+  }
+ },
+ "bands": {
+  "TSLA": {
+   "freeze": {
+    "anchor": 35040999999,
+    "lo": 33191353861,
+    "hi": 36646858160,
+    "fallbackLo": 30155044867,
+    "mode": 0
+   },
+   "mid": {
+    "anchor": 35040999999,
+    "lo": 33242592104,
+    "hi": 36602373246,
+    "fallbackLo": 30155044867,
+    "mode": 0
+   },
+   "late": {
+    "anchor": 35040999999,
+    "lo": 33191353861,
+    "hi": 36646858160,
+    "fallbackLo": 30155044867,
+    "mode": 0
+   },
+   "resume": {
+    "anchor": 35040999999,
+    "lo": 33191353861,
+    "hi": 36646858160,
+    "fallbackLo": 30155044867,
+    "mode": 0
+   }
+  },
+  "AMZN": {
+   "freeze": {
+    "anchor": 25301999999,
+    "lo": 24637698079,
+    "hi": 25878745268,
+    "fallbackLo": 23547205226,
+    "mode": 0
+   },
+   "mid": {
+    "anchor": 25301999999,
+    "lo": 24656100335,
+    "hi": 25862768475,
+    "fallbackLo": 23547205226,
+    "mode": 0
+   },
+   "late": {
+    "anchor": 25301999999,
+    "lo": 24637698079,
+    "hi": 25878745268,
+    "fallbackLo": 23547205226,
+    "mode": 0
+   },
+   "resume": {
+    "anchor": 25301999999,
+    "lo": 24637698079,
+    "hi": 25878745268,
+    "fallbackLo": 23547205226,
+    "mode": 0
+   }
+  }
+ },
+ "riskMode": {
+  "borrowPrice": 33191353861,
+  "riskHf": 972891949055072678,
+  "reverted": true
+ },
+ "frozenBid": {
+  "floor": 31365829399,
+  "price": 31365829399,
+  "budget": 10000000,
+  "withdrawn": true
+ },
+ "crosses": {
+  "TSLA": {
+   "supply": 1064961610233482096,
+   "lots": [
+    {
+     "who": "0xb37155f90518a6032a11f7192ac4c83ac438c266",
+     "repay": 331698786,
+     "seized": 1064961610233482096,
+     "protocolFee": 5215931804757426
+    }
+   ],
+   "floor": 31365829399,
+   "tickSize": 35040999,
+   "reserve": 31365829399,
+   "mode": 3,
+   "price": 32732428360,
+   "sold": 1064961610233482096,
+   "raised": 348587797,
+   "bids": [
+    {
+     "bidder": "0x38449e76b5923bf0347958b20abac4085e79797f",
+     "tick": 39,
+     "price": 32732428360,
+     "budget": 348692596,
+     "collateral": 1064961610233482096,
+     "spent": 348587797,
+     "refund": 104799
+    }
+   ],
+   "settlements": [
+    {
+     "who": "0xb37155f90518a6032a11f7192ac4c83ac438c266",
+     "sold": 1064961610233482096,
+     "proceeds": 348587797,
+     "returned": 0,
+     "paid": 331698786,
+     "unpaid": 0,
+     "surplus": 16889011
+    }
+   ],
+   "usdcDust": 0,
+   "collateralDust": 0
+  },
+  "AMZN": {
+   "supply": 1155503094009739080,
+   "lots": [
+    {
+     "who": "0xa4ee39dc3da28df2b6465da9a19109e6eca90de2",
+     "repay": 263863714,
+     "seized": 1155503094009739080,
+     "protocolFee": 5470944438628564
+    }
+   ],
+   "floor": 23282624685,
+   "tickSize": 25301999,
+   "reserve": 23282624685,
+   "mode": 3,
+   "price": 23965778658,
+   "sold": 1155503094009739080,
+   "raised": 276925314,
+   "bids": [
+    {
+     "bidder": "0xda49a28a8708d5fa174d51dab8a5e87d7edf9e22",
+     "tick": 27,
+     "price": 23965778658,
+     "budget": 276944484,
+     "collateral": 1155503094009739080,
+     "spent": 276925314,
+     "refund": 19170
+    }
+   ],
+   "settlements": [
+    {
+     "who": "0xa4ee39dc3da28df2b6465da9a19109e6eca90de2",
+     "sold": 1155503094009739080,
+     "proceeds": 276925314,
+     "returned": 0,
+     "paid": 263863714,
+     "unpaid": 0,
+     "surplus": 13061600
+    }
+   ],
+   "usdcDust": 0,
+   "collateralDust": 0
+  }
+ },
+ "fallback": [],
+ "surplusPaid": {
+  "0xb37155f90518a6032a11f7192ac4c83ac438c266": 16889011,
+  "0xa4ee39dc3da28df2b6465da9a19109e6eca90de2": 13061600
+ },
+ "final": {
+  "0xb37155f90518a6032a11f7192ac4c83ac438c266": {
+   "collateral": 435038389766517904,
+   "debt": 0
+  },
+  "0xb10024330f99c1d18bd60837717b0346a3d0cec2": {
+   "collateral": 1000000000000000000,
+   "debt": 207060454
+  },
+  "0xc7ccb1d8e9a54982b6f0f2b862575fd44cc7f771": {
+   "collateral": 500000000000000000,
+   "debt": 84357962
+  },
+  "0xa4ee39dc3da28df2b6465da9a19109e6eca90de2": {
+   "collateral": 344496905990260920,
+   "debt": 0
+  },
+  "0x27bd16fd3e9911b839daeb7993344ef80fb4acc0": {
+   "collateral": 1000000000000000000,
+   "debt": 153920499
+  },
+  "0x0279a8d66bea4d9144e42ebd09fc5a27ef2da1dd": {
+   "collateral": 500000000000000000,
+   "debt": 57720187
+  }
+ },
+ "badDebt": 0
+}

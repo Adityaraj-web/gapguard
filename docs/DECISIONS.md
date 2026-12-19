@@ -295,6 +295,118 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   was abandoned after 57 transactions (0.000048 ETH); preflight, budget and fund now check that floor for every sender
   (commit `320160b`). Follow-ups: O-13 to O-16.
 
+### D-027 · 2026-12-19 · F10 dashboard (plan answers, amendments, deviations, design, acceptance outcome)
+- **Plan:** `docs/specs/F10-plan.md`, approved 2026-12-17 with the owner's answers Q1–Q8 and amendments (§13); design
+  brief `docs/specs/F10-design.md` (2026-12-18/19). Delivers `web/`, a static Next.js export (no backend, no env vars,
+  no secrets) for Vercel's free tier. Tests at the end: web 239 unit + 32 post-build (`test:out`); forge 301, bun 235,
+  py 938, spike 84 unchanged.
+- **Answers:**
+  - Q1 branch `f10-dashboard`.
+  - Q2 acceptance option A (an outside bid during the freeze, withdrawn before resumeAt).
+  - Q3 a "Mint 100 <symbol> (test token)" button; approve only the exact bid amount.
+  - Q4 wallets found through EIP-6963 first, `window.ethereum` only if none is announced, never chosen silently; the
+    owner's wallet is a new testnet-only Rabby account; the chain id is read live before every send.
+  - Q5 scenario 2025-04-04.
+  - Q6 a small architecture SVG (`ArchitectureFigure`, `web/public/architecture.svg` for F11).
+  - Q7 an offline env-leak check, `py/scripts/diag_f10_env_leak.py`, that prints only PASS/FAIL and counts.
+  - Q8 no RPC but the public one without asking the owner.
+- **Amendments A1–A10** (owner, 2026-12-17; A3–A8 were given at plan approval and added to F10-plan §13 with their
+  labels on 2026-12-19, with where each was applied):
+  - A1 rehearse option A on Anvil first, after an id/count audit (result below).
+  - A2 health factors rounded down to 4 decimals; "liquidatable" from the raw value (`hf < 1e18`).
+  - A3 token labels read on chain, nothing hardcoded.
+    - Applied: MockUSDC `symbol()`/`decimals()` (`web/src/lib/reads.ts`).
+    - **Gaps, not changed in F10:**
+      - MockUSDC `name()` is not read.
+      - The pages fall back to "gtUSDC" when the symbol read fails.
+      - TSLA/AMZN labels come from the deployments file, not the faucet tokens' `symbol()`.
+  - A4 run folders handled with git.
+    - Applied: F10-plan §7 steps 5 and 8 `mv`; A1 step 4 `git checkout --` restores F09's Anvil files; the rehearsal
+      moved to `py/demo/runs/f10/` (`d5a800d`).
+    - **Gap:** `git status` before and after is not an explicit runbook step.
+  - A5 recovery runbook for a missed withdraw or a stopped run.
+    - Applied: a one-line rule for a missed withdraw (F10-plan §7). The 90000005 recovery is recorded after the fact
+      (DEMO.md, "Fund and budget before the rerun").
+    - **Gap:** no step-by-step runbook was written in advance (O-17).
+  - A6 the idle state reads well.
+    - Applied: the last window's bands, clearing, fills and surplus, labelled "last window N … ended …", on
+      `/weekend`, `/cross` and the bid form (`lib/schedule.ts`, `lib/gapstrip.ts`, `ae44f2a`).
+  - A7 browser wallet funded from the faucet first, `cast send` from `gapguard-dev` only as an alternative.
+    - Applied: F10-plan §7 step 3.
+  - A8 diagnostic (a) ramps gently and stops at the first 429; no RPC URL but the public one in committed files or
+    logs.
+    - Applied: `py/scripts/diag_f10_public_rpc.py` (no `.env` read, gitignored output).
+    - The source scan allows only the public RPC; `test:out` scans `out/` for provider hosts.
+  - Checkpoint 1: exact pins (TypeScript 5.9.3, viem 2.58.10, Next 16.5.3, React 19.3.1, Tailwind 4.3.5, vitest
+    5.1.2, `package-lock.json` committed); every `cast call --block N` within ≈ 20 min of N (the public RPC is not an
+    archive node, CONTEXT); polling never overlaps and a failed refresh keeps the last good values, labelled with their
+    own block, plus a visible "refresh failed" note.
+  - A9 the out/ 32-byte hex allowlist is reviewed by the owner before it is committed (approved, 38 entries).
+  - A10 the bid form refuses every write from the 12 project addresses in `deployments/wallets.robinhood-testnet.json`,
+    case-insensitive, naming the role.
+- **Deviations from `docs/specs/F10.md`:**
+  1. `scripts/prebuild.ts` is `scripts/sync.ts`, run by hand, not by the build: Vercel cannot run forge or read
+     outside `web/`. The generated files are committed and checked with `npm run sync -- --check`.
+  2. `/` shows M1, M2a, M2b, M3, M4 and M5 (as a scorecard and a table), not "M2, M3, M4, M5".
+  3. `cross.test.ts` covers all 47 F06 vectors, a superset of the worked example.
+  4. The form makes supporting writes (mint, exact approve, withdraw) beside the one bid, all on 46630 only. This
+     clarifies D-017.
+  5. The position set comes from `GapguardMarket.borrowers()`, not events (diagnostic (c) agreed with the wallets
+     file).
+  6. No `tailwind.config`: Tailwind v4 is configured in CSS.
+  7. No demo-video placeholder on `/`, and "2015–2026" is copied from REPORT (owner, F10-plan §15).
+  8. Spec §5 amended by the design decision below.
+- **Design (owner decision 2026-12-18, rollout reviewed 2026-12-19). Amends spec §5:** "one type family" becomes one
+  superfamily, Adobe Source: Serif 4 for headlines and figures, Sans 3 for body and tables, Code Pro for hashes and
+  addresses only. The fonts are self-hosted (subset, OFL), keep true small caps and tabular figures, and come in six
+  size tokens. The rest of §5 is unchanged (AA contrast, reduced motion, 375 px, units, charts with title, units and
+  source). The site is set as a markets research note: a masthead with the weekend gap strip as its rule (on
+  `/weekend`, the real window in UTC), sources as footnotes per section with verification details collapsed, ruled
+  tables, a warm paper / deep ink palette with one accent for the freeze, status quo vs Gapguard as solid vs hatched
+  with labels. `/` carries no client code of its own (plain links, no prefetch of the live pages' viem and wallet
+  code). The old chrome (LegacyShell) is removed on every page.
+- **Option A rehearsal (A1, Anvil fork of 46630, 2026-12-18; `py/demo/runs/f10/anvil-rehearsal-2025-04-04/`):** the
+  audit found one id dependency, bid1's `withdraw(id)` taken from `nextBidId()` in forge's simulation
+  (`Demo.s.sol:42-47`), so the outside bid must land after bid1's withdraw. Under that rule the outside bid (run-time
+  key, the site's `lib/bid.ts`, floor + 1 tick, 10 gtUSDC) was placed and withdrawn one block later; compare EXACT over
+  136 fields, invariants 18/18. The rehearsal was first written under `py/demo/runs/anvil/`, which broke
+  `gg demo budget`, and moved (commit `d5a800d`).
+- **Env-leak check (Q7), run by the owner on 2026-12-18 (`cre/.env` is off limits to Claude Code):** FAIL with 1
+  match, root `.env` `DEV_WALLET_ADDRESS` (the deployer's public address) in one JS chunk, from the wallets data the site
+  bundles for the A10 guard and role labels. Public by design: the script allows exactly that KEY name from the root
+  `.env`, with the reason written in it; any other match, including the same name from `cre/.env`, still fails.
+  `RH_TESTNET_RPC_URL`, `BASE_RPC_URL` and `CRE_ETH_PRIVATE_KEY` are absent from `web/out`. To be re-run by the owner
+  on the final build.
+- **Owner's real-wallet checks (Rabby account gg-testbid `0x50478AF244c066d9A1774c81A6EC30998B03b555`, not one of the
+  12, 2026-12-17; F10-plan §14):** EIP-6963 discovery and connect on 46630 with the idle-state disabled reason; wallet on
+  Ethereum (chain 1): every write refused, and the site's "Switch to Robinhood testnet" button switched back through
+  Rabby; deployer account: A10 refusal naming the role; one real mint
+  `0x63ac63a970276798c374510c0854330efe153ad50dfee2413ae265035ce3fba8` (block 166,139,756, 100.00 gtUSDC).
+- **Acceptance outcome (owner's runs 2026-12-18; transcript in `docs/DEMO.md`, "F10 acceptance window"):**
+  - Window 90000006 (scenario 2025-04-04, no outside bid; commit `feed1ef`): compare EXACT over 136 fields, invariants
+    28/28 ok (28 rather than F09's 20 because six windows are on chain; the per-cross lines as predicted).
+  - The owner's `cast call` checks at block 166,470,237 match `/weekend` (TSLA band), `/market` (b2 health factor
+    1.0281) and `/cross` (TSLA lot 0).
+  - The site's write path on 46630 (criterion 4), from gg-testbid: bid #7, TSLA, floor + 1 tick, 10.00 gtUSDC,
+    `0xf1a70e7eb0701e7f7426c8e9fdfa9de1f6ab30221d76c913523051ad8d8edcb7` (block 166,374,486), withdrawn before resumeAt
+    in `0x8dd6377f1c16e954a6524378c7d3a530312852e8799c8af0f86df1a6239d9595` (block 166,375,420); the wrong-chain and
+    A10 refusals from the checks above.
+  - **Deviation:** that bid was placed in window 90000005, late (after the mid band, not right after "bid1 ·
+    withdrawn"), and the window was abandoned. **No testnet EXACT result exists with an outside bid in the book**; that
+    evidence is the Anvil rehearsal only.
+  - **CRE outage:** window 90000005 stopped at the late band (T+15): the CRE CLI's credential check got HTTP 520 from
+    `api.cre.chain.link`, then timed out for about 15 minutes (CONTEXT). The runner cannot resume a window after a CRE
+    failure (O-17), so the owner funded the wallets again (10 transfers), checked `budget --live` (L1 gas 0) and ran
+    window 90000006.
+  - **Bug found in the owner's screenshots, fixed (`ae44f2a`):** after the clear, `/cross` showed "If it cleared now"
+    and "1 active" although the bids had been claimed (`claim()` leaves tick totals and `activeBids` unchanged). The
+    page now shows the chain's result and each claimed bid's amounts.
+  - **Lighthouse on `/` (local, headless Playwright Chromium, commit `d684aed`):** desktop 100 / 100 / 100 / 100;
+    mobile behind a gzip server, performance 75 / 82 / 91 over three runs (spread follows total blocking time), the
+    other three categories 100. Criterion 3 is met on the desktop preset; the owner adds PageSpeed Insights on the
+    Vercel preview.
+- **Follow-up:** O-17.
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
@@ -305,13 +417,13 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | | F01 Validation spike | Weekend-gap data and the pre-registered verdict (DISCUSS) | merged (PR #1) |
 | 1. Data and model | F02 Data pipeline | `py/` project, one versioned dataset, the closure schedule | merged (PR #2); fix `fix-pending-closure` merged (PR #4) |
 | | F03 Gap band model | Conformal band, calibration report, params and vectors | merged (PR #3) |
-| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | in build |
-| | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | spec |
-| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | in build |
-| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | in build |
-| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | built (D-025), awaiting review |
-| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | built (D-026): three testnet runs EXACT, awaiting review |
-| | F10 Dashboard | Static site on Vercel's free tier | spec |
+| 2. On-chain core | F04 Band registry, oracle, replay feed | Schedule-driven phases, bands via CRE reports | merged (PR #5) |
+| | F05 Market and risk mode | Aave-V4-mirror market, fork-proven maths, risk mode | merged (PR #6) |
+| | F06 Opening cross | Uniform-price batch for reopen liquidations, CRE keeper | merged (PR #7) |
+| 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | merged (PR #8); fix `fix-snapshot-calendar` merged (PR #9) |
+| 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | merged (PR #10) |
+| 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | merged (PR #11) |
+| | F10 Dashboard | Static site on Vercel's free tier | built (D-027), awaiting review |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
 ## Open
@@ -332,4 +444,9 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 - O-16 · 2026-12-17 · The CRE CLI is pinned at v1.42.0 (every F07/F09 result and the upfront-fee source read are at
   that version); v1.43.0 exists. Update in a separate step with a check: `selftest 85/85 28/28`, the dry runs, and a
   re-read of the gas-limit and fee rules (`WriteReport`, go-ethereum `bind`) at the new version's pinned modules.
+- O-17 · 2026-12-18 · The demo runner cannot resume a window after a CRE failure (from D-027). In F10's acceptance
+  window, a CRE API outage at the late band abandoned window 90000005. After a reset, a fresh window needed a new
+  fund round. Options, undecided: resume an existing window from the chain's state (the bands and steps already
+  landed); retry CRE calls with backoff up to the next checkpoint's deadline; or accept abandoning and document the
+  cost. Any change needs its own tests against the Anvil dry run.
 - New questions get a new O-number here and are settled before the spec that needs them.
