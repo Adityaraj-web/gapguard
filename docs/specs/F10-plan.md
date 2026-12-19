@@ -1,7 +1,7 @@
 # F10 — Dashboard: build plan
 
 Spec `docs/specs/F10.md`. Decisions D-006, D-009, D-014, D-017, D-019, D-022, D-025, D-026, O-12. Written 2026-12-17 in
-plan mode; **approved 2026-12-17 with the owner's answers Q1–Q8 and amendments A1–A2 (§13)**, which override the body
+plan mode; **approved 2026-12-17 with the owner's answers Q1–Q8 and amendments A1–A10 (§13; A3–A8 labelled there on 2026-12-19)**, which override the body
 where they differ. Branch `f10-dashboard`.
 
 ## 0. Context
@@ -490,6 +490,46 @@ These override the body above where they differ.
 - Round down, never to nearest. Show 4 decimals.
 - The "liquidatable" status comes from the raw value (`hf < 1e18`), never from the formatted string.
 - Test: 0.99999 → "0.9999" plus "liquidatable".
+
+**A3–A8** (owner's plan approval, 2026-12-17; this file did not record their labels until 2026-12-19). Where each
+was applied, and any gap, as found on 2026-12-19:
+- **A3. Token labels read on chain** (MockUSDC symbol and name, faucet TSLA/AMZN); nothing hardcoded.
+  - Applied: MockUSDC `symbol()` and `decimals()` in the pinned multicall (`web/src/lib/reads.ts`), used on `/market`,
+    `/cross` and the mint button.
+  - **Gaps:**
+    - MockUSDC `name()` is not read.
+    - The pages fall back to the literal "gtUSDC" when the symbol read fails.
+    - TSLA/AMZN come from the `stocks` keys of `deployments/robinhood-testnet.json` (via `src/generated/`), not from
+      the faucet tokens' `symbol()`.
+  - Not changed in F10.
+- **A4. Run folders handled with git:** a clean tree before, outputs moved, F09's files restored, `git status` before
+  and after.
+  - Applied: §7 steps 5 and 8 (`mv` of the F09 run folder and back), and A1 step 4 (`git checkout --` restores
+    `py/demo/runs/anvil/deploy/` and `2025-04-04/`).
+  - The rehearsal output that first landed under `py/demo/runs/anvil/` was moved to `py/demo/runs/f10/` (commit
+    `d5a800d`).
+  - **Gap:** neither runbook writes `git status` before and after as an explicit step.
+- **A5. Recovery runbook for a missed withdraw or a stopped run.**
+  - Applied: §7 has one line for a missed withdraw ("the run stops; relabel as an acceptance run"). The stopped-run
+    recovery actually used for window 90000005 (fund again, `budget --live`, a fresh window) is recorded after the
+    fact in `docs/DEMO.md`, "Fund and budget before the rerun".
+  - **Gap:** no step-by-step recovery runbook was written in advance.
+  - The runner's inability to resume is O-17.
+- **A6. The idle state reads well for later visitors:** the last window's bands, clearing, fills and surplus, labelled
+  "last window, ended …".
+  - Applied:
+    - `lib/schedule.ts` (disabled reason "the last window … ended …");
+    - `/weekend` ("Showing the last window N, which ended …" plus the "last window N" strip, `lib/gapstrip.ts`);
+    - `/cross` (the last window's crosses, the chain's clearing result and each claimed bid's amounts, `ae44f2a`);
+    - the bid form ("last window N").
+- **A7. Funding the browser wallet:** the faucet first; `cast send` from `gapguard-dev` only as an alternative.
+  - Applied: §7 step 3.
+- **A8. Diagnostic (a):** a gentle rate-limit ramp that stops at the first 429, and no RPC URL but the public one in
+  any committed file or log.
+  - Applied: `py/scripts/diag_f10_public_rpc.py` (sequential `eth_blockNumber` for 3 s per rate, stopping at the
+    first 429; no `.env` read; output in gitignored `py/data/raw/diag/`).
+  - `web/test/unit/source-scan.test.ts` allows only `https://rpc.testnet.chain.robinhood.com` and rejects
+    provider hosts. `test:out` scans `out/` for Alchemy hosts and the RPC env-var names.
 
 **Checkpoint 1 instructions (2026-12-17, after step 1).**
 - **Pins:** TypeScript 5.9.3 and viem 2.58.10 (the same as `cre/`). Next 16.5.3, React 19.3.1, Tailwind 4.3.5 and

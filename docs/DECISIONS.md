@@ -310,10 +310,33 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   - Q6 a small architecture SVG (`ArchitectureFigure`, `web/public/architecture.svg` for F11).
   - Q7 an offline env-leak check, `py/scripts/diag_f10_env_leak.py`, that prints only PASS/FAIL and counts.
   - Q8 no RPC but the public one without asking the owner.
-- **Amendments** (the plan labels A1, A2, A9 and A10; the checkpoint-1 instructions are unnumbered; there is no
-  A3–A8):
+- **Amendments A1–A10** (owner, 2026-12-17; A3–A8 were given at plan approval and added to F10-plan §13 with their
+  labels on 2026-12-19, with where each was applied):
   - A1 rehearse option A on Anvil first, after an id/count audit (result below).
   - A2 health factors rounded down to 4 decimals; "liquidatable" from the raw value (`hf < 1e18`).
+  - A3 token labels read on chain, nothing hardcoded.
+    - Applied: MockUSDC `symbol()`/`decimals()` (`web/src/lib/reads.ts`).
+    - **Gaps, not changed in F10:**
+      - MockUSDC `name()` is not read.
+      - The pages fall back to "gtUSDC" when the symbol read fails.
+      - TSLA/AMZN labels come from the deployments file, not the faucet tokens' `symbol()`.
+  - A4 run folders handled with git.
+    - Applied: F10-plan §7 steps 5 and 8 `mv`; A1 step 4 `git checkout --` restores F09's Anvil files; the rehearsal
+      moved to `py/demo/runs/f10/` (`d5a800d`).
+    - **Gap:** `git status` before and after is not an explicit runbook step.
+  - A5 recovery runbook for a missed withdraw or a stopped run.
+    - Applied: a one-line rule for a missed withdraw (F10-plan §7). The 90000005 recovery is recorded after the fact
+      (DEMO.md, "Fund and budget before the rerun").
+    - **Gap:** no step-by-step runbook was written in advance (O-17).
+  - A6 the idle state reads well.
+    - Applied: the last window's bands, clearing, fills and surplus, labelled "last window N … ended …", on
+      `/weekend`, `/cross` and the bid form (`lib/schedule.ts`, `lib/gapstrip.ts`, `ae44f2a`).
+  - A7 browser wallet funded from the faucet first, `cast send` from `gapguard-dev` only as an alternative.
+    - Applied: F10-plan §7 step 3.
+  - A8 diagnostic (a) ramps gently and stops at the first 429; no RPC URL but the public one in committed files or
+    logs.
+    - Applied: `py/scripts/diag_f10_public_rpc.py` (no `.env` read, gitignored output).
+    - The source scan allows only the public RPC; `test:out` scans `out/` for provider hosts.
   - Checkpoint 1: exact pins (TypeScript 5.9.3, viem 2.58.10, Next 16.5.3, React 19.3.1, Tailwind 4.3.5, vitest
     5.1.2, `package-lock.json` committed); every `cast call --block N` within ≈ 20 min of N (the public RPC is not an
     archive node, CONTEXT); polling never overlaps and a failed refresh keeps the last good values, labelled with their
