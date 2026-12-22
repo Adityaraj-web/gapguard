@@ -9,13 +9,16 @@ import { Hash } from "@/components/note/Noted";
 
 export const metadata: Metadata = { title: "Method" };
 
-const blob = (p: string) => `${REPO_URL}/blob/main/${p}`;
+// F03's files are rewritten by every weekly refit; the band numbers here are those of the replay's pinned data manifest
+// (1dc48c30…). So those files link to the commit that holds that data, not to main. test:out checks the commit.
+const F08_DATA_COMMIT = "88b9d5f";
+const blob = (p: string, ref = "main") => `${REPO_URL}/blob/${ref}/${p}`;
 const h = parseHeadline(HEADLINE_JSON);
 
 // Footnotes: each part's heading points at the documents it summarises; the number of closures in the band test has
 // its own source. That number is F03's band_params.json fallback.n_closures (653 on data manifest 1dc48c30…), the
 // same closures as the replay's headline.json n_closures. It is rendered from headline.json (the only one of the two
-// files the site carries) and test:out checks it equals band_params.json on the same manifest. "651" was F03's count
+// files the site carries) and test:out checks it equals band_params.json at F08_DATA_COMMIT. "651" was F03's count
 // before the 2026-12-07 refit (stale wording, owner review 2026-12-19).
 const SRC = { band: 1, n: 2, risk: 3, cross: 4, evidence: 5 } as const;
 
@@ -24,10 +27,12 @@ interface Doc {
   name: string;
   what: string;
   main: [string, string];
+  /** Commit the main link points at, if not main. */
+  at?: string;
   more: [string, string][];
 }
 const DOCS: Doc[] = [
-  { n: SRC.band, name: "How the band is sized and tested", what: "F03 band model", main: ["REPORT.md on GitHub", "py/results/f03/REPORT.md"], more: [["F03 spec", "docs/specs/F03.md"], ["F04 spec (the registry)", "docs/specs/F04.md"]] },
+  { n: SRC.band, name: "How the band is sized and tested", what: "F03 band model", main: ["REPORT.md on GitHub", "py/results/f03/REPORT.md"], at: F08_DATA_COMMIT, more: [["F03 spec", "docs/specs/F03.md"], ["F04 spec (the registry)", "docs/specs/F04.md"]] },
   { n: SRC.risk, name: "Risk mode", what: "F05 market", main: ["the F05 spec on GitHub", "docs/specs/F05.md"], more: [["Aave V4 liquidation notes", "docs/notes/aave-v4-liquidation.md"]] },
   { n: SRC.cross, name: "The opening cross", what: "F06 cross and F07 keeper", main: ["the opening-cross notes on GitHub", "docs/notes/opening-cross.md"], more: [["F06 spec", "docs/specs/F06.md"], ["F07 workflow", "cre/README.md"]] },
   { n: SRC.evidence, name: "What has been tested", what: "F08 replay and the F09/F10 testnet runs", main: ["the F08 report on GitHub", "py/results/f08/REPORT.md"], more: [["Testnet demo", "docs/DEMO.md"], ["Decisions", "docs/DECISIONS.md"]] },
@@ -120,7 +125,7 @@ export default function Page() {
             ))}
             <li id={`src-${SRC.n}`}>
               <span className="src-name">Closures in the band test.</span> F03 band parameters, the fallback band&apos;s
-              closure count · <a href={blob("py/params/band_params.json")}>band_params.json on GitHub</a>
+              closure count · <a href={blob("py/params/band_params.json", F08_DATA_COMMIT)}>band_params.json on GitHub</a>
               <details>
                 <summary>Verification details</summary>
                 <dl>
@@ -149,7 +154,7 @@ export default function Page() {
 function DocItem({ d }: { d: Doc }) {
   return (
     <li id={`src-${d.n}`}>
-      <span className="src-name">{d.name}.</span> {d.what} · <a href={blob(d.main[1])}>{d.main[0]}</a>
+      <span className="src-name">{d.name}.</span> {d.what} · <a href={blob(d.main[1], d.at)}>{d.main[0]}</a>
       <details>
         <summary>More documents</summary>
         <dl>

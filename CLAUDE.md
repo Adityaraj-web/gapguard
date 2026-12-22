@@ -251,3 +251,8 @@ F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a la
   75 / 82 / 91, others 100. Tests: forge 301, bun 235, py 938, spike 84, web 239 unit + 32 test:out.
   Awaiting owner review; PR text in `/tmp/pr-f10.md` (not committed). Owner: Vercel preview + PageSpeed Insights,
   env-leak check on the final build.
+- 2026-12-22 — fix on `fix-test-latest-closure`: closure 2026-12-18_21 broke two tests that assumed F08's data is the
+  latest: py `test_depth_curves_load` (fixed date) and web `test:out` `/method` (F03's live closure count 654 = F08's
+  653). Both now derive the expectation from committed data. `/method` links `band_params.json` and F03's `REPORT.md` at
+  F08's data commit `88b9d5f` (`F08_DATA_COMMIT`), not `main`. No data, params or results changed. F08's pin holds:
+  `gg replay run|check|report` refuse any manifest but `1dc48c30…` (`replay/inputs.py` `load_dataset`).

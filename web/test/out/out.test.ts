@@ -7,6 +7,7 @@
 //     no raw field name is visible outside the Sources list.
 //  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
 //     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -186,19 +187,53 @@ describe("every page is set as the note: masthead, footnotes that resolve, the t
       expect(html).toContain('<body class="rn ');
     });
   }
-  it("/method: the closures in the band test are F03's fallback.n_closures, on the replay's manifest; no stale 651", () => {
+  it("/method: the closures in the band test are F03's on the replay's manifest, also after a weekly refit; no stale 651", () => {
     const html = readFileSync(join(OUT, "method/index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
     const bp = JSON.parse(readFileSync(join(REPO, "py/params/band_params.json"), "utf8"));
     const J = JSON.parse(HEADLINE_JSON);
     const m = html.match(/<data value="(\d+)" data-src="band_params\.fallback\.n_closures"[^>]*>(\d+)<\/data><sup class="fn"><a href="#(src-\d+)"/);
     expect(m).not.toBeNull();
-    expect(Number(m![1])).toBe(bp.fallback.n_closures);
-    expect(Number(m![2])).toBe(bp.fallback.n_closures);
-    expect(bp.data_manifest_sha256).toBe(J.data_manifest_sha256);
-    expect(bp.fallback.n_closures).toBe(J.n_closures);
+    expect(Number(m![1])).toBe(J.n_closures);
+    expect(Number(m![2])).toBe(J.n_closures);
+    // F03 is refitted every week, the replay stays on its pinned manifest. So check the number on that manifest:
+    // F03 was fitted on it (runs.jsonl), and the replay's closures are exactly F03's gaps up to its last closure.
+    const text = (p: string) => readFileSync(join(REPO, p), "utf8").trim().split("\n");
+    const closures = (p: string) => {
+      const [head, ...rows] = text(p).map((l) => l.split(","));
+      const [ci, gi] = [head!.indexOf("closure_id"), head!.indexOf("g")];
+      expect(ci).toBeGreaterThanOrEqual(0);
+      return [...new Set(rows.filter((r) => gi < 0 || r[gi] !== "").map((r) => r[ci]!))].sort();
+    };
+    const fits = text("py/results/f03/runs.jsonl").map((l) => JSON.parse(l).manifest_sha256);
+    expect(fits).toContain(J.data_manifest_sha256);
+    const replay = closures(`py/results/f08/runs/${J.primary_run_id}.csv`);
+    const gaps = closures("py/data/gaps.csv");
+    expect(replay.length).toBe(J.n_closures);
+    expect(gaps.filter((c) => c <= replay.at(-1)!)).toEqual(replay);
+    // The current fit: on its own manifest, which is the committed data, and never fewer closures than the replay.
+    expect(bp.data_manifest_sha256).toBe(createHash("sha256").update(readFileSync(join(REPO, "py/data/manifest.json"))).digest("hex"));
+    expect(fits).toContain(bp.data_manifest_sha256);
+    expect(bp.fallback.n_closures).toBe(gaps.length);
+    expect(bp.fallback.n_closures).toBeGreaterThanOrEqual(J.n_closures);
+    if (bp.data_manifest_sha256 === J.data_manifest_sha256) expect(bp.fallback.n_closures).toBe(J.n_closures);
     const src = html.match(new RegExp(`<li id="${m![3]}">([\\s\\S]*?)</li>`));
     expect(textOf(src![1])).toContain("band_params.json");
     expect(textOf(html)).not.toMatch(/\b651\b/);
+    // The linked files are the ones on the replay's manifest: read them at the linked commit.
+    const linked = (path: string) => {
+      const l = html.match(new RegExp(`href="https://github\\.com/Adityaraj-web/gapguard/blob/([0-9a-f]{7,40})/${path.replaceAll(".", "\\.")}"`));
+      expect(l, `${path}: permalink`).not.toBeNull();
+      return execFileSync("git", ["show", `${l![1]}:${path}`], { cwd: REPO, encoding: "utf8" });
+    };
+    const pinned = JSON.parse(linked("py/params/band_params.json"));
+    expect(pinned.data_manifest_sha256).toBe(J.data_manifest_sha256);
+    expect(pinned.fallback.n_closures).toBe(J.n_closures);
+    expect(src![1]).toMatch(/\/blob\/[0-9a-f]{7,40}\/py\/params\/band_params\.json"/);
+    expect(linked("py/results/f03/REPORT.md")).toContain(`all ${J.n_closures} closures`);
+  });
+  it("no page links to a weekly-changing file on main", () => {
+    const weekly = /\/blob\/main\/(py\/(data|params|results\/f03)|research\/spike\/data|cre\/gapguard-workflow\/generated)\//;
+    for (const f of walk(OUT).filter((f) => f.endsWith(".html"))) expect(readFileSync(f, "utf8"), f).not.toMatch(weekly);
   });
 });
 

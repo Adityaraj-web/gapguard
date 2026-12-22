@@ -124,12 +124,26 @@ def test_b7_missing_depth_reported():
         IN.point_curves("pre_resume", "1999-01-01_x")
 
 
+def expected_latest_post_open() -> str:
+    """From the committed data, by time and not by id order: the closure in closures.csv with the latest resume that
+    has a post_open point in depth.csv. It must also be the closure of the last post_open block."""
+    d = pd.read_csv(IN.paths.DATA / "depth.csv")
+    d = d[d.point == "post_open"]
+    cl = pd.read_csv(IN.paths.DATA / "closures.csv")
+    assert set(d.closure_id) <= set(cl.closure_id)
+    cl = cl[cl.closure_id.isin(d.closure_id)]
+    c = cl.loc[pd.to_datetime(cl.resume_utc, utc=True).idxmax(), "closure_id"]
+    assert c == d.loc[pd.to_datetime(d.block_ts, utc=True).idxmax(), "closure_id"]
+    return c
+
+
 def test_depth_curves_load():
     for name in ("latest_pre_resume", "median", "worst_250k"):
         cs = IN.summary_curves(name)
         assert set(cs) == set(TICKERS) and all(len(c.xs) == 9 for c in cs.values())
     c, po = IN.latest_post_open()
-    assert c == "2026-12-11_2026-12-14" and set(po) == set(TICKERS)
+    assert c == expected_latest_post_open() and set(po) == set(TICKERS)
+    assert c >= "2026-12-11_2026-12-14"      # F08's pinned latest: weekly data only ever moves it forward
     assert all(v.ref_price for v in IN.summary_curves("latest_pre_resume").values())
 
 
