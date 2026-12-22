@@ -7,6 +7,7 @@
 //     no raw field name is visible outside the Sources list.
 //  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
 //     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -218,6 +219,21 @@ describe("every page is set as the note: masthead, footnotes that resolve, the t
     const src = html.match(new RegExp(`<li id="${m![3]}">([\\s\\S]*?)</li>`));
     expect(textOf(src![1])).toContain("band_params.json");
     expect(textOf(html)).not.toMatch(/\b651\b/);
+    // The linked files are the ones on the replay's manifest: read them at the linked commit.
+    const linked = (path: string) => {
+      const l = html.match(new RegExp(`href="https://github\\.com/Adityaraj-web/gapguard/blob/([0-9a-f]{7,40})/${path.replaceAll(".", "\\.")}"`));
+      expect(l, `${path}: permalink`).not.toBeNull();
+      return execFileSync("git", ["show", `${l![1]}:${path}`], { cwd: REPO, encoding: "utf8" });
+    };
+    const pinned = JSON.parse(linked("py/params/band_params.json"));
+    expect(pinned.data_manifest_sha256).toBe(J.data_manifest_sha256);
+    expect(pinned.fallback.n_closures).toBe(J.n_closures);
+    expect(src![1]).toMatch(/\/blob\/[0-9a-f]{7,40}\/py\/params\/band_params\.json"/);
+    expect(linked("py/results/f03/REPORT.md")).toContain(`all ${J.n_closures} closures`);
+  });
+  it("no page links to a weekly-changing file on main", () => {
+    const weekly = /\/blob\/main\/(py\/(data|params|results\/f03)|research\/spike\/data|cre\/gapguard-workflow\/generated)\//;
+    for (const f of walk(OUT).filter((f) => f.endsWith(".html"))) expect(readFileSync(f, "utf8"), f).not.toMatch(weekly);
   });
 });
 
