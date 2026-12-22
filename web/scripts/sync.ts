@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MODE } from "../src/lib/cross.ts";
 import { missingFields } from "../src/lib/headline-schema.ts";
 import type { F08Row, SimConst, SimCross } from "../src/lib/simtypes.ts";
 import { big, literal, parseExact, small } from "./ints.ts";
@@ -219,14 +220,29 @@ function simulatorTs(): string {
     if (i < 0 || r[i] === "") throw new Error(`F08 run CSV: ${c}`);
     return r[i];
   };
+  // H11: why crosses had no bid. F08's report splits all of them into floor-blocked, under the minimum bid and other. So
+  // with other = 0 and none of this closure's floor-blocked, its crosses without a bid were under the minimum; when every
+  // other cross sold all it had (mode PRO_RATA, BETWEEN or EXACT), what stayed unsold is theirs. Anything else throws.
+  const split = /Floor above P_resume: \d+ .*under the 10-USDC minimum bid: \d+ .*; other: (\d+) /.exec(src("py/results/f08/REPORT.md"));
+  const underMinBid = (scenario: string, r: string[], modes: Record<string, number>): number | null => {
+    const m = Object.values(modes);
+    if (!m.includes(MODE.NO_DEMAND) || Number(col(r, "floor_blocked_crosses")) === m.length) return null;
+    const unsold = Number(col(r, "cross_supply_usd")) - Number(col(r, "cross_sold_usd"));
+    const whole = m.every((x) => ([MODE.NO_DEMAND, MODE.PRO_RATA, MODE.BETWEEN, MODE.EXACT] as number[]).includes(x));
+    if (split?.[1] !== "0" || Number(col(r, "floor_blocked_crosses")) !== 0 || !whole || unsold * 1e6 >= Number(consts.minBidBudget))
+      throw new Error(`F08 ${scenario}: cannot derive why crosses had no bid`);
+    return unsold;
+  };
   const f08: Record<string, F08Row> = {};
   for (const scenario of ["2020-03-13", "2025-04-04"]) {
     const r = rows.filter((x) => col(x, "closure_id").startsWith(`${scenario}_`) && col(x, "world") === "gg");
     if (r.length !== 1) throw new Error(`F08 run CSV: ${r.length} gg rows for ${scenario}`);
+    const modes = Object.fromEntries(col(r[0], "modes").split(";").map((m) => [m.split(":")[0], Number(m.split(":")[1])]));
     f08[scenario] = {
+      underMinBidUsd: underMinBid(scenario, r[0], modes),
       crosses: Number(col(r[0], "crosses")), floorBlocked: Number(col(r[0], "floor_blocked_crosses")),
       offeredUsd: Number(col(r[0], "cross_supply_usd")), soldUsd: Number(col(r[0], "cross_sold_usd")),
-      modes: Object.fromEntries(col(r[0], "modes").split(";").map((m) => [m.split(":")[0], Number(m.split(":")[1])])),
+      modes,
     };
   }
   return (

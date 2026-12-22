@@ -237,6 +237,7 @@ export const SIM_CROSSES: readonly SimCross[] = [
 export const SIM_F08_RUN = "c037b1e82e18";
 export const SIM_F08: Readonly<Record<string, F08Row>> = {
  "2020-03-13": {
+  "underMinBidUsd": null,
   "crosses": 7,
   "floorBlocked": 7,
   "offeredUsd": 36114.71236999697,
@@ -252,6 +253,7 @@ export const SIM_F08: Readonly<Record<string, F08Row>> = {
   }
  },
  "2025-04-04": {
+  "underMinBidUsd": 0.23210018340822103,
   "crosses": 3,
   "floorBlocked": 0,
   "offeredUsd": 147.62081958434572,

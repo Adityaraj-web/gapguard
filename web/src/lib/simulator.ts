@@ -159,7 +159,8 @@ export const USDC = "test USDC";
 
 // ---------------------------------------------------------------- quick picks (H4)
 export interface Pick {
-  id: "floor" | "reopened" | "beat";
+  /** Its reasons; two when both give the same price (H12). */
+  ids: ("floor" | "reopened" | "beat")[];
   label: string;
   tick: number | null;
   /** Why the pick is disabled (tick null). */
@@ -167,16 +168,20 @@ export interface Pick {
 }
 export function quickPicks(c: SimCross, book: Book): Pick[] {
   const { floor, tickSize } = c.observed;
-  const picks: Pick[] = [{ id: "floor", label: "the floor", tick: 0, reason: null }];
+  const picks: Pick[] = [{ ids: ["floor"], label: "the floor", tick: 0, reason: null }];
   const t = c.resume < floor ? null : minTickFor(floor, tickSize, c.resume);
   picks.push(
     t === null
-      ? { id: "reopened", label: "at the reopened price", tick: null, reason: `The reopened price, ${usd8(c.resume)}, is below the floor, ${usd8(floor)}, so no bid can be placed there.` }
-      : { id: "reopened", label: "just above the reopened price", tick: Math.min(t, TOP_TICK), reason: null },
+      ? { ids: ["reopened"], label: "at the reopened price", tick: null, reason: `The reopened price, ${usd8(c.resume)}, is below the floor, ${usd8(floor)}, so no bid can be placed there.` }
+      : { ids: ["reopened"], label: "just above the reopened price", tick: Math.min(t, TOP_TICK), reason: null },
   );
   if (book.modelOn && c.modelBids.length > 0) {
     const best = Math.max(...c.modelBids.map((b) => b.tick));
-    if (best < TOP_TICK) picks.push({ id: "beat", label: "beat the model by one tick", tick: best + 1, reason: null });
+    const same = picks.find((p) => p.tick === best + 1);
+    if (same) {
+      same.ids.push("beat");
+      same.label += ", one tick above the model";
+    } else if (best < TOP_TICK) picks.push({ ids: ["beat"], label: "beat the model by one tick", tick: best + 1, reason: null });
   }
   return picks;
 }

@@ -198,7 +198,7 @@ function ModelBids({ c, on, send }: { c: SimCross; on: boolean; send: (a: Action
 
 function Form({ c, book, send }: { c: SimCross; book: Book; send: (a: Action) => void }) {
   const picks = quickPicks(c, book);
-  const first = picks.find((p) => p.id === "reopened" && p.tick !== null)?.tick ?? 0;
+  const first = picks.find((p) => p.ids.includes("reopened") && p.tick !== null)?.tick ?? 0;
   const [price, setPrice] = useState(() => plain(priceAt(c, first), 8));
   const [last, setLast] = useState(first); // the last valid tick: where the tick buttons start from
   const [budget, setBudget] = useState("100");
@@ -272,7 +272,7 @@ function Form({ c, book, send }: { c: SimCross; book: Book; send: (a: Action) =>
         <div className="row" role="group" aria-label="Quick prices">
           {picks.map((p) => (
             <button
-              key={p.id} type="button" className="btn small" disabled={p.tick === null} aria-describedby={p.tick === null ? "sim-pick-why" : undefined}
+              key={p.ids[0]} type="button" className="btn small" disabled={p.tick === null} aria-describedby={p.tick === null ? "sim-pick-why" : undefined}
               onClick={() => p.tick !== null && pick(p.tick)}
             >
               {p.label}
@@ -476,10 +476,10 @@ function Comparison({ c, sim, book }: { c: SimCross; sim: Sim; book: Book }) {
           {fields
             .filter((f) => MAIN.has(`${f.group} ${f.key}`))
             .map((f) => (
-              <tr key={`${f.group} ${f.role} ${f.key}`} className={f.equal ? undefined : "differs"}>
+              <tr key={`${f.group} ${f.role} ${f.key}`} data-differs={f.equal ? undefined : ""}>
                 <td>
                   {nameOf(f)}
-                  {f.equal ? "" : " (differs)"}
+                  {f.equal ? null : <span className="differs"> differs</span>}
                 </td>
                 <td className="r" data-label="Simulation">
                   {f.sim === null ? none : <Shown f={f} v={f.sim} asset={c.asset} />}
@@ -503,8 +503,11 @@ function Comparison({ c, sim, book }: { c: SimCross; sim: Sim; book: Book }) {
           </thead>
           <tbody>
             {fields.map((f) => (
-              <tr key={`${f.group} ${f.role} ${f.key}`} className={f.equal ? undefined : "differs"}>
-                <td>{nameOf(f)}</td>
+              <tr key={`${f.group} ${f.role} ${f.key}`} data-differs={f.equal ? undefined : ""}>
+                <td>
+                  {nameOf(f)}
+                  {f.equal ? null : <span className="differs"> differs</span>}
+                </td>
                 <td className="r x num" data-label="Simulation">
                   {f.sim === null ? none : f.sim.toString()}
                 </td>
@@ -522,7 +525,10 @@ function Comparison({ c, sim, book }: { c: SimCross; sim: Sim; book: Book }) {
   );
 }
 
-const usd2 = (x: number) => `$${intGroup(Math.trunc(x))}${x.toFixed(2).slice(-3)}`;
+const usd2 = (x: number) => {
+  const [w, f] = x.toFixed(2).split(".");
+  return `$${intGroup(Number(w))}.${f}`;
+};
 function F08({ scenario }: { scenario: Scenario }) {
   const r = SIM_F08[scenario];
   const by = (m: number) => Object.entries(r.modes).filter(([, x]) => x === m).map(([t]) => t);
@@ -540,6 +546,8 @@ function F08({ scenario }: { scenario: Scenario }) {
         {r.floorBlocked === r.crosses
           ? `All ${r.crosses} were blocked by a floor above the reopened price.`
           : `${bought.join(", ")} sold; ${by(MODE.NO_DEMAND).join(" and ")} had no bid.`}
+        {r.underMinBidUsd !== null &&
+          ` The collateral of ${by(MODE.NO_DEMAND).join(" and ")} was worth only ${usd2(r.underMinBidUsd)} in total, less than the smallest bid the contract takes (${cut(K.minBidBudget, 6, 0, "USDC")}).`}
       </p>
     </section>
   );

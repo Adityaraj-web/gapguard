@@ -101,6 +101,10 @@
   {
    "source": "py/results/f08/runs/c037b1e82e18.csv",
    "sha256": "783ae35710854bc1a126f7964f2f31f0302c754432a3842e017b14ab51c37494"
+  },
+  {
+   "source": "py/results/f08/REPORT.md",
+   "sha256": "9deb86d59be66f13a8ef3105117258b32fdbc49441aa217f06bddb374abfb4cb"
   }
  ]
 }

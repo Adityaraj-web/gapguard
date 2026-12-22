@@ -78,6 +78,8 @@ export interface F08Row {
   floorBlocked: number;
   offeredUsd: number;
   soldUsd: number;
+  /** Collateral of the crosses without a bid, worth less than the smallest bid allowed; null when that is not why. */
+  underMinBidUsd: number | null;
   /** Clearing mode per token, as the CSV has it. */
   modes: Readonly<Record<string, number>>;
 }

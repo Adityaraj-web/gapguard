@@ -461,4 +461,4 @@ a.plain {
 .rn .hint { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-small); }
 .rn .verdict { font-family: var(--serif); font-size: var(--fs-lead); line-height: 1.4; margin: 0 0 18px; }
 .rn .tbl td.x { overflow-wrap: anywhere; white-space: normal; }
-.rn .tbl tr.differs td { font-weight: 600; }
+.rn .tbl .differs { font-size: var(--fs-small); color: var(--ink-2); }

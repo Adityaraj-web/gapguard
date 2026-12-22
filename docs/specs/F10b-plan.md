@@ -329,6 +329,10 @@ mobile against its own "before" (H7). Q6 the new pages stand second and third in
 | H8 | Browser check: also W2, its tiny returned amounts read "less than 0.0001 TSLA"; on 2020-03-13 the reopened-price pick is disabled with its reason and "beat the model" is hidden | Verification 3 (step 2) |
 | H9 | Two more screenshots, 2020-03-13 TSLA with W1's bid at 1280 and 375 px, light, showing the premium sentence and the O-12 text beside the result; 10 in all | §11, step 2 |
 | H10 | All suites before each of step 2's three commits; the script fails if any suite fails and reports each suite's result and count | §11, step 2 |
+| H11 | The F08 paragraph on 2025-04-04 says why AMZN and TSLA had no bid. Confirmed with a traced run on F08's code and pinned data (`939e238`): $0.1264 of AMZN and $0.1057 of TSLA, floor not above the reopened price, all demand dropped by the 10 USDC minimum; NVDA sold in full. The amount is derived in `sync.ts` | `web/scripts/sync.ts`, `Simulator.tsx` (before step 3) |
+| H12 | Two quick picks at the same price become one button naming both reasons | `quickPicks()` (before step 3) |
+| H13 | Rows that differ: normal weight, "differs" in small text, never colour alone; the sentence with the count stays | `Simulator.tsx` (before step 3) |
+| H14 | `/cross`: the loading placeholder's overflow and the bid table's outcome row, each reproduced first, markup and CSS only; no fault, no change; dropped first if time is short | own commit, step 5 |
 
 **Stop rule.** If a constant read from the chain differs from the source, or any exactness check fails, stop and show both
 values; choose neither and adjust nothing.

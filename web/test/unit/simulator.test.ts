@@ -70,16 +70,28 @@ describe("H4: quick picks", () => {
   });
   it("2025-04-04: the first tick at or above the reopened price, and one above the model's bid", () => {
     const p = quickPicks(T25, TESTNET_BOOK);
-    expect(p.map((x) => [x.id, x.tick])).toEqual([["floor", 0], ["reopened", 40], ["beat", 40]]);
+    expect(p.map((x) => [x.ids, x.tick])).toEqual([[["floor"], 0], [["reopened", "beat"], 40]]); // H12: one price, one button
+    expect(p[1].label).toBe("just above the reopened price, one tick above the model");
     expect(priceAt(T25, 40) >= T25.resume && priceAt(T25, 39) < T25.resume).toBe(true);
-    expect(quickPicks(T25, { modelOn: false, bids: [] }).map((x) => x.id)).toEqual(["floor", "reopened"]);
+    expect(quickPicks(T25, { modelOn: false, bids: [] }).map((x) => x.ids)).toEqual([["floor"], ["reopened"]]);
   });
   it("2020-03-13: the reopened price is below the floor, so the pick is off with its reason; no model bid to beat", () => {
     for (const a of ["TSLA", "AMZN"]) {
       const p = quickPicks(cross("2020-03-13", a), TESTNET_BOOK);
-      expect(p.map((x) => [x.id, x.tick])).toEqual([["floor", 0], ["reopened", null]]);
+      expect(p.map((x) => [x.ids, x.tick])).toEqual([[["floor"], 0], [["reopened"], null]]);
       expect(p[1].reason).toContain("below the floor");
     }
+  });
+});
+
+describe("H12: no two picks share a price", () => {
+  it("for every cross; different prices stay two buttons", () => {
+    for (const c of SIM_CROSSES) {
+      const ticks = quickPicks(c, TESTNET_BOOK).flatMap((p) => p.tick ?? []);
+      expect(new Set(ticks).size).toBe(ticks.length);
+    }
+    const apart = { ...T25, modelBids: [{ ...T25.modelBids[0], tick: 50 }] };
+    expect(quickPicks(apart, TESTNET_BOOK).map((x) => [x.ids, x.tick])).toEqual([[["floor"], 0], [["reopened"], 40], [["beat"], 51]]);
   });
 });
 

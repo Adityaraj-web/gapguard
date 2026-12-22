@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SIM_CONST as K, SIM_CROSSES, SIM_SNAPSHOT } from "@/generated/simulator";
+import { SIM_CONST as K, SIM_CROSSES, SIM_F08, SIM_SNAPSHOT } from "@/generated/simulator";
 import { small, parseExact } from "../../scripts/ints";
 
 const REPO = new URL("../../../", import.meta.url);
@@ -28,6 +28,16 @@ describe("where the simulator's numbers come from", () => {
     const m = JSON.parse(text("contracts/script/config/market.json")).collateral;
     const d = JSON.parse(text("deployments/robinhood-testnet.json")).marketConfig.collateral;
     for (const c of SIM_CROSSES) expect([m[c.asset].maxLiquidationBonus, d[c.asset].maxLiquidationBonus]).toEqual([Number(c.maxBonus), Number(c.maxBonus)]);
+  });
+  it("H11: what had no bid in F08's 2025-04-04 is the row's unsold collateral, under the smallest bid; 2020-03-13 was floor-blocked", () => {
+    const [head, ...rows] = text("py/results/f08/runs/c037b1e82e18.csv").trim().split("\n").map((l) => l.split(","));
+    const row = rows.find((r) => r[head.indexOf("closure_id")] === "2025-04-04_2025-04-07" && r[head.indexOf("world")] === "gg")!;
+    const v = SIM_F08["2025-04-04"].underMinBidUsd!;
+    expect(v).toBe(Number(row[head.indexOf("cross_supply_usd")]) - Number(row[head.indexOf("cross_sold_usd")]));
+    // the traced run on F08's code and pinned data (939e238): AMZN + TSLA
+    expect(v).toBeCloseTo(0.1264074603132915 + 0.1056927230949344, 12);
+    expect(v).toBeLessThan(Number(K.minBidBudget) / 1e6);
+    expect(SIM_F08["2020-03-13"].underMinBidUsd).toBeNull();
   });
   it("each clear is the run's own `cre clear`, one per asset; the prices are those of 12 December 2026", () => {
     for (const s of ["2020-03-13", "2025-04-04"]) {

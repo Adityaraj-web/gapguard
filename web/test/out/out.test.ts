@@ -149,6 +149,7 @@ describe("/simulator is complete without JavaScript and holds no chain code", ()
     expect(text).toContain("its gap is applied to prices of 12 December 2026.");
     expect(byId("closure-label")).toBe("This closure was chosen by a stated rule to show the clearing path, not as evidence.");
     expect(text).toContain("A different book: the same closure in the F08 replay");
+    expect(text).toContain("The collateral of AMZN and TSLA was worth only $0.23 in total, less than the smallest bid the contract takes (10 USDC).");
   });
   it("its scripts hold no RPC host and no eth_call; the control /cross holds both", () => {
     for (const s of ["rpc.testnet.chain.robinhood.com", "eth_call"]) {
