@@ -59,10 +59,10 @@ describe("module boundaries of the static pages", () => {
     for (const b of BANNED) expect(r.files.has(b), b).toBe(true);
     expect(r.packages.has("viem")).toBe(true);
   });
-  for (const page of ["components/note/Masthead.tsx"])
+  for (const page of ["app/simulator/page.tsx"])
     it(`${page} reaches none of them, nor viem, the ABIs or any package but React and Next`, () => {
       const r = reach(page);
-      expect(r.files.size).toBeGreaterThan(3);
+      expect(r.files.size).toBeGreaterThan(8);
       for (const b of [...BANNED, "config/chain.ts", "generated/abi.ts"]) expect(r.files.has(b), b).toBe(false);
       expect([...r.packages].filter((p) => !PACKAGES.has(p))).toEqual([]);
     });

@@ -127,6 +127,10 @@ a.plain {
 .rn .mast-nav a { color: var(--ink-2); padding: 6px 0; }
 .rn .mast-nav a:hover { color: var(--ink); }
 .rn .mast-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+/* between phone and desktop the page links take their own row, from the left (seven links, F10b) */
+@media (min-width: 640px) and (max-width: 1099px) {
+  .rn .mast-nav { margin-left: 0; flex-basis: 100%; }
+}
 @media (max-width: 639px) {
   .rn .mast-date { flex-basis: 100%; }
   .rn .mast-nav { margin-left: 0; flex-basis: 100%; column-gap: 16px; }
@@ -413,3 +417,48 @@ a.plain {
 @media (max-width: 639px) {
   .rn .strip-freeze { left: 0 !important; transform: none; }
 }
+
+/* ---- /simulator (F10b) ------------------------------------------------------------------------------------------- */
+.rn .honest { margin-top: 18px; display: grid; gap: 10px; max-width: 74ch; }
+.rn .honest p { margin: 0; }
+.rn .honest .lead { font-weight: 600; }
+.rn .choose { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 32px; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 14px 0; }
+.rn .choose fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.rn .choose legend { float: left; padding: 0; margin-right: 18px; line-height: 32px; color: var(--ink-2); }
+.rn .opt { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.rn .opt input { accent-color: var(--ink); width: 17px; height: 17px; margin: 0; flex: none; }
+.rn .choose + .note { margin-top: 18px; max-width: 74ch; }
+/* price lanes: one shared price axis, one lane per price, text beside or above its lane so it never scales or collides */
+.rn .lanes { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.rn .lane { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 13rem; column-gap: 20px; align-items: center; }
+.rn .lane .ln { color: var(--ink-2); }
+.rn .lane .lv { text-align: right; }
+.rn .lane svg { display: block; width: 100%; height: 34px; overflow: visible; }
+@media (max-width: 639px) {
+  .rn .lane { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }
+  .rn .lane svg { grid-column: 1 / -1; grid-row: 2; height: 26px; }
+}
+.rn .two { display: grid; gap: 48px; }
+.rn .two > * { min-width: 0; }
+@media (min-width: 1100px) {
+  .rn .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+}
+.rn .two .tbl .r { white-space: normal; }
+.rn .two .tbl tr.sub > td { color: var(--ink); }
+@media (max-width: 639px) {
+  .rn .tbl.stack.flat td { border-top: 0; } /* the stacked row already has its rule */
+}
+@media (min-width: 640px) {
+  .rn .two .tbl tr.sub { display: table-row; } /* .tbl .sub is a block, meant for text inside a cell */
+}
+.rn .bidlist { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.rn .bidlist li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--rule); min-height: 32px; }
+.rn .bidlist li:first-child { border-top: 0; }
+.rn .bidform { margin-top: 24px; display: grid; gap: 18px; }
+.rn .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.rn .bidform .btn.small { min-height: 34px; }
+.rn .err { margin: 6px 0 0; color: var(--neg); font-size: var(--fs-small); font-weight: 600; overflow-wrap: anywhere; }
+.rn .hint { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-small); }
+.rn .verdict { font-family: var(--serif); font-size: var(--fs-lead); line-height: 1.4; margin: 0 0 18px; }
+.rn .tbl td.x { overflow-wrap: anywhere; white-space: normal; }
+.rn .tbl tr.differs td { font-weight: 600; }
