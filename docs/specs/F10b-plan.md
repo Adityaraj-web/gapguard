@@ -326,6 +326,9 @@ mobile against its own "before" (H7). Q6 the new pages stand second and third in
 | H5 | At most 8 price and 6 budget decimals, refused and never rounded; an invalid entry changes nothing; text to bigint, no float | §5; `parseUnits()`, `checkBid()` (step 2) |
 | H6 | "This bid would pay X% more than the reopened price", in integers from the clearing price | §5, §10; `premium()` (step 2) |
 | H7 | Q5 is a deviation from spec criterion 6; the owner runs PageSpeed Insights (mobile) on the preview; the PR text has a line per page | Deviation 7, §9; `/tmp/pr-f10b.md` (step 5) |
+| H8 | Browser check: also W2, its tiny returned amounts read "less than 0.0001 TSLA"; on 2020-03-13 the reopened-price pick is disabled with its reason and "beat the model" is hidden | Verification 3 (step 2) |
+| H9 | Two more screenshots, 2020-03-13 TSLA with W1's bid at 1280 and 375 px, light, showing the premium sentence and the O-12 text beside the result; 10 in all | §11, step 2 |
+| H10 | All suites before each of step 2's three commits; the script fails if any suite fails and reports each suite's result and count | §11, step 2 |
 
 **Stop rule.** If a constant read from the chain differs from the source, or any exactness check fails, stop and show both
 values; choose neither and adjust nothing.
