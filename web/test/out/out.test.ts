@@ -187,6 +187,14 @@ describe("/timeline is complete without JavaScript", () => {
     expect([...html.matchAll(/<li id="step-(\d+)">/g)].map((m) => Number(m[1]))).toEqual([...Array(11).keys()]);
     expect([...html.matchAll(/phase <b>([a-z]+)<\/b>/g)].map((m) => m[1])).toEqual(["open", ...Array(4).fill("frozen"), ...Array(6).fill("reopening")]);
   });
+  it("the stepper shows the final state, and says its buttons need JavaScript", () => {
+    const at = html.indexOf('id="stepper"');
+    const panel = textOf(html.slice(at, html.indexOf("</section>", at)));
+    expect(at).toBeGreaterThan(-1);
+    expect(panel).toContain("Step 10 of 10");
+    expect(panel).toContain("The buttons need JavaScript. This is the final state; every step is in the list below.");
+    expect(panel).toContain("b1, 16.88 test USDC paid out");
+  });
   it("the labels and the closing check, from the run's files", () => {
     expect(text).toContain("This is a historical replay on testnet time; testnet values are not mainnet evidence.");
     expect(text).toContain("applied to prices of 12 December 2026.");

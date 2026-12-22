@@ -4,11 +4,11 @@ import { EXPLORER, REPO_URL } from "@/config/links";
 import { SIM_SNAPSHOT } from "@/generated/simulator";
 import { TL, TL_TXS } from "@/generated/timeline";
 import { windowStrip } from "@/lib/gapstrip";
-import { buildSteps, hms, PHASE_WORD, span, whatOf, windowOf, type Step, type Table } from "@/lib/timeline";
+import { buildSteps, hms, PHASE_WORD, span, viewsOf, whatOf, windowOf, type Step, type Table } from "@/lib/timeline";
 import { Fn } from "@/components/Num";
-import { GapStrip } from "@/components/note/GapStrip";
 import { Foot, Masthead } from "@/components/note/Masthead";
 import { TxLink } from "@/components/TxLink";
+import { Stepper } from "./Stepper";
 
 export const metadata: Metadata = {
   title: "Timeline",
@@ -110,10 +110,10 @@ export default function Page() {
             The window in time
             <Fn n={SRC.times} />
           </h2>
-          <GapStrip model={strip} id="gg-hatch-window" />
+          <Stepper views={viewsOf(TL, steps)} strip={strip} />
           <p className="after">
             Frozen at {hms(w.freezeStart)}, prices reopen from {hms(w.resumeAt)}, bidding closes at {hms(clearAt)}, the cross window ends at{" "}
-            {hms(w.crossEndsAt)}. A circle marks the start of each step. All times are block times in UTC.
+            {hms(w.crossEndsAt)}. A circle marks the start of each step; the filled one is the step shown. All times are block times in UTC.
           </p>
         </section>
 

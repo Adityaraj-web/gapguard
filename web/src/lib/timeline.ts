@@ -187,3 +187,50 @@ export function buildSteps(d: Tl, txs: readonly TlTx[]): Step[] {
     return { n, ...b, phase: phases[0], from: mine[0].time, to: mine.at(-1)!.time, txs: mine };
   });
 }
+
+// ---------------------------------------------------------------- the state so far (the stepper)
+export interface View {
+  n: number;
+  title: string;
+  text: string;
+  when: string;
+  /** What holds once the step is done: a name and its values. */
+  state: readonly { name: string; cells: readonly Cell[] }[];
+}
+
+/** The state after step n, from the same data as the steps. */
+export function stateAfter(d: Tl, n: number, phase: Phase): View["state"] {
+  const X = d.crosses;
+  const settled = ASSETS.flatMap((a) => X[a].settlements);
+  const owing = n < 8 ? d.seed.length : d.seed.length - settled.filter((s) => s.unpaid === 0n).length;
+  const latest: Checkpoint | null = n < 1 ? null : n < 4 ? "freeze" : "resume";
+  const each = (f: (a: Asset) => Cell[]) => ASSETS.flatMap(f);
+  const returned = settled.some((s) => s.returned > 0n);
+  return [
+    { name: "Phase", cells: [say(PHASE_WORD[phase])] },
+    ...ASSETS.map((a) => ({ name: `Band in force, ${a}`, cells: [latest ? range(d.bands[a][latest]) : say("none yet")] })),
+    { name: "Borrowers in debt", cells: [say(`${owing} of ${d.seed.length}`)] },
+    {
+      name: "Collateral for sale",
+      cells: n < 6 ? [say("none")] : n < 8 ? each((a) => [token(X[a].supply, a)]) : [say(returned ? "none: sold in part" : "none: all sold")],
+    },
+    {
+      name: "Bids",
+      cells:
+        n < 7
+          ? [say(n >= 2 && d.frozenBid.withdrawn ? "none: one was withdrawn" : "none")]
+          : each((a) => X[a].bids.map((b) => ({ ...usdc(n < 8 ? b.budget : b.spent), t: `${a}, ${usdc(n < 8 ? b.budget : b.spent).t} ${n < 8 ? "offered" : n < 9 ? "spent, to collect" : "spent, collected"}` }))),
+    },
+    { name: "Clearing price", cells: n < 8 ? [say("not yet")] : each((a) => [{ ...price(X[a].price), t: `${a} ${price(X[a].price).t}` }]) },
+    {
+      name: "Surplus of the borrowers",
+      cells:
+        n < 8
+          ? [say("none yet")]
+          : settled.map((s) => ({ ...usdc(s.surplus), t: `${s.role}, ${usdc(s.surplus).t} ${n < 10 ? "to collect" : "paid out"}` })),
+    },
+  ];
+}
+
+export const viewsOf = (d: Tl, steps: readonly Step[]): View[] =>
+  steps.map((s) => ({ n: s.n, title: s.title, text: s.text, when: span(s), state: stateAfter(d, s.n, s.phase) }));

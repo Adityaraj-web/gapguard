@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TL, TL_TXS } from "@/generated/timeline";
 import { phaseAt } from "@/lib/schedule";
-import { buildSteps, stepOf, windowOf } from "@/lib/timeline";
+import { buildSteps, stepOf, viewsOf, windowOf } from "@/lib/timeline";
 import { parseExact } from "../../scripts/ints";
 
 // F10b spec §5 and §9.3, against the run files read here directly.
@@ -89,5 +89,33 @@ describe("the numbers", () => {
     expect(steps[5].text).toContain("Both stocks reopened below the low end of their band.");
     expect(steps[6].text).toContain("2 of the 6 borrowers");
     expect(steps[10].text).toContain("Bad debt: 0.00 test USDC.");
+  });
+});
+
+describe("the state after each step (the stepper)", () => {
+  const views = viewsOf(TL, steps);
+  const get = (n: number, name: string) => views[n].state.find((s) => s.name === name)!.cells.map((c) => c.t).join(" | ");
+  it("has the same rows at every step, and no transaction hash", () => {
+    const names = views[0].state.map((s) => s.name);
+    for (const v of views) expect(v.state.map((s) => s.name)).toEqual(names);
+    expect(JSON.stringify(views)).not.toMatch(/0x[0-9a-f]{8}/);
+  });
+  it("moves with the run", () => {
+    expect(views.map((_, n) => get(n, "Phase"))).toEqual(["open", ...Array(4).fill("frozen"), ...Array(6).fill("reopening")]);
+    expect([0, 1, 4].map((n) => get(n, "Band in force, TSLA"))).toEqual(["none yet", "$331.91 – $366.46", "$331.91 – $366.46"]);
+    expect([5, 6, 8].map((n) => get(n, "Collateral for sale"))).toEqual(["none", "1.0649 TSLA | 1.1555 AMZN", "none: all sold"]);
+    expect([1, 2, 7, 8, 9].map((n) => get(n, "Bids"))).toEqual([
+      "none", "none: one was withdrawn",
+      "TSLA, 348.69 test USDC offered | AMZN, 276.94 test USDC offered",
+      "TSLA, 348.58 test USDC spent, to collect | AMZN, 276.92 test USDC spent, to collect",
+      "TSLA, 348.58 test USDC spent, collected | AMZN, 276.92 test USDC spent, collected",
+    ]);
+    expect([7, 8].map((n) => get(n, "Clearing price"))).toEqual(["not yet", "TSLA $327.32 | AMZN $239.65"]);
+    expect([7, 8, 10].map((n) => get(n, "Surplus of the borrowers"))).toEqual(["none yet", "b1, 16.88 test USDC to collect | b4, 13.06 test USDC to collect", "b1, 16.88 test USDC paid out | b4, 13.06 test USDC paid out"]);
+  });
+  it("the borrowers still in debt at the end are the chain's", () => {
+    const final = Object.values(run("observed").final) as { debt: string }[];
+    expect(get(10, "Borrowers in debt")).toBe(`${final.filter((x) => x.debt !== "0").length} of ${final.length}`);
+    expect(get(7, "Borrowers in debt")).toBe("6 of 6");
   });
 });
