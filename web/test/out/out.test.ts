@@ -6,7 +6,8 @@
 //     or its own; the Sources list shows no hex but run ids outside its verification details;
 //     no raw field name is visible outside the Sources list.
 //  3. Secret scan: no env names, no private RPC host, F09's SECRET_PATTERNS, and no bare 32-byte hex outside the
-//     owner-reviewed allowlist (test/out/hex-allowlist.json, A9).
+//     owner-reviewed allowlist (test/out/hex-allowlist.json, A9), except the transaction hashes of the three runs the
+//     F10b pages show, read from the committed txs.json (D-028; test/out/secret-scan.ts).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { HEADLINE_JSON } from "@/generated/headline";
 import { money } from "@/lib/format";
+import { TX_RUNS, txHashes, txsPath, unexplained } from "./secret-scan";
 
 const OUT = fileURLToPath(new URL("../../out", import.meta.url));
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));
@@ -256,10 +258,13 @@ describe("secret scan of out/", () => {
     for (const f of files) for (const [u] of readFileSync(f, "utf8").matchAll(/https?:\/\/[a-z0-9.-]*rpc[a-z0-9.-]*/gi)) urls.add(u);
     expect([...urls].sort()).toEqual(["https://rpc.testnet.chain.robinhood.com"]);
   });
-  it("every bare 32-byte hex is on the owner-reviewed allowlist (A9)", () => {
+  it("every bare 32-byte hex is on the owner-reviewed allowlist, or a committed transaction hash of the three runs (A9, D-028)", () => {
     expect(existsSync(ALLOW), "test/out/hex-allowlist.json missing: run node scripts/hex-candidates.ts").toBe(true);
     const allow = new Set((JSON.parse(readFileSync(ALLOW, "utf8")).entries as { hex: string }[]).map((e) => e.hex));
-    const extra = [...hexInOut().entries()].filter(([h]) => !allow.has(h));
-    expect(extra.map(([h, fs]) => `${h} in ${fs.join(", ")}`)).toEqual([]);
+    // from HEAD, so an uncommitted edit of a txs.json cannot widen the rule
+    const show = (p: string) => execFileSync("git", ["show", `HEAD:${p}`], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+    const txs = new Set(TX_RUNS.flatMap((r) => txHashes(show(txsPath(r)))));
+    const found = hexInOut();
+    expect(unexplained(found.keys(), allow, txs).map((h) => `${h} in ${found.get(h)!.join(", ")}`)).toEqual([]);
   });
 });
