@@ -1,0 +1,22 @@
+{
+ "kind": "post_resume",
+ "closure_id": "2026-12-18_2026-12-21",
+ "target_time": "2026-12-21T02:00:00+00:00",
+ "block": 73140122,
+ "source": "archive-eth_call",
+ "git_commit": "d5939af",
+ "n_rows": 635,
+ "block_ts": "2026-12-21T02:00:00+00:00",
+ "oracle_prices": {
+  "AAPLc": 338.7398439,
+  "AMZNc": 265.88421773,
+  "GOOGLc": 286.72153694,
+  "METAc": 721.04218407,
+  "MSFTc": 454.96598874,
+  "NVDAc": 139.19979238,
+  "TSLAc": 395.71697527,
+  "USDC": 0.99986,
+  "SPCXc": 154.96725233
+ },
+ "n_U": 1939
+}

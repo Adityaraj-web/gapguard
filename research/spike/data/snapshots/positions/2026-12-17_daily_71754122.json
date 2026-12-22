@@ -1,0 +1,22 @@
+{
+ "kind": "daily",
+ "closure_id": null,
+ "target_time": "2026-12-17T21:00:00+00:00",
+ "block": 71754122,
+ "source": "archive-eth_call",
+ "git_commit": "d5939af",
+ "n_rows": 629,
+ "block_ts": "2026-12-17T21:00:00+00:00",
+ "oracle_prices": {
+  "AAPLc": 328.21715421,
+  "AMZNc": 260.062425,
+  "GOOGLc": 279.94491079,
+  "METAc": 704.76898169,
+  "MSFTc": 441.1370027,
+  "NVDAc": 137.78357939,
+  "TSLAc": 376.006,
+  "USDC": 0.99983073,
+  "SPCXc": 152.62
+ },
+ "n_U": 1939
+}
