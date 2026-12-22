@@ -110,15 +110,16 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │                        config/{demo, shadow}.json, scripts/sync.ts, test/ (bun, offline; fixtures/dex_slot0.json)
     ├── web/                 F10 static Next.js export (npm; next 16.5.3, react 19.3.1, viem 2.58.10, Tailwind 4.3.5,
     │                        vitest 5.1.2, TS 5.9.3, exact pins + package-lock.json); README.md: commands, Lighthouse, Vercel
-    │   ├── scripts/         sync.ts (copies ABIs, deployments, headline, M3 CSV, shadow assets, simulator data →
+    │   ├── scripts/         sync.ts (copies ABIs, deployments, headline, M3 CSV, shadow assets, simulator and timeline data →
     │   │                    src/generated; --check), ints.ts (JSON integers read as text, exact above 2^53),
     │   │                    serve.sh (out/ on 127.0.0.1:3000), diag-toolchain.sh, figures.ts (public/architecture.svg),
     │   │                    hex-candidates.ts (32-byte hex in out/, for the A9 allowlist)
-    │   ├── src/app/         / (headline, scorecard, M3 chart), simulator/ (F10b: static, no chain), weekend/, market/,
+    │   ├── src/app/         / (headline, scorecard, M3 chart), simulator/ and timeline/ (F10b: static, no chain), weekend/, market/,
     │   │                    cross/ (+ BidForm), method/; fonts.ts
     │   ├── src/lib/         format, headline(-schema), scorecard, m3, schedule, gapstrip, cross (bigint CrossMath port),
     │   │                    crossview, position, state, reads, chain, poller, wallet (EIP-6963), bid (46630 + A10 guards),
-    │   │                    architecture, simulator + simtypes (F10b: runCross, compare, entry rules, state; pure)
+    │   │                    architecture, simulator + simtypes (F10b: runCross, compare, entry rules, state; pure),
+    │   │                    timeline (F10b: the 86 transactions of window 90000006 in eleven steps)
     │   ├── src/components/  note/{Masthead, GapStrip, Noted}, BandFigure, Live, M3Chart, Md, Num, PriceLanes, TxLink;
     │   │                    src/hooks/usePoll
     │   ├── src/config/      chain.ts (46630, public RPC + source, explorer, Multicall3; no env), links.ts (chain id,
@@ -127,7 +128,7 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   ├── src/fonts/       Adobe Source Serif 4 / Sans 3 / Code Pro subsets (woff2, OFL licences, subset command)
     │   ├── public/          architecture.svg (for F11)
     │   └── test/            unit/ (offline; simulator-exact = F10b's exactness gate, boundaries = no chain code on static
-    │                        pages), out/ (post-build: headline, /simulator, secret scan, hex-allowlist.json),
+    │                        pages), out/ (post-build: headline, /simulator, /timeline, secret scan, hex-allowlist.json),
     │                        anvil/ (opt-in, 127.0.0.1:8545 only), screens/ (design-pass screenshots)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict

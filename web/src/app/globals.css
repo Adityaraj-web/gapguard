@@ -417,6 +417,23 @@ a.plain {
 @media (max-width: 639px) {
   .rn .strip-freeze { left: 0 !important; transform: none; }
 }
+@media (max-width: 359px) {
+  .rn .strip-freeze { font-size: var(--fs-micro); }
+}
+
+/* ---- /timeline (F10b) -------------------------------------------------------------------------------------------- */
+.rn .tl { list-style: none; margin: 0; padding: 0; }
+.rn .tl > li { border-top: 1.5px solid var(--ink); padding: 20px 0 40px; display: grid; gap: 14px; }
+.rn .tl > li > * { min-width: 0; margin: 0; }
+.rn .tl .when { color: var(--ink-2); font-size: var(--fs-small); }
+.rn .tl .when b { color: var(--ink); font-weight: 600; }
+.rn .tl p.say { max-width: 68ch; }
+.rn .txs { list-style: none; margin: 0; padding: 0; font-size: var(--fs-small); }
+.rn .txs li { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 5px 0; border-top: 1px solid var(--rule); }
+.rn .txs li:first-child { border-top: 0; }
+.rn .txs .at { min-width: 4.5rem; }
+.rn .txs .what { flex: 1 1 14rem; }
+.rn .tl summary { cursor: pointer; font-size: var(--fs-small); font-weight: 600; padding: 6px 0; }
 
 /* ---- /simulator (F10b) ------------------------------------------------------------------------------------------- */
 .rn .honest { margin-top: 18px; display: grid; gap: 10px; max-width: 74ch; }
@@ -457,6 +474,7 @@ a.plain {
 .rn .bidform { margin-top: 24px; display: grid; gap: 18px; }
 .rn .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rn .bidform .btn.small { min-height: 34px; }
+.rn .bidform .btn.small { white-space: normal; text-align: left; }
 .rn .err { margin: 6px 0 0; color: var(--neg); font-size: var(--fs-small); font-weight: 600; overflow-wrap: anywhere; }
 .rn .hint { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-small); }
 .rn .verdict { font-family: var(--serif); font-size: var(--fs-lead); line-height: 1.4; margin: 0 0 18px; }

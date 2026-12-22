@@ -59,7 +59,7 @@ describe("module boundaries of the static pages", () => {
     for (const b of BANNED) expect(r.files.has(b), b).toBe(true);
     expect(r.packages.has("viem")).toBe(true);
   });
-  for (const page of ["app/simulator/page.tsx"])
+  for (const page of ["app/simulator/page.tsx", "app/timeline/page.tsx"])
     it(`${page} reaches none of them, nor viem, the ABIs or any package but React and Next`, () => {
       const r = reach(page);
       expect(r.files.size).toBeGreaterThan(8);

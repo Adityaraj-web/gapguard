@@ -69,6 +69,15 @@ describe("the strip models", () => {
     expect(m.now!).toBeGreaterThan(m.band.from);
     expect(m.now!).toBeLessThan(m.band.to);
   });
+  it("/timeline: a past window named as itself, with its own source and a mark per step; without options nothing changes", () => {
+    const w = { closureId: 90000006n, freezeStart: 1000, resumeAt: 2200, crossEndsAt: 3400 };
+    const m = windowStrip(w, 600, NaN, false, { label: "Testnet window", source: "from the committed run files", marks: [{ name: "1", t: 1000 }, { name: "5", t: 2200 }] });
+    expect(m.bandLabel.startsWith("window 90000006")).toBe(true);
+    expect(m.desc).toMatch(/^Testnet window 90000006 on Robinhood Chain testnet, from the committed run files, in UTC/);
+    expect(m.now).toBeNull();
+    expect(m.marks).toEqual([{ name: "1", at: m.band.from }, { name: "5", at: m.band.to }]);
+    expect("marks" in windowStrip(w, 600, 1000, false)).toBe(false);
+  });
   it("an ended window says last window, has no now tick past its end, and no clearAt without the settle buffer", () => {
     const w = { closureId: 90000006n, freezeStart: 1000, resumeAt: 2200, crossEndsAt: 3400 };
     const m = windowStrip(w, null, 999999, false);

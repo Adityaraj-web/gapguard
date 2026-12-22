@@ -83,3 +83,45 @@ export interface F08Row {
   /** Clearing mode per token, as the CSV has it. */
   modes: Readonly<Record<string, number>>;
 }
+
+// ---------------------------------------------------------------- src/generated/timeline.ts: testnet window 90000006
+export type Checkpoint = "freeze" | "mid" | "late" | "resume";
+export interface TlTx {
+  /** The step's label in txs.json. */
+  label: string;
+  hash: string;
+  block: number;
+  /** Block time, Unix seconds (tx_times.json, read from the chain). */
+  time: number;
+  /** 1 succeeded, 0 reverted. */
+  status: number;
+  fn: string;
+  /** For a clear: its asset, from the chain's Cleared event. */
+  asset?: Asset;
+}
+export interface TlBand {
+  anchor: bigint;
+  lo: bigint;
+  hi: bigint;
+  fallbackLo: bigint;
+}
+export interface TlCross extends Observed {
+  /** The reopened price in the clear transaction's Cleared event. */
+  resume: bigint;
+  lots: readonly SimLot[];
+}
+export interface Tl {
+  window: { closureId: number; freezeStart: number; resumeAt: number; crossEndsAt: number };
+  settleBuffer: number;
+  /** When tx_times.json was read from the chain, Unix seconds. */
+  readAt: number;
+  seed: readonly { role: string; asset: Asset; amount: bigint; debt: bigint; hf: bigint }[];
+  bands: Readonly<Record<Asset, Readonly<Record<Checkpoint, TlBand>>>>;
+  frozenBid: { asset: Asset; price: bigint; budget: bigint; withdrawn: boolean };
+  /** amount: from the refused transaction's calldata. hfAtAnchor: the model's, not observed. */
+  refused: { asset: Asset; amount: bigint; price: bigint; hf: bigint; reverted: boolean; hfAtAnchor: bigint };
+  crosses: Readonly<Record<Asset, TlCross>>;
+  surplusPaid: readonly { role: string; amount: bigint }[];
+  badDebt: bigint;
+  check: { exact: boolean; fields: number; invariants: number; held: number };
+}

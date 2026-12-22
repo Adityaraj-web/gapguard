@@ -128,15 +128,15 @@ describe("/ numbers equal headline.json", () => {
 });
 
 // ---------------------------------------------------------------- /simulator (F10b)
-describe("/simulator is complete without JavaScript and holds no chain code", () => {
-  const page = (p: string) => readFileSync(join(OUT, p, "index.html"), "utf8");
+const page = (p: string) => readFileSync(join(OUT, p, "index.html"), "utf8");
+/** The page's own scripts, joined. */
+const scripts = (p: string) =>
+  [...new Set([...page(p).matchAll(/\/_next\/static\/[^"'\\ ]+\.js/g)].map((m) => m[0]))].map((f) => readFileSync(join(OUT, f), "utf8")).join("\n");
+
+describe("/simulator is complete without JavaScript", () => {
   const html = page("simulator").replace(/<script[\s\S]*?<\/script>/g, "");
   const text = textOf(html);
   const byId = (id: string) => textOf(html.match(new RegExp(`<p[^>]*id="${id}"[^>]*>([\\s\\S]*?)</p>`))![1]);
-  /** The page's own scripts, joined. */
-  const scripts = (p: string) =>
-    [...new Set([...page(p).matchAll(/\/_next\/static\/[^"'\\ ]+\.js/g)].map((m) => m[0]))].map((f) => readFileSync(join(OUT, f), "utf8")).join("\n");
-
   it("the default is the testnet's own book: 2025-04-04, TSLA, equal in every compared integer", () => {
     expect(byId("equality")).toContain("Equal to the testnet result in all 24 integers.");
     expect(byId("equality")).toContain("window 90000002");
@@ -151,16 +151,54 @@ describe("/simulator is complete without JavaScript and holds no chain code", ()
     expect(text).toContain("A different book: the same closure in the F08 replay");
     expect(text).toContain("The collateral of AMZN and TSLA was worth only $0.23 in total, less than the smallest bid the contract takes (10 USDC).");
   });
-  it("its scripts hold no RPC host and no eth_call; the control /cross holds both", () => {
-    for (const s of ["rpc.testnet.chain.robinhood.com", "eth_call"]) {
-      expect(scripts("cross").includes(s), `control: ${s}`).toBe(true);
-      expect(scripts("simulator").includes(s), s).toBe(false);
-    }
+});
+
+describe("the static pages hold no chain code and load only the site's own files", () => {
+  for (const p of ["simulator", "timeline"]) {
+    it(`/${p}: no RPC host and no eth_call in its scripts; the control /cross holds both`, () => {
+      for (const x of ["rpc.testnet.chain.robinhood.com", "eth_call"]) {
+        expect(scripts("cross").includes(x), `control: ${x}`).toBe(true);
+        expect(scripts(p).includes(x), x).toBe(false);
+      }
+    });
+    it(`/${p}: every script, style, font and image is same-origin`, () => {
+      const urls = [...page(p).matchAll(/<(?:script|img|source|iframe)\b[^>]*?\ssrc="([^"]+)"|<link\b[^>]*?\shref="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+      expect(urls.length).toBeGreaterThan(3);
+      for (const u of urls) expect(u).toMatch(/^\/(?!\/)/);
+    });
+  }
+});
+
+// ---------------------------------------------------------------- /timeline (F10b)
+describe("/timeline is complete without JavaScript", () => {
+  const html = page("timeline").replace(/<script[\s\S]*?<\/script>/g, "");
+  const text = textOf(html);
+  const RUN = "py/demo/runs/testnet/f10-acceptance-2025-04-04";
+  const json = (f: string) => JSON.parse(readFileSync(join(REPO, RUN, `${f}.json`), "utf8"));
+  it("the 86 hashes of txs.json, each linked once, in chain order, with their status", () => {
+    const got = [...html.matchAll(/<li data-status="(\d)">[\s\S]*?href="https:\/\/explorer\.testnet\.chain\.robinhood\.com\/tx\/(0x[0-9a-f]{64})"/g)].map((m) => [m[2], Number(m[1])]);
+    const want = (json("txs") as { hash: string; status: number }[]).map((t) => [t.hash, t.status]);
+    expect(want).toHaveLength(86);
+    expect(got).toEqual(want);
+    expect(html.match(/\/tx\/0x/g)).toHaveLength(86);
+    expect(html.match(/reverted, as expected/g)).toHaveLength(1);
   });
-  it("every script, style, font and image it loads is the site's own", () => {
-    const urls = [...page("simulator").matchAll(/<(?:script|img|source|iframe)\b[^>]*?\ssrc="([^"]+)"|<link\b[^>]*?\shref="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
-    expect(urls.length).toBeGreaterThan(3);
-    for (const u of urls) expect(u).toMatch(/^\/(?!\/)/);
+  it("eleven steps in order, each with its phase", () => {
+    expect([...html.matchAll(/<li id="step-(\d+)">/g)].map((m) => Number(m[1]))).toEqual([...Array(11).keys()]);
+    expect([...html.matchAll(/phase <b>([a-z]+)<\/b>/g)].map((m) => m[1])).toEqual(["open", ...Array(4).fill("frozen"), ...Array(6).fill("reopening")]);
+  });
+  it("the labels and the closing check, from the run's files", () => {
+    expect(text).toContain("This is a historical replay on testnet time; testnet values are not mainnet evidence.");
+    expect(text).toContain("applied to prices of 12 December 2026.");
+    expect(text).toContain("chosen by a stated rule to show the clearing path, not as evidence.");
+    const inv = json("invariants") as { ok: boolean }[];
+    expect([json("compare").exact, json("compare").fields_compared, inv.length, inv.every((x) => x.ok)]).toEqual([true, 136, 28, true]);
+    expect(textOf(html.match(/<p[^>]*id="closing"[^>]*>([\s\S]*?)<\/p>/)![1])).toBe(
+      "Exact: the chain's results equal the model's prediction, compared over 136 fields. 28 of 28 accounting checks held after the run. No outside bid was in this window.",
+    );
+  });
+  it("'replay' appears only in the testnet label", () => {
+    expect(text.replaceAll(/historical replay on testnet time/g, "")).not.toMatch(/replay/i);
   });
 });
 
@@ -200,6 +238,7 @@ describe("every page is set as the note: masthead, footnotes that resolve, the t
   const PAGES = [
     ["/", "index.html"],
     ["/simulator/", "simulator/index.html"],
+    ["/timeline/", "timeline/index.html"],
     ["/weekend/", "weekend/index.html"],
     ["/market/", "market/index.html"],
     ["/cross/", "cross/index.html"],
@@ -219,7 +258,7 @@ describe("every page is set as the note: masthead, footnotes that resolve, the t
       const refs = new Set([...html.matchAll(/<sup class="fn"><a href="#(src-\d+)"/g)].map((m) => m[1]));
       expect(ids.size).toBeGreaterThan(0);
       for (const r of refs) expect(ids.has(r), r).toBe(true);
-      if (["/", "/simulator/", "/method/"].includes(href)) expect(refs).toEqual(ids); // static pages: all markers render at build
+      if (["/", "/simulator/", "/timeline/", "/method/"].includes(href)) expect(refs).toEqual(ids); // static pages: all markers render at build
     });
     it(`${href}: the footer carries the F09 testnet label; no old chrome`, () => {
       expect(textOf(html)).toContain("Testnet pages are a historical replay on testnet time; testnet values are not mainnet evidence.");

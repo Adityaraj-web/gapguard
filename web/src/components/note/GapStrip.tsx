@@ -8,7 +8,8 @@ import { weekendStrip, type StripModel } from "@/lib/gapstrip";
 
 const p = (x: number) => `${x.toFixed(3)}%`;
 
-export function GapStrip({ model = weekendStrip() }: { model?: StripModel }) {
+/** `id` keeps the hatch unique where a page draws a second strip. */
+export function GapStrip({ model = weekendStrip(), id = "gg-hatch-strip" }: { model?: StripModel; id?: string }) {
   const m = model;
   return (
     <div className="strip" role="img" aria-label={m.desc}>
@@ -17,15 +18,16 @@ export function GapStrip({ model = weekendStrip() }: { model?: StripModel }) {
       </p>
       <svg className="strip-bar" width="100%" height="22" aria-hidden="true" focusable="false">
         <defs>
-          <pattern id="gg-hatch-strip" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="2" height="6" fill="var(--accent)" />
           </pattern>
         </defs>
-        <rect x={p(m.band.from)} y="4" width={p(m.band.to - m.band.from)} height="12" fill="url(#gg-hatch-strip)" />
+        <rect x={p(m.band.from)} y="4" width={p(m.band.to - m.band.from)} height="12" fill={`url(#${id})`} />
         <rect x="0" y="15.25" width="100%" height="1.5" fill="var(--ink)" />
         {m.ticks.map((t) => (
           <rect key={t.name} x={p(t.at)} y="0" width="1.5" height="22" fill="var(--ink)" transform="translate(-0.75 0)" />
         ))}
+        {m.marks?.map((k) => <circle key={k.name} cx={p(k.at)} cy="16" r="4" fill="var(--ground)" stroke="var(--ink)" strokeWidth="1.5" />)}
       </svg>
       {m.now !== null && <span className="strip-now" style={{ left: p(m.now) }} aria-hidden="true" />}
       <p className="strip-key" aria-hidden="true">

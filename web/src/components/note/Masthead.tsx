@@ -10,6 +10,7 @@ import { REPO_URL } from "@/config/links";
 export const PAGES = [
   { href: "/", label: "Headline" },
   { href: "/simulator/", label: "Simulator" },
+  { href: "/timeline/", label: "Timeline" },
   { href: "/weekend/", label: "Weekend" },
   { href: "/market/", label: "Market" },
   { href: "/cross/", label: "Cross" },

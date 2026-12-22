@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODE } from "../src/lib/cross.ts";
 import { missingFields } from "../src/lib/headline-schema.ts";
-import type { F08Row, SimConst, SimCross } from "../src/lib/simtypes.ts";
+import type { Asset, Checkpoint, F08Row, Observed, SimConst, SimCross, Tl, TlBand, TlTx } from "../src/lib/simtypes.ts";
 import { big, literal, parseExact, small } from "./ints.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -158,13 +158,33 @@ function crossConst(sol: string): SimConst {
   };
 }
 
-function simulatorTs(): string {
-  const out = "simulator.ts";
-  const src = (p: string) => {
+/** One cross of an observed.json, with roles for addresses. */
+const observedCross = (o: any, roleOf: (a: string) => string): Observed => ({
+  supply: big(o.supply), floor: big(o.floor), tickSize: big(o.tickSize), reserve: big(o.reserve), mode: small(o.mode),
+  price: big(o.price), sold: big(o.sold), raised: big(o.raised), usdcDust: big(o.usdcDust), collateralDust: big(o.collateralDust),
+  bids: o.bids.map((b: any) => ({
+    role: roleOf(b.bidder), tick: small(b.tick), price: big(b.price), budget: big(b.budget),
+    collateral: big(b.collateral), spent: big(b.spent), refund: big(b.refund),
+  })),
+  settlements: o.settlements.map((x: any) => ({
+    role: roleOf(x.who), sold: big(x.sold), proceeds: big(x.proceeds), returned: big(x.returned),
+    paid: big(x.paid), unpaid: big(x.unpaid), surplus: big(x.surplus),
+  })),
+});
+
+/** read() that records the source of an output once. */
+const reader = (out: string) => {
+  const seen = new Set<string>();
+  return (p: string) => {
     const t = read(p);
-    note(out, p, t);
+    if (!seen.has(p)) note(out, p, t);
+    seen.add(p);
     return t;
   };
+};
+
+function simulatorTs(): string {
+  const src = reader("simulator.ts");
   const consts = crossConst(src(SOL));
   const bonus = JSON.parse(src("contracts/script/config/market.json")).collateral;
   const times = parseExact(src(`${RUNS}/f10-acceptance-2025-04-04/tx_times.json`));
@@ -196,18 +216,7 @@ function simulatorTs(): string {
         resume: big(scen.tickers[asset].resume), maxBonus: BigInt(bonus[asset].maxLiquidationBonus),
         lots: p.lots.map((l: any) => ({ role: l.role, repay: big(l.repay), seized: big(l.seized) })),
         modelBids: p.bids.map((b: any) => ({ role: b.role, tick: small(b.tick), budget: big(b.budget) })),
-        observed: {
-          supply: big(o.supply), floor: big(o.floor), tickSize: big(o.tickSize), reserve: big(o.reserve), mode: small(o.mode),
-          price: big(o.price), sold: big(o.sold), raised: big(o.raised), usdcDust: big(o.usdcDust), collateralDust: big(o.collateralDust),
-          bids: o.bids.map((b: any) => ({
-            role: roleOf(b.bidder), tick: small(b.tick), price: big(b.price), budget: big(b.budget),
-            collateral: big(b.collateral), spent: big(b.spent), refund: big(b.refund),
-          })),
-          settlements: o.settlements.map((x: any) => ({
-            role: roleOf(x.who), sold: big(x.sold), proceeds: big(x.proceeds), returned: big(x.returned),
-            paid: big(x.paid), unpaid: big(x.unpaid), surplus: big(x.surplus),
-          })),
-        },
+        observed: observedCross(o, roleOf),
         clearTx: clear[0].hash,
       });
     }
@@ -256,6 +265,66 @@ function simulatorTs(): string {
   );
 }
 
+// ---------------------------------------------------------------- /timeline (F10b): testnet window 90000006
+function timelineTs(): string {
+  const src = reader("timeline.ts");
+  const dir = `${RUNS}/f10-acceptance-2025-04-04`;
+  const file = (n: string) => parseExact(src(`${dir}/${n}.json`));
+  const [obs, pred, win, txs, times, cmp, inv] = ["observed", "prediction", "window", "txs", "tx_times", "compare", "invariants"].map(file);
+  const settleBuffer = crossConst(src(SOL)).settleBuffer;
+  const role = new Map<string, string>(pred.seed.map((s: any) => [s.who.toLowerCase(), s.role]));
+  for (const a of ["TSLA", "AMZN"]) for (const b of pred.crosses[a].bids) role.set(b.bidder.toLowerCase(), b.role);
+  const roleOf = (a: string) => {
+    const r = role.get(a.toLowerCase());
+    if (!r) throw new Error("timeline: no role for an observed address"); // so an outside bid could not pass unseen
+    return r;
+  };
+  if (txs.length !== times.txs.length) throw new Error("timeline: txs.json and tx_times.json differ in length");
+  const list: TlTx[] = txs.map((t: any, i: number) => {
+    const m = times.txs[i];
+    if (m.hash !== t.hash || m.block !== t.block) throw new Error(`timeline: transaction ${i} differs between txs.json and tx_times.json`);
+    const clear = times.clears.find((c: any) => c.hash === t.hash);
+    return { label: t.step, hash: t.hash, block: small(t.block), time: small(m.time), status: small(t.status), fn: m.fn, asset: clear?.asset };
+  });
+  const id = small(win.closureId);
+  const band = (b: any): TlBand => ({ anchor: big(b.anchor), lo: big(b.lo), hi: big(b.hi), fallbackLo: big(b.fallbackLo) });
+  const per = <T>(f: (a: Asset) => T) => ({ TSLA: f("TSLA"), AMZN: f("AMZN") });
+  const refusedTx = list.find((t) => t.hash === times.refusedBorrow.hash);
+  if (refusedTx?.status !== 0) throw new Error("timeline: the refused borrow is not a reverted transaction");
+  const tl: Tl = {
+    window: { closureId: id, freezeStart: small(win.freezeStart), resumeAt: small(win.resumeAt), crossEndsAt: small(win.crossEndsAt) },
+    settleBuffer,
+    readAt: small(times.readAt),
+    seed: pred.seed.map((s: any) => {
+      const o = Object.entries<any>(obs.seed).find(([a]) => a.toLowerCase() === s.who.toLowerCase())![1];
+      return { role: s.role, asset: s.asset, amount: big(o.amount), debt: big(o.debt), hf: big(o.hf) };
+    }),
+    bands: per((a) => Object.fromEntries((["freeze", "mid", "late", "resume"] as Checkpoint[]).map((k) => [k, band(obs.bands[a][k])])) as Record<Checkpoint, TlBand>),
+    frozenBid: { asset: pred.frozenBid.asset, price: big(obs.frozenBid.price), budget: big(obs.frozenBid.budget), withdrawn: obs.frozenBid.withdrawn },
+    refused: {
+      asset: pred.riskMode.asset, amount: big(times.refusedBorrow.amount), price: big(obs.riskMode.borrowPrice), hf: big(obs.riskMode.riskHf),
+      reverted: obs.riskMode.reverted, hfAtAnchor: big(pred.riskMode.hfAtAnchor),
+    },
+    crosses: per((a) => {
+      const clear = times.clears.filter((c: any) => small(c.closureId) === id && c.asset === a);
+      if (clear.length !== 1) throw new Error(`timeline: ${clear.length} clears for ${a}`);
+      return {
+        resume: big(clear[0].oraclePrice),
+        lots: obs.crosses[a].lots.map((l: any) => ({ role: roleOf(l.who), repay: big(l.repay), seized: big(l.seized) })),
+        ...observedCross(obs.crosses[a], roleOf),
+      };
+    }),
+    surplusPaid: Object.entries<any>(obs.surplusPaid).map(([a, v]) => ({ role: roleOf(a), amount: big(v) })),
+    badDebt: big(obs.badDebt),
+    check: { exact: cmp.exact === true && cmp.differences.length === 0, fields: small(cmp.fields_compared), invariants: inv.length, held: inv.filter((x: any) => x.ok === true).length },
+  };
+  return (
+    `${HEADER}// Units: prices 8 decimals, USDC 6, tokens and health factors 18; times Unix seconds.\n` +
+    `import type { Tl, TlTx } from "@/lib/simtypes";\n\nexport const TL: Tl = ${literal(tl)};\n\n` +
+    `export const TL_TXS: readonly TlTx[] = ${literal(list)};\n`
+  );
+}
+
 const outputs: [string, () => string][] = [
   ["abi.ts", abiTs],
   ["deployment.ts", deploymentTs],
@@ -263,6 +332,7 @@ const outputs: [string, () => string][] = [
   ["headline.ts", headlineTs],
   ["m3_per_closure.ts", m3Ts],
   ["simulator.ts", simulatorTs],
+  ["timeline.ts", timelineTs],
 ];
 
 const made: [string, string][] = outputs.map(([n, f]) => [n, f()]);
