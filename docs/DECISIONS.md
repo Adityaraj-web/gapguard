@@ -407,10 +407,32 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
     Vercel preview.
 - **Follow-up:** O-17.
 
+### D-028 · 2026-12-23 · F10b cross simulator and window timeline, before F11 (amends D-018)
+- **Decision (owner):** build F10b between F10 and F11. D-018's locked roadmap gains this one row; F11's spec is
+  unchanged and follows it. Spec: `docs/specs/F10b.md`.
+- **Why:** the live pages show something only while the owner runs a demo window. At any other time a visitor can read
+  the results but cannot try the mechanism. F11's README, video and thread will link to these pages.
+- **What:** two static pages in `web/`.
+  - `/simulator`: the opening cross of 2020-03-13 (floor-blocked) or 2025-04-04 (clearing), with the visitor's own
+    bids, cleared in the browser by `web/src/lib/cross.ts`.
+  - `/timeline`: testnet window 90000006 step by step, all 86 transactions linked, built from the committed run files.
+- **Limits:** D-017 holds. The two pages write nothing and read no chain. No backend, env var, dependency or cost. No
+  change to the contracts, the CRE workflow, the py model or F08's results; the headline stays run `c037b1e82e18`.
+- **What the simulation is compared with:** the testnet result of the same cross. Before any visitor bid the two must
+  be equal in every integer. F08's row for the same closure is context only, because F08 used real Aave positions.
+- **Fixed before the build:** eight worked examples (spec §7), computed on 2026-12-23 with `py/scripts/ref_cross.py`.
+- **O-12 stays open.** The simulator shows the floor-blocked cross as it is. A visitor can fill it only by paying more
+  than the reopened price, and the page says so. It is not evidence for any O-12 option.
+- **Pinned inputs:** no source may be a file the weekly data run changes; a test checks this.
+- **Amends A9 (D-027):** the secret scan also accepts a transaction hash that stands in the committed `txs.json` of
+  the runs these pages show, by exact match.
+- **Timing:** time box 2 days, merged before the Tue 29 Dec weekly run. If the timeline is late, the simulator ships
+  alone (spec §10).
+
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
 
-## Roadmap (locked by D-018)
+## Roadmap (locked by D-018, amended by D-028)
 | Phase | Feature | Delivers | Status |
 |---|---|---|---|
 | 0. Foundation | F00 Repo setup | Repo, CLAUDE.md, docs, tooling, accounts | done |
@@ -424,6 +446,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | merged (PR #10) |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | merged (PR #11) |
 | | F10 Dashboard | Static site on Vercel's free tier | built (D-027), awaiting review |
+| | F10b Simulator and timeline | Clear a real closure's cross with your own bids; step through window 90000006 | spec (D-028) |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
 ## Open
