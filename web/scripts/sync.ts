@@ -7,6 +7,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { missingFields } from "../src/lib/headline-schema.ts";
+import type { F08Row, SimConst, SimCross } from "../src/lib/simtypes.ts";
+import { big, literal, parseExact, small } from "./ints.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = join(WEB, "..");
@@ -132,12 +134,119 @@ function m3Ts(): string {
   );
 }
 
+// ---------------------------------------------------------------- /simulator (F10b): the four crosses of two testnet runs
+const RUNS = "py/demo/runs/testnet";
+const SOL = "contracts/src/cross/OpeningCross.sol";
+
+/** OpeningCross's defaults from its source; each pattern must match exactly once. Confirmed on chain by
+ *  py/scripts/diag_f10b_tx_times.py (tx_times.json "constants"). */
+function crossConst(sol: string): SimConst {
+  const one = (name: string, re: RegExp) => {
+    const m = [...sol.matchAll(re)];
+    if (m.length !== 1) throw new Error(`${SOL}: ${name} matched ${m.length} times`);
+    return BigInt(m[0][1]);
+  };
+  const usdcDecimals = 6; // MockUSDC; the exactness gate fails if it or the token's 18 were wrong
+  return {
+    tickBps: one("tickBps", /uint256 public tickBps = (\d+);/g),
+    minBidBudget: one("minBidBudget", /minBidBudget = (\d+) \* 10 \*\* usdcDecimals;/g) * 10n ** BigInt(usdcDecimals),
+    maxBids: Number(one("MAX_BIDS_CAP", /uint256 public constant MAX_BIDS_CAP = (\d+);/g)),
+    settleBuffer: Number(one("settleBuffer", /uint64 public settleBuffer = (\d+);/g)),
+    usdcDecimals,
+    collateralDecimals: 18,
+  };
+}
+
+function simulatorTs(): string {
+  const out = "simulator.ts";
+  const src = (p: string) => {
+    const t = read(p);
+    note(out, p, t);
+    return t;
+  };
+  const consts = crossConst(src(SOL));
+  const bonus = JSON.parse(src("contracts/script/config/market.json")).collateral;
+  const times = parseExact(src(`${RUNS}/f10-acceptance-2025-04-04/tx_times.json`));
+  const crosses: SimCross[] = [];
+  let snapshot = "";
+  for (const scenario of ["2025-04-04", "2020-03-13"] as const) {
+    const pred = parseExact(src(`${RUNS}/${scenario}/prediction.json`));
+    const obs = parseExact(src(`${RUNS}/${scenario}/observed.json`));
+    const window = small(parseExact(src(`${RUNS}/${scenario}/window.json`)).closureId);
+    const scen = parseExact(src(`py/demo/scenarios/${scenario}.json`));
+    const day = /freeze snapshot (\d{4}-\d{2}-\d{2})_freeze/.exec(scen.sources.anchors)?.[1];
+    if (!day || (snapshot && snapshot !== day)) throw new Error(`${scenario}: freeze snapshot date of the anchors`);
+    snapshot = day;
+    for (const asset of ["TSLA", "AMZN"] as const) {
+      const p = pred.crosses[asset];
+      const o = obs.crosses[asset];
+      const role = new Map<string, string>();
+      for (const x of [...p.lots, ...p.bids]) role.set(x.who?.toLowerCase() ?? x.bidder.toLowerCase(), x.role);
+      const roleOf = (a: string) => {
+        const r = role.get(a.toLowerCase());
+        if (!r) throw new Error(`${scenario} ${asset}: no role for an observed address`);
+        return r;
+      };
+      const clear = times.clears.filter((c: any) => c.run === scenario && c.asset === asset);
+      if (clear.length !== 1) throw new Error(`${scenario} ${asset}: ${clear.length} clears in tx_times.json`);
+      crosses.push({
+        scenario, asset, window,
+        anchor: big(p.anchor), lo: big(p.lo), hi: big(obs.bands[asset].freeze.hi),
+        resume: big(scen.tickers[asset].resume), maxBonus: BigInt(bonus[asset].maxLiquidationBonus),
+        lots: p.lots.map((l: any) => ({ role: l.role, repay: big(l.repay), seized: big(l.seized) })),
+        modelBids: p.bids.map((b: any) => ({ role: b.role, tick: small(b.tick), budget: big(b.budget) })),
+        observed: {
+          supply: big(o.supply), floor: big(o.floor), tickSize: big(o.tickSize), reserve: big(o.reserve), mode: small(o.mode),
+          price: big(o.price), sold: big(o.sold), raised: big(o.raised), usdcDust: big(o.usdcDust), collateralDust: big(o.collateralDust),
+          bids: o.bids.map((b: any) => ({
+            role: roleOf(b.bidder), tick: small(b.tick), price: big(b.price), budget: big(b.budget),
+            collateral: big(b.collateral), spent: big(b.spent), refund: big(b.refund),
+          })),
+          settlements: o.settlements.map((x: any) => ({
+            role: roleOf(x.who), sold: big(x.sold), proceeds: big(x.proceeds), returned: big(x.returned),
+            paid: big(x.paid), unpaid: big(x.unpaid), surplus: big(x.surplus),
+          })),
+        },
+        clearTx: clear[0].hash,
+      });
+    }
+  }
+  // F08's rows for the two closures: context only, a different book
+  const rid = JSON.parse(read("py/results/f08/headline.json")).primary_run_id as string;
+  const [head, ...rows] = src(`py/results/f08/runs/${rid}.csv`).trim().split("\n").map((l) => l.split(","));
+  const col = (r: string[], c: string) => {
+    const i = head.indexOf(c);
+    if (i < 0 || r[i] === "") throw new Error(`F08 run CSV: ${c}`);
+    return r[i];
+  };
+  const f08: Record<string, F08Row> = {};
+  for (const scenario of ["2020-03-13", "2025-04-04"]) {
+    const r = rows.filter((x) => col(x, "closure_id").startsWith(`${scenario}_`) && col(x, "world") === "gg");
+    if (r.length !== 1) throw new Error(`F08 run CSV: ${r.length} gg rows for ${scenario}`);
+    f08[scenario] = {
+      crosses: Number(col(r[0], "crosses")), floorBlocked: Number(col(r[0], "floor_blocked_crosses")),
+      offeredUsd: Number(col(r[0], "cross_supply_usd")), soldUsd: Number(col(r[0], "cross_sold_usd")),
+      modes: Object.fromEntries(col(r[0], "modes").split(";").map((m) => [m.split(":")[0], Number(m.split(":")[1])])),
+    };
+  }
+  return (
+    `${HEADER}// Units: prices 8 decimals, USDC 6, tokens 18. Integers are the source files' exact digits (scripts/ints.ts).\n` +
+    `import type { F08Row, SimConst, SimCross } from "@/lib/simtypes";\n\n` +
+    `export const SIM_CONST: SimConst = ${literal(consts)};\n\n` +
+    `export const SIM_SNAPSHOT = ${JSON.stringify(snapshot)}; // the day of the prices the gaps are applied to\n\n` +
+    `export const SIM_CROSSES: readonly SimCross[] = ${literal(crosses)};\n\n` +
+    `export const SIM_F08_RUN = ${JSON.stringify(rid)};\n` +
+    `export const SIM_F08: Readonly<Record<string, F08Row>> = ${literal(f08)};\n`
+  );
+}
+
 const outputs: [string, () => string][] = [
   ["abi.ts", abiTs],
   ["deployment.ts", deploymentTs],
   ["shadow_assets.ts", shadowTs],
   ["headline.ts", headlineTs],
   ["m3_per_closure.ts", m3Ts],
+  ["simulator.ts", simulatorTs],
 ];
 
 const made: [string, string][] = outputs.map(([n, f]) => [n, f()]);
