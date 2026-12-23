@@ -127,6 +127,10 @@ a.plain {
 .rn .mast-nav a { color: var(--ink-2); padding: 6px 0; }
 .rn .mast-nav a:hover { color: var(--ink); }
 .rn .mast-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+/* between phone and desktop the page links take their own row, from the left (seven links, F10b) */
+@media (min-width: 640px) and (max-width: 1099px) {
+  .rn .mast-nav { margin-left: 0; flex-basis: 100%; }
+}
 @media (max-width: 639px) {
   .rn .mast-date { flex-basis: 100%; }
   .rn .mast-nav { margin-left: 0; flex-basis: 100%; column-gap: 16px; }
@@ -159,7 +163,7 @@ a.plain {
 .rn main > section { margin-top: var(--gap); }
 .rn main > section.score-s { margin-top: 28px; }
 .rn main > section.verified { margin-top: 48px; }
-.rn .fn { font-family: var(--sans); font-size: var(--fs-micro); font-weight: 400; letter-spacing: 0; line-height: 0; vertical-align: super; margin-left: 2px; }
+.rn .fn { font-family: var(--sans); font-size: var(--fs-micro); font-weight: 400; letter-spacing: 0; line-height: 0; vertical-align: baseline; position: relative; top: -0.25em; margin-left: 2px; }
 .rn .fn a { color: var(--ink-2); padding: 0 1px; text-decoration: none; }
 .rn .fn a:hover { color: var(--ink); text-decoration: underline; }
 
@@ -190,6 +194,7 @@ a.plain {
 .rn table.score .v { width: 7.5rem; }
 .rn .label { margin-top: 14px; font-weight: 600; }
 .rn .label .hash { font-weight: 400; }
+.rn .try { margin-top: 10px; max-width: 74ch; }
 .rn .verified h2 { font-family: var(--sans); font-size: var(--fs-body); letter-spacing: 0; margin-bottom: 8px; }
 .rn .verified ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 32px; }
 @media (min-width: 900px) {
@@ -240,6 +245,7 @@ a.plain {
 .rn .tbl th:last-child,
 .rn .tbl td:last-child { padding-right: 0; }
 .rn .tbl .r { text-align: right; white-space: nowrap; }
+.rn .tbl .r .words { white-space: normal; } /* a sentence in a number column */
 .rn .tbl .m { max-width: 24rem; }
 .rn .m-name { display: block; font-weight: 600; }
 .rn .m-def { display: block; font-size: var(--fs-small); color: var(--ink-2); line-height: 1.45; margin-top: 2px; }
@@ -352,7 +358,7 @@ a.plain {
 .rn .note.neg { border-left-color: var(--neg); }
 .rn .note.warn { border-left-style: dashed; }
 .rn .neg:not(.pill):not(.note) { color: var(--neg); }
-.rn .skel { display: inline-block; vertical-align: middle; background: var(--raised); }
+.rn .skel { display: inline-block; vertical-align: middle; background: var(--raised); max-width: 100%; }
 /* controls: square, ruled, the type of the page */
 .rn .btn,
 .rn .copy {
@@ -395,6 +401,9 @@ a.plain {
 .rn label.lbl { display: block; margin-bottom: 6px; font-size: var(--fs-small); color: var(--ink-2); }
 /* /cross: a cleared bid's result on its own line under the bid */
 .rn .tbl tr.has-sub > td { padding-bottom: 2px; }
+@media (min-width: 640px) {
+  .rn .tbl tr.sub { display: table-row; } /* .tbl .sub is a block, meant for text inside a cell */
+}
 .rn .tbl tr.sub > td { border-top: 0; padding-top: 0; font-size: var(--fs-small); color: var(--ink-2); }
 @media (max-width: 639px) {
   .rn .tbl.stack tr.has-sub { padding-bottom: 2px; }
@@ -413,3 +422,76 @@ a.plain {
 @media (max-width: 639px) {
   .rn .strip-freeze { left: 0 !important; transform: none; }
 }
+@media (max-width: 359px) {
+  .rn .strip-freeze { font-size: var(--fs-micro); }
+}
+
+/* ---- /timeline (F10b) -------------------------------------------------------------------------------------------- */
+.rn .tl { list-style: none; margin: 0; padding: 0; }
+.rn .tl > li { border-top: 1.5px solid var(--ink); padding: 20px 0 40px; display: grid; gap: 14px; }
+.rn .tl > li > * { min-width: 0; margin: 0; }
+.rn .tl .when { color: var(--ink-2); font-size: var(--fs-small); }
+.rn .tl .when b { color: var(--ink); font-weight: 600; }
+.rn .tl p.say { max-width: 68ch; }
+.rn #stepper .strip { padding-bottom: 32px; }
+.rn .strip-n { font-family: var(--sans); font-size: var(--fs-micro); font-weight: 600; }
+.rn .stepper-nav { margin: 14px 0 24px; }
+.rn .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--ink-2); border-color: var(--ui); border-style: dashed; background: transparent; }
+.rn #stepper .when { color: var(--ink-2); font-size: var(--fs-small); }
+.rn .jump { margin-top: 14px; }
+.rn #stepper h3 { margin: 6px 0 8px; }
+.rn #stepper .two { gap: 28px 56px; }
+.rn #state caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+.rn #state th { font: inherit; letter-spacing: 0; text-transform: none; text-align: left; vertical-align: top; color: var(--ink-2); padding: 8px 16px 8px 0; border: 0; border-top: 1px solid var(--rule); }
+.rn #state td { padding-top: 8px; padding-bottom: 8px; }
+.rn #state tr:first-child > * { border-top: 0; }
+.rn #state .line { display: block; }
+.rn .txs { list-style: none; margin: 0; padding: 0; font-size: var(--fs-small); }
+.rn .txs li { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 5px 0; border-top: 1px solid var(--rule); }
+.rn .txs li:first-child { border-top: 0; }
+.rn .txs .at { min-width: 4.5rem; }
+.rn .txs .what { flex: 1 1 14rem; }
+.rn .tl summary { cursor: pointer; font-size: var(--fs-small); font-weight: 600; padding: 6px 0; }
+
+/* ---- /simulator (F10b) ------------------------------------------------------------------------------------------- */
+.rn .honest { margin-top: 18px; display: grid; gap: 10px; max-width: 74ch; }
+.rn .honest p { margin: 0; }
+.rn .honest .lead { font-weight: 600; }
+.rn .choose { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 32px; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 14px 0; }
+.rn .choose fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.rn .choose legend { float: left; padding: 0; margin-right: 18px; line-height: 32px; color: var(--ink-2); }
+.rn .opt { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.rn .opt input { accent-color: var(--ink); width: 17px; height: 17px; margin: 0; flex: none; }
+.rn .choose + .note { margin-top: 18px; max-width: 74ch; }
+/* price lanes: one shared price axis, one lane per price, text beside or above its lane so it never scales or collides */
+.rn .lanes { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.rn .lane { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 13rem; column-gap: 20px; align-items: center; }
+.rn .lane .ln { color: var(--ink-2); }
+.rn .lane .lv { text-align: right; }
+.rn .lane svg { display: block; width: 100%; height: 34px; overflow: visible; }
+@media (max-width: 639px) {
+  .rn .lane { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }
+  .rn .lane svg { grid-column: 1 / -1; grid-row: 2; height: 26px; }
+}
+.rn .two { display: grid; gap: 48px; }
+.rn .two > * { min-width: 0; }
+@media (min-width: 1100px) {
+  .rn .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+}
+.rn .two .tbl .r { white-space: normal; }
+.rn .two .tbl tr.sub > td { color: var(--ink); }
+@media (max-width: 639px) {
+  .rn .tbl.stack.flat td { border-top: 0; } /* the stacked row already has its rule */
+}
+.rn .bidlist { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.rn .bidlist li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--rule); min-height: 32px; }
+.rn .bidlist li:first-child { border-top: 0; }
+.rn .bidform { margin-top: 24px; display: grid; gap: 18px; }
+.rn .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.rn .bidform .btn.small { min-height: 34px; }
+.rn .bidform .btn.small { white-space: normal; text-align: left; }
+.rn .err { margin: 6px 0 0; color: var(--neg); font-size: var(--fs-small); font-weight: 600; overflow-wrap: anywhere; }
+.rn .hint { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-small); }
+.rn .verdict { font-family: var(--serif); font-size: var(--fs-lead); line-height: 1.4; margin: 0 0 18px; }
+.rn .tbl td.x { overflow-wrap: anywhere; white-space: normal; }
+.rn .tbl .differs { font-size: var(--fs-small); color: var(--ink-2); }

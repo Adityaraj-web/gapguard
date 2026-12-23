@@ -6,13 +6,13 @@
 //   id 46630 and explorer — same page, "Network Configuration" table.
 //   Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11 — 3,808 bytes of code on 46630 (CONTEXT, F07 G8).
 import { defineChain } from "viem";
+import { CHAIN_ID, EXPLORER } from "./links";
 
-export const CHAIN_ID = 46630;
+export { CHAIN_ID, EXPLORER, REPO_URL, addressUrl, txUrl } from "./links";
+
 export const CHAIN_ID_HEX = "0xb626";
 export const PUBLIC_RPC = "https://rpc.testnet.chain.robinhood.com";
-export const EXPLORER = "https://explorer.testnet.chain.robinhood.com";
 export const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
-export const REPO_URL = "https://github.com/Adityaraj-web/gapguard";
 
 export const robinhoodTestnet = defineChain({
   id: CHAIN_ID,
@@ -32,6 +32,3 @@ export const ADD_CHAIN_PARAMS = {
   rpcUrls: [PUBLIC_RPC],
   blockExplorerUrls: [EXPLORER],
 } as const;
-
-export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
-export const addressUrl = (a: string) => `${EXPLORER}/address/${a}`;

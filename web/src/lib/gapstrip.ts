@@ -54,6 +54,8 @@ export interface StripModel {
   desc: string;
   /** Chain time now, 0–100 %, when it falls on the strip. */
   now: number | null;
+  /** Points on the line, 0–100 % (/timeline: one per step). */
+  marks?: { name: string; at: number }[];
 }
 
 const toPct = (h: number) => (h / STRIP_HOURS) * 100;
@@ -79,10 +81,17 @@ export interface StripWindow {
   crossEndsAt: number;
 }
 
+/** What /timeline changes: a past window named as itself, its source, and a mark per step. */
+export interface StripOptions {
+  label: string;
+  source: string;
+  marks: { name: string; t: number }[];
+}
+
 /** A demo window on testnet time, in UTC: frozen from freezeStart to resumeAt (hatched), with its boundaries as ticks
  *  (clearAt only when the settle buffer was read) and the chain's time now. `current` false labels it as the last
  *  window. Padding: a quarter of the window on each side (room for the key before the freeze tick). */
-export function windowStrip(w: StripWindow, settleBuffer: number | null, t: number, current: boolean): StripModel {
+export function windowStrip(w: StripWindow, settleBuffer: number | null, t: number, current: boolean, o?: StripOptions): StripModel {
   const pad = Math.max(60, Math.round((w.crossEndsAt - w.freezeStart) / 4));
   const a = w.freezeStart - pad;
   const b = w.crossEndsAt + pad;
@@ -94,16 +103,17 @@ export function windowStrip(w: StripWindow, settleBuffer: number | null, t: numb
     ...(clearAt === null ? [] : [{ name: "clearAt", at: at(clearAt), label: `clearAt ${hm(clearAt)}`, cls: "late" as const }]),
     { name: "cross ends", at: at(w.crossEndsAt), label: `cross ends ${hm(w.crossEndsAt)}`, cls: "end" },
   ];
-  const which = current ? "Demo window" : "Last demo window";
+  const which = o?.label ?? (current ? "Demo window" : "Last demo window");
   return {
     band: { from: at(w.freezeStart), to: at(w.resumeAt) },
-    bandLabel: `${current ? "window" : "last window"} ${w.closureId} · oracle frozen ${hm(w.freezeStart)} → ${hm(w.resumeAt)} UTC`,
+    bandLabel: `${o || current ? "window" : "last window"} ${w.closureId} · oracle frozen ${hm(w.freezeStart)} → ${hm(w.resumeAt)} UTC`,
     ticks,
     key: "testnet time (UTC)",
     desc:
-      `${which} ${w.closureId} on Robinhood Chain testnet, read from the BandRegistry, in UTC: oracle frozen ` +
+      `${which} ${w.closureId} on Robinhood Chain testnet, ${o?.source ?? "read from the BandRegistry"}, in UTC: oracle frozen ` +
       `${hm(w.freezeStart)} → ${hm(w.resumeAt)} (hatched); ${ticks.map((x) => x.label).join(", ")}.` +
       (t >= a && t <= b ? ` Chain time now ${hm(t)}.` : ""),
     now: t >= a && t <= b ? at(t) : null,
+    ...(o && { marks: o.marks.map((m) => ({ name: m.name, at: at(m.t) })) }),
   };
 }

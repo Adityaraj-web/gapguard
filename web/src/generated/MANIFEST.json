@@ -52,5 +52,93 @@
    "source": "py/results/f08/runs/c037b1e82e18.csv",
    "sha256": "783ae35710854bc1a126f7964f2f31f0302c754432a3842e017b14ab51c37494"
   }
+ ],
+ "simulator.ts": [
+  {
+   "source": "contracts/src/cross/OpeningCross.sol",
+   "sha256": "994575cb1ee1ba5e04b83ee9d81ca2fb77789318828a2feba41caf07e4c60148"
+  },
+  {
+   "source": "contracts/script/config/market.json",
+   "sha256": "e45f1784cff40ecc1dd33c884f17b1995141cb2d50a8db0e8e97cc64464273dc"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/tx_times.json",
+   "sha256": "a46f86f7279b51a7f90aee965d2ac04c9ff6bbb3ee689d6d2bd180ce1b162b94"
+  },
+  {
+   "source": "py/demo/runs/testnet/2025-04-04/prediction.json",
+   "sha256": "e834da608fc107a036e8b5ee06856ebceeb766e0dc9e940a007a09b077b5d895"
+  },
+  {
+   "source": "py/demo/runs/testnet/2025-04-04/observed.json",
+   "sha256": "dd5ce8873195668ac5eebe78fd709c83edc79296642da537a989820063c62af8"
+  },
+  {
+   "source": "py/demo/runs/testnet/2025-04-04/window.json",
+   "sha256": "e04eeafec7dea9b391dca6dbb95478a19bac35af687b1ad985fb440c8380f603"
+  },
+  {
+   "source": "py/demo/scenarios/2025-04-04.json",
+   "sha256": "e47bc55822454abc2672d7bdba562794484a9a1c245b71b868991451f42e6f98"
+  },
+  {
+   "source": "py/demo/runs/testnet/2020-03-13/prediction.json",
+   "sha256": "665d7ea5b7e7892b8ca9c15ac170556c650e1fc9df527a053f601da5452828be"
+  },
+  {
+   "source": "py/demo/runs/testnet/2020-03-13/observed.json",
+   "sha256": "33197813f1b53087e7fb4c2f466f012b32cd491a086784f0e98608948d35b434"
+  },
+  {
+   "source": "py/demo/runs/testnet/2020-03-13/window.json",
+   "sha256": "a157d9fffa0d1b18eb3445d7dbc5af404a9427e3ea2f2e8665975437e5ba7272"
+  },
+  {
+   "source": "py/demo/scenarios/2020-03-13.json",
+   "sha256": "f832edc550fbdde3e458cae78d0fac9c4badf960828419961eda5989effd744c"
+  },
+  {
+   "source": "py/results/f08/runs/c037b1e82e18.csv",
+   "sha256": "783ae35710854bc1a126f7964f2f31f0302c754432a3842e017b14ab51c37494"
+  },
+  {
+   "source": "py/results/f08/REPORT.md",
+   "sha256": "9deb86d59be66f13a8ef3105117258b32fdbc49441aa217f06bddb374abfb4cb"
+  }
+ ],
+ "timeline.ts": [
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/observed.json",
+   "sha256": "dd5ce8873195668ac5eebe78fd709c83edc79296642da537a989820063c62af8"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/prediction.json",
+   "sha256": "e834da608fc107a036e8b5ee06856ebceeb766e0dc9e940a007a09b077b5d895"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/window.json",
+   "sha256": "5203f0ca26fa4783a9a0ec5ce7673fb555730155fa471844ac33aa1bc033217b"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/txs.json",
+   "sha256": "8a0240623d23e6fe0e658bed2957c7cba7e7d65e8bf74b623263af18d6b260a6"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/tx_times.json",
+   "sha256": "a46f86f7279b51a7f90aee965d2ac04c9ff6bbb3ee689d6d2bd180ce1b162b94"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/compare.json",
+   "sha256": "b84bab6c8b974bee1c0e92f82c09f83165f0fab74b2a616a8687ffb1e82674d0"
+  },
+  {
+   "source": "py/demo/runs/testnet/f10-acceptance-2025-04-04/invariants.json",
+   "sha256": "26d15e0b33ad0ea66dee440079c8dcb510c4f9dcc7a1211d260f9671cd4b0673"
+  },
+  {
+   "source": "contracts/src/cross/OpeningCross.sol",
+   "sha256": "994575cb1ee1ba5e04b83ee9d81ca2fb77789318828a2feba41caf07e4c60148"
+  }
  ]
 }

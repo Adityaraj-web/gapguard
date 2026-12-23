@@ -1,9 +1,28 @@
 // What the /cross page needs beyond the raw reads: the cross's terms (from the cross once opened, otherwise exactly
 // what OpeningCross._open will fix from the window's first band and the market's collateral config), the bid form's
 // tick choices, and an "if it cleared now" preview from the book on chain.
-import { floorPrice, solve, tickSize, tickPrice, unitFactor, MAX_TICKS, type Solved } from "./cross";
+import { floorPrice, MODE, solve, tickSize, tickPrice, unitFactor, MAX_TICKS, type Solved } from "./cross";
 import type { Band, CollateralConfig, CrossState } from "./reads";
 import type { Read } from "./state";
+
+/** What a clearing mode did, after a clear and in general (also /simulator). */
+export const MODE_PAST: Record<number, string> = {
+  [MODE.PRO_RATA]: "The marginal tick filled pro rata",
+  [MODE.BETWEEN]: "Demand above a tick bought everything",
+  [MODE.EXACT]: "All demand at or above the reserve filled",
+  [MODE.UNDER]: "Demand was short; everything bid filled at the reserve",
+};
+
+export const MODE_WORDS: Record<number, string> = {
+  [MODE.NO_SUPPLY]: "nothing to sell (no lots)",
+  [MODE.NO_DEMAND]: "no bid at or above the reserve",
+  [MODE.PRO_RATA]: "the marginal tick fills pro rata",
+  [MODE.BETWEEN]: "demand above a tick buys everything",
+  [MODE.EXACT]: "all demand at or above the reserve fills",
+  [MODE.UNDER]: "demand is short; everything bid fills at the reserve",
+  [MODE.EXPIRED]: "expired without a clear",
+  [MODE.NOT_REOPENED]: "the feed had not reopened",
+};
 
 export interface Terms {
   source: "cross" | "first band";

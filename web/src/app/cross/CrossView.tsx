@@ -6,7 +6,7 @@ import { Fn } from "@/components/Num";
 import { Masthead } from "@/components/note/Masthead";
 import { ADDR, loadCross, roleOf, type CrossAsset, type CrossData, type Reader } from "@/lib/reads";
 import { claimedEvents, crossIdOf, type Pinned } from "@/lib/chain";
-import { bidOutcome, booksLine, crossTerms, ladderWords, previewClear, type Terms } from "@/lib/crossview";
+import { bidOutcome, booksLine, crossTerms, ladderWords, MODE_PAST, MODE_WORDS, previewClear, type Terms } from "@/lib/crossview";
 import { MODE, MODE_NAME, NONE, tickPrice, type Result } from "@/lib/cross";
 import { clearAtOf, type Window } from "@/lib/schedule";
 import { fixed, tokenAmt, tokenExact, usd8, usd8Exact, utc, duration } from "@/lib/format";
@@ -41,24 +41,6 @@ const SOURCES: LiveSource[] = [
   { n: SRC.usdc, name: "Your wallet", contract: "MockUSDC (Gapguard Test USDC)", address: ADDR.usdc, at: "the block shown beside your balances", reads: "balanceOf and allowance for the connected account; the ETH balance from the node" },
   { n: SRC.roles, name: "Wallet roles", contract: "F09 demo wallets", file: "deployments/wallets.robinhood-testnet.json", reads: "the role name of each project address; public addresses only" },
 ];
-
-const MODE_PAST: Record<number, string> = {
-  [MODE.PRO_RATA]: "The marginal tick filled pro rata",
-  [MODE.BETWEEN]: "Demand above a tick bought everything",
-  [MODE.EXACT]: "All demand at or above the reserve filled",
-  [MODE.UNDER]: "Demand was short; everything bid filled at the reserve",
-};
-
-const MODE_WORDS: Record<number, string> = {
-  [MODE.NO_SUPPLY]: "nothing to sell (no lots)",
-  [MODE.NO_DEMAND]: "no bid at or above the reserve",
-  [MODE.PRO_RATA]: "the marginal tick fills pro rata",
-  [MODE.BETWEEN]: "demand above a tick buys everything",
-  [MODE.EXACT]: "all demand at or above the reserve fills",
-  [MODE.UNDER]: "demand is short; everything bid fills at the reserve",
-  [MODE.EXPIRED]: "expired without a clear",
-  [MODE.NOT_REOPENED]: "the feed had not reopened",
-};
 
 function termsOf(a: CrossAsset, d: CrossData): Terms | null {
   const dec = d.usdc.decimals.status === "ok" ? Number(d.usdc.decimals.value) : null;

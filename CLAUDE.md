@@ -110,19 +110,25 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │                        config/{demo, shadow}.json, scripts/sync.ts, test/ (bun, offline; fixtures/dex_slot0.json)
     ├── web/                 F10 static Next.js export (npm; next 16.5.3, react 19.3.1, viem 2.58.10, Tailwind 4.3.5,
     │                        vitest 5.1.2, TS 5.9.3, exact pins + package-lock.json); README.md: commands, Lighthouse, Vercel
-    │   ├── scripts/         sync.ts (copies ABIs, deployments, headline, M3 CSV, shadow assets → src/generated; --check),
+    │   ├── scripts/         sync.ts (copies ABIs, deployments, headline, M3 CSV, shadow assets, simulator and timeline data →
+    │   │                    src/generated; --check), ints.ts (JSON integers read as text, exact above 2^53),
     │   │                    serve.sh (out/ on 127.0.0.1:3000), diag-toolchain.sh, figures.ts (public/architecture.svg),
     │   │                    hex-candidates.ts (32-byte hex in out/, for the A9 allowlist)
-    │   ├── src/app/         / (headline, scorecard, M3 chart), weekend/, market/, cross/ (+ BidForm), method/; fonts.ts
+    │   ├── src/app/         / (headline, scorecard, M3 chart), simulator/ and timeline/ (F10b: static, no chain), weekend/, market/,
+    │   │                    cross/ (+ BidForm), method/; fonts.ts
     │   ├── src/lib/         format, headline(-schema), scorecard, m3, schedule, gapstrip, cross (bigint CrossMath port),
     │   │                    crossview, position, state, reads, chain, poller, wallet (EIP-6963), bid (46630 + A10 guards),
-    │   │                    architecture
-    │   ├── src/components/  note/{Masthead, GapStrip, Noted}, BandFigure, Live, M3Chart, Md, Num; src/hooks/usePoll
-    │   ├── src/config/      chain.ts (46630, public RPC + source, explorer, Multicall3; no env)
+    │   │                    architecture, simulator + simtypes (F10b: runCross, compare, entry rules, state; pure),
+    │   │                    timeline (F10b: the 86 transactions of window 90000006 in eleven steps)
+    │   ├── src/components/  note/{Masthead, GapStrip, Noted}, BandFigure, Live, M3Chart, Md, Num, PriceLanes, TxLink;
+    │   │                    src/hooks/usePoll
+    │   ├── src/config/      chain.ts (46630, public RPC + source, explorer, Multicall3; no env), links.ts (chain id,
+    │   │                    explorer and repo links without viem, for static pages)
     │   ├── src/generated/   sync.ts output (committed; Vercel reads only web/), MANIFEST.json
     │   ├── src/fonts/       Adobe Source Serif 4 / Sans 3 / Code Pro subsets (woff2, OFL licences, subset command)
     │   ├── public/          architecture.svg (for F11)
-    │   └── test/            unit/ (offline), out/ (post-build: headline, secret scan, hex-allowlist.json),
+    │   └── test/            unit/ (offline; simulator-exact = F10b's exactness gate, boundaries = no chain code on static
+    │                        pages), out/ (post-build: headline, /simulator, /timeline, secret scan, hex-allowlist.json),
     │                        anvil/ (opt-in, 127.0.0.1:8545 only), screens/ (design-pass screenshots)
     └── research/spike/      F01 validation spike (uv project "gapguard-spike")
         ├── REPORT.md        F01 results and the D-003 verdict
@@ -162,6 +168,8 @@ From `py/` (env vars come from the repo-root `.env`):
   `rpc.testnet.chain.robinhood.com`: chain id, CORS, batch, getLogs range, state-history depth, latency, rate limit,
   lag, code at the 9 addresses, demo and shadow windows, borrowers) · from the repo root `bash web/scripts/diag-toolchain.sh`
   (node/npm/bun, `.ts` support, npm latest versions, headless Chromium for Lighthouse, ABI errors)
+- F10b diagnostic (read-only on 46630, no key; ~1 min): `uv run python scripts/diag_f10b_tx_times.py` → block times, clears
+  per asset and constants in `demo/runs/testnet/f10-acceptance-2025-04-04/tx_times.json`; writes nothing on any difference
 - `uv run python scripts/diag_cre_forwarder.py` (F04 D1 gate + D3) · `uv run python scripts/diag_rh_evm.py` (F04 D2); both read-only on 46630
 - `uv run python scripts/diag_<name>.py` (incl. `diag_pending_closure.py [--now ISO]`), `scripts/diag_path_independence.sh` (Anvil, local fork, chain id 31337 only)
 
@@ -256,3 +264,11 @@ F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a la
   653). Both now derive the expectation from committed data. `/method` links `band_params.json` and F03's `REPORT.md` at
   F08's data commit `88b9d5f` (`F08_DATA_COMMIT`), not `main`. No data, params or results changed. F08's pin holds:
   `gg replay run|check|report` refuse any manifest but `1dc48c30…` (`replay/inputs.py` `load_dataset`).
+- 2026-12-23 — F10b built on `f10b-simulator` (plan `docs/specs/F10b-plan.md`, H1–H21; D-028): `/simulator` clears the
+  four crosses of 2020-03-13 and 2025-04-04 with the visitor's bids; `/timeline` walks through testnet window 90000006,
+  86 transactions in eleven steps, with a stepper; one link line on `/`. Both pages static, no chain code. Gate: the
+  default simulation equals `observed.json` in 90 fields, 48 more over window 90000006, and W1–W8 exact. Chain evidence
+  in `tx_times.json`: every clear, constant and the refused borrow equals the committed value. A9 also accepts the
+  committed transaction hashes of three runs (D-028). Two older `/cross` layout faults fixed (H14). Tests: forge 301,
+  bun 235, py 951, web 315 unit + 57 test:out. Awaiting owner review; PR text in `/tmp/pr-f10b.md` (not committed).
+  Owner: Vercel preview + PageSpeed Insights (mobile) on three pages, env-leak check on the final build.

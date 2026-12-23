@@ -6,7 +6,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MODE } from "../src/lib/cross.ts";
 import { missingFields } from "../src/lib/headline-schema.ts";
+import type { Asset, Checkpoint, F08Row, Observed, SimConst, SimCross, Tl, TlBand, TlTx } from "../src/lib/simtypes.ts";
+import { big, literal, parseExact, small } from "./ints.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = join(WEB, "..");
@@ -132,12 +135,204 @@ function m3Ts(): string {
   );
 }
 
+// ---------------------------------------------------------------- /simulator (F10b): the four crosses of two testnet runs
+const RUNS = "py/demo/runs/testnet";
+const SOL = "contracts/src/cross/OpeningCross.sol";
+
+/** OpeningCross's defaults from its source; each pattern must match exactly once. Confirmed on chain by
+ *  py/scripts/diag_f10b_tx_times.py (tx_times.json "constants"). */
+function crossConst(sol: string): SimConst {
+  const one = (name: string, re: RegExp) => {
+    const m = [...sol.matchAll(re)];
+    if (m.length !== 1) throw new Error(`${SOL}: ${name} matched ${m.length} times`);
+    return BigInt(m[0][1]);
+  };
+  const usdcDecimals = 6; // MockUSDC; the exactness gate fails if it or the token's 18 were wrong
+  return {
+    tickBps: one("tickBps", /uint256 public tickBps = (\d+);/g),
+    minBidBudget: one("minBidBudget", /minBidBudget = (\d+) \* 10 \*\* usdcDecimals;/g) * 10n ** BigInt(usdcDecimals),
+    maxBids: Number(one("MAX_BIDS_CAP", /uint256 public constant MAX_BIDS_CAP = (\d+);/g)),
+    settleBuffer: Number(one("settleBuffer", /uint64 public settleBuffer = (\d+);/g)),
+    usdcDecimals,
+    collateralDecimals: 18,
+  };
+}
+
+/** One cross of an observed.json, with roles for addresses. */
+const observedCross = (o: any, roleOf: (a: string) => string): Observed => ({
+  supply: big(o.supply), floor: big(o.floor), tickSize: big(o.tickSize), reserve: big(o.reserve), mode: small(o.mode),
+  price: big(o.price), sold: big(o.sold), raised: big(o.raised), usdcDust: big(o.usdcDust), collateralDust: big(o.collateralDust),
+  bids: o.bids.map((b: any) => ({
+    role: roleOf(b.bidder), tick: small(b.tick), price: big(b.price), budget: big(b.budget),
+    collateral: big(b.collateral), spent: big(b.spent), refund: big(b.refund),
+  })),
+  settlements: o.settlements.map((x: any) => ({
+    role: roleOf(x.who), sold: big(x.sold), proceeds: big(x.proceeds), returned: big(x.returned),
+    paid: big(x.paid), unpaid: big(x.unpaid), surplus: big(x.surplus),
+  })),
+});
+
+/** read() that records the source of an output once. */
+const reader = (out: string) => {
+  const seen = new Set<string>();
+  return (p: string) => {
+    const t = read(p);
+    if (!seen.has(p)) note(out, p, t);
+    seen.add(p);
+    return t;
+  };
+};
+
+function simulatorTs(): string {
+  const src = reader("simulator.ts");
+  const consts = crossConst(src(SOL));
+  const bonus = JSON.parse(src("contracts/script/config/market.json")).collateral;
+  const times = parseExact(src(`${RUNS}/f10-acceptance-2025-04-04/tx_times.json`));
+  const crosses: SimCross[] = [];
+  let snapshot = "";
+  for (const scenario of ["2025-04-04", "2020-03-13"] as const) {
+    const pred = parseExact(src(`${RUNS}/${scenario}/prediction.json`));
+    const obs = parseExact(src(`${RUNS}/${scenario}/observed.json`));
+    const window = small(parseExact(src(`${RUNS}/${scenario}/window.json`)).closureId);
+    const scen = parseExact(src(`py/demo/scenarios/${scenario}.json`));
+    const day = /freeze snapshot (\d{4}-\d{2}-\d{2})_freeze/.exec(scen.sources.anchors)?.[1];
+    if (!day || (snapshot && snapshot !== day)) throw new Error(`${scenario}: freeze snapshot date of the anchors`);
+    snapshot = day;
+    for (const asset of ["TSLA", "AMZN"] as const) {
+      const p = pred.crosses[asset];
+      const o = obs.crosses[asset];
+      const role = new Map<string, string>();
+      for (const x of [...p.lots, ...p.bids]) role.set(x.who?.toLowerCase() ?? x.bidder.toLowerCase(), x.role);
+      const roleOf = (a: string) => {
+        const r = role.get(a.toLowerCase());
+        if (!r) throw new Error(`${scenario} ${asset}: no role for an observed address`);
+        return r;
+      };
+      const clear = times.clears.filter((c: any) => c.run === scenario && c.asset === asset);
+      if (clear.length !== 1) throw new Error(`${scenario} ${asset}: ${clear.length} clears in tx_times.json`);
+      crosses.push({
+        scenario, asset, window,
+        anchor: big(p.anchor), lo: big(p.lo), hi: big(obs.bands[asset].freeze.hi),
+        resume: big(scen.tickers[asset].resume), maxBonus: BigInt(bonus[asset].maxLiquidationBonus),
+        lots: p.lots.map((l: any) => ({ role: l.role, repay: big(l.repay), seized: big(l.seized) })),
+        modelBids: p.bids.map((b: any) => ({ role: b.role, tick: small(b.tick), budget: big(b.budget) })),
+        observed: observedCross(o, roleOf),
+        clearTx: clear[0].hash,
+      });
+    }
+  }
+  // F08's rows for the two closures: context only, a different book
+  const rid = JSON.parse(read("py/results/f08/headline.json")).primary_run_id as string;
+  const [head, ...rows] = src(`py/results/f08/runs/${rid}.csv`).trim().split("\n").map((l) => l.split(","));
+  const col = (r: string[], c: string) => {
+    const i = head.indexOf(c);
+    if (i < 0 || r[i] === "") throw new Error(`F08 run CSV: ${c}`);
+    return r[i];
+  };
+  // H11: why crosses had no bid. F08's report splits all of them into floor-blocked, under the minimum bid and other. So
+  // with other = 0 and none of this closure's floor-blocked, its crosses without a bid were under the minimum; when every
+  // other cross sold all it had (mode PRO_RATA, BETWEEN or EXACT), what stayed unsold is theirs. Anything else throws.
+  const split = /Floor above P_resume: \d+ .*under the 10-USDC minimum bid: \d+ .*; other: (\d+) /.exec(src("py/results/f08/REPORT.md"));
+  const underMinBid = (scenario: string, r: string[], modes: Record<string, number>): number | null => {
+    const m = Object.values(modes);
+    if (!m.includes(MODE.NO_DEMAND) || Number(col(r, "floor_blocked_crosses")) === m.length) return null;
+    const unsold = Number(col(r, "cross_supply_usd")) - Number(col(r, "cross_sold_usd"));
+    const whole = m.every((x) => ([MODE.NO_DEMAND, MODE.PRO_RATA, MODE.BETWEEN, MODE.EXACT] as number[]).includes(x));
+    if (split?.[1] !== "0" || Number(col(r, "floor_blocked_crosses")) !== 0 || !whole || unsold * 1e6 >= Number(consts.minBidBudget))
+      throw new Error(`F08 ${scenario}: cannot derive why crosses had no bid`);
+    return unsold;
+  };
+  const f08: Record<string, F08Row> = {};
+  for (const scenario of ["2020-03-13", "2025-04-04"]) {
+    const r = rows.filter((x) => col(x, "closure_id").startsWith(`${scenario}_`) && col(x, "world") === "gg");
+    if (r.length !== 1) throw new Error(`F08 run CSV: ${r.length} gg rows for ${scenario}`);
+    const modes = Object.fromEntries(col(r[0], "modes").split(";").map((m) => [m.split(":")[0], Number(m.split(":")[1])]));
+    f08[scenario] = {
+      underMinBidUsd: underMinBid(scenario, r[0], modes),
+      crosses: Number(col(r[0], "crosses")), floorBlocked: Number(col(r[0], "floor_blocked_crosses")),
+      offeredUsd: Number(col(r[0], "cross_supply_usd")), soldUsd: Number(col(r[0], "cross_sold_usd")),
+      modes,
+    };
+  }
+  return (
+    `${HEADER}// Units: prices 8 decimals, USDC 6, tokens 18. Integers are the source files' exact digits (scripts/ints.ts).\n` +
+    `import type { F08Row, SimConst, SimCross } from "@/lib/simtypes";\n\n` +
+    `export const SIM_CONST: SimConst = ${literal(consts)};\n\n` +
+    `export const SIM_SNAPSHOT = ${JSON.stringify(snapshot)}; // the day of the prices the gaps are applied to\n\n` +
+    `export const SIM_CROSSES: readonly SimCross[] = ${literal(crosses)};\n\n` +
+    `export const SIM_F08_RUN = ${JSON.stringify(rid)};\n` +
+    `export const SIM_F08: Readonly<Record<string, F08Row>> = ${literal(f08)};\n`
+  );
+}
+
+// ---------------------------------------------------------------- /timeline (F10b): testnet window 90000006
+function timelineTs(): string {
+  const src = reader("timeline.ts");
+  const dir = `${RUNS}/f10-acceptance-2025-04-04`;
+  const file = (n: string) => parseExact(src(`${dir}/${n}.json`));
+  const [obs, pred, win, txs, times, cmp, inv] = ["observed", "prediction", "window", "txs", "tx_times", "compare", "invariants"].map(file);
+  const settleBuffer = crossConst(src(SOL)).settleBuffer;
+  const role = new Map<string, string>(pred.seed.map((s: any) => [s.who.toLowerCase(), s.role]));
+  for (const a of ["TSLA", "AMZN"]) for (const b of pred.crosses[a].bids) role.set(b.bidder.toLowerCase(), b.role);
+  const roleOf = (a: string) => {
+    const r = role.get(a.toLowerCase());
+    if (!r) throw new Error("timeline: no role for an observed address"); // so an outside bid could not pass unseen
+    return r;
+  };
+  if (txs.length !== times.txs.length) throw new Error("timeline: txs.json and tx_times.json differ in length");
+  const list: TlTx[] = txs.map((t: any, i: number) => {
+    const m = times.txs[i];
+    if (m.hash !== t.hash || m.block !== t.block) throw new Error(`timeline: transaction ${i} differs between txs.json and tx_times.json`);
+    const clear = times.clears.find((c: any) => c.hash === t.hash);
+    return { label: t.step, hash: t.hash, block: small(t.block), time: small(m.time), status: small(t.status), fn: m.fn, asset: clear?.asset };
+  });
+  const id = small(win.closureId);
+  const band = (b: any): TlBand => ({ anchor: big(b.anchor), lo: big(b.lo), hi: big(b.hi), fallbackLo: big(b.fallbackLo) });
+  const per = <T>(f: (a: Asset) => T) => ({ TSLA: f("TSLA"), AMZN: f("AMZN") });
+  const refusedTx = list.find((t) => t.hash === times.refusedBorrow.hash);
+  if (refusedTx?.status !== 0) throw new Error("timeline: the refused borrow is not a reverted transaction");
+  const tl: Tl = {
+    window: { closureId: id, freezeStart: small(win.freezeStart), resumeAt: small(win.resumeAt), crossEndsAt: small(win.crossEndsAt) },
+    settleBuffer,
+    readAt: small(times.readAt),
+    seed: pred.seed.map((s: any) => {
+      const o = Object.entries<any>(obs.seed).find(([a]) => a.toLowerCase() === s.who.toLowerCase())![1];
+      return { role: s.role, asset: s.asset, amount: big(o.amount), debt: big(o.debt), hf: big(o.hf) };
+    }),
+    bands: per((a) => Object.fromEntries((["freeze", "mid", "late", "resume"] as Checkpoint[]).map((k) => [k, band(obs.bands[a][k])])) as Record<Checkpoint, TlBand>),
+    frozenBid: { asset: pred.frozenBid.asset, price: big(obs.frozenBid.price), budget: big(obs.frozenBid.budget), withdrawn: obs.frozenBid.withdrawn },
+    refused: {
+      asset: pred.riskMode.asset, amount: big(times.refusedBorrow.amount), price: big(obs.riskMode.borrowPrice), hf: big(obs.riskMode.riskHf),
+      reverted: obs.riskMode.reverted, hfAtAnchor: big(pred.riskMode.hfAtAnchor),
+    },
+    crosses: per((a) => {
+      const clear = times.clears.filter((c: any) => small(c.closureId) === id && c.asset === a);
+      if (clear.length !== 1) throw new Error(`timeline: ${clear.length} clears for ${a}`);
+      return {
+        resume: big(clear[0].oraclePrice),
+        lots: obs.crosses[a].lots.map((l: any) => ({ role: roleOf(l.who), repay: big(l.repay), seized: big(l.seized) })),
+        ...observedCross(obs.crosses[a], roleOf),
+      };
+    }),
+    surplusPaid: Object.entries<any>(obs.surplusPaid).map(([a, v]) => ({ role: roleOf(a), amount: big(v) })),
+    badDebt: big(obs.badDebt),
+    check: { exact: cmp.exact === true && cmp.differences.length === 0, fields: small(cmp.fields_compared), invariants: inv.length, held: inv.filter((x: any) => x.ok === true).length },
+  };
+  return (
+    `${HEADER}// Units: prices 8 decimals, USDC 6, tokens and health factors 18; times Unix seconds.\n` +
+    `import type { Tl, TlTx } from "@/lib/simtypes";\n\nexport const TL: Tl = ${literal(tl)};\n\n` +
+    `export const TL_TXS: readonly TlTx[] = ${literal(list)};\n`
+  );
+}
+
 const outputs: [string, () => string][] = [
   ["abi.ts", abiTs],
   ["deployment.ts", deploymentTs],
   ["shadow_assets.ts", shadowTs],
   ["headline.ts", headlineTs],
   ["m3_per_closure.ts", m3Ts],
+  ["simulator.ts", simulatorTs],
+  ["timeline.ts", timelineTs],
 ];
 
 const made: [string, string][] = outputs.map(([n, f]) => [n, f()]);

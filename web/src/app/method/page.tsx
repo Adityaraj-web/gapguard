@@ -77,8 +77,8 @@ export default function Page() {
 
         <Part id="band" title="1. A band for the weekend price" fn={SRC.band}>
           <p>
-            At each checkpoint of the weekend (freeze, mid, late, resume) the CRE workflow writes a band [lo, hi] around the
-            last close to the BandRegistry on chain. The band is sized from history so that the reopening price falls inside
+            At each checkpoint of the weekend (freeze, mid, late, resume) the CRE workflow writes a band [lo, hi] around the oracle&apos;s
+            frozen price to the BandRegistry on chain. The band is sized from history so that the reopening price falls inside
             it about 95 times in 100: tested by leaving each of the{" "}
             <data value={String(h.n_closures)} data-src="band_params.fallback.n_closures" className="num">
               {h.n_closures}

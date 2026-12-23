@@ -97,7 +97,7 @@ function AssetBand({ ticker, band, firstBand, quote, now, maxAge, live }: {
       )}
       <div>
         <dl className="kv">
-          <dt>Anchor, last close (replayed USD)</dt>
+          <dt>Frozen price (replayed USD)</dt>
           <dd><R r={band} f={(b) => <data value={b.anchor.toString()} title={usd8Exact(b.anchor)}>{usd8(b.anchor)}</data>} /></dd>
           <dt>Band lo – hi (replayed USD)</dt>
           <dd><R r={band} f={(b) => <span title={`${usd8Exact(b.lo)} – ${usd8Exact(b.hi)}`}>{usd8(b.lo)} – {usd8(b.hi)}</span>} /></dd>

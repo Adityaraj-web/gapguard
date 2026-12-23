@@ -428,6 +428,23 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   the runs these pages show, by exact match.
 - **Timing:** time box 2 days, merged before the Tue 29 Dec weekly run. If the timeline is late, the simulator ships
   alone (spec §10).
+- **Outcome (built 2026-12-23; plan `docs/specs/F10b-plan.md`, answers Q1–Q7 and amendments H1–H21 in §13):**
+  - Both pages shipped, timeline and stepper included. The default simulation equals `observed.json` in 90 fields over
+    the four crosses, plus 48 over window 90000006; W1–W8 exact. `/timeline` links the 86 transactions once each, in
+    chain order, with their status and phase.
+  - Chain evidence (`tx_times.json`, read-only diagnostic): every clear, reopened price, reserve and constant, and the
+    refused borrow's amount, equals the committed value.
+- **Deviations from the spec:**
+  1. The masthead reached viem through `config/chain.ts`; the chain id and links moved to `config/links.ts`.
+  2. Every bare integer of the run files is read as text, not only those above 2^53.
+  3. The reopened prices and the refused borrow's amount are not in `observed.json`: both are read from the chain (H1).
+  4. The diagnostic ran in build step 1, not step 3: only the `Cleared` log says which clear is which asset.
+  5. `windowStrip` gained an optional label and step marks; the mode wording moved to `lib/crossview.ts`.
+  6. **Criterion 6 (Lighthouse ≥ 90):** judged on desktop, and on mobile against `/`'s own "before"; the owner runs
+     PageSpeed Insights on the preview (H7).
+  7. The stepper opens at step 0 and is hidden without JavaScript; the list is then the page (H15).
+- **Also changed:** two `/cross` faults that predate F10b (the loading placeholder on phones, the bid outcome row),
+  CSS only (H14).
 
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
@@ -446,7 +463,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | merged (PR #10) |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | merged (PR #11) |
 | | F10 Dashboard | Static site on Vercel's free tier | built (D-027), awaiting review |
-| | F10b Simulator and timeline | Clear a real closure's cross with your own bids; step through window 90000006 | spec (D-028) |
+| | F10b Simulator and timeline | Clear a real closure's cross with your own bids; step through window 90000006 | built (D-028), awaiting review |
 | | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
 
 ## Open
