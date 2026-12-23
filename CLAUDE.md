@@ -264,11 +264,11 @@ F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a la
   653). Both now derive the expectation from committed data. `/method` links `band_params.json` and F03's `REPORT.md` at
   F08's data commit `88b9d5f` (`F08_DATA_COMMIT`), not `main`. No data, params or results changed. F08's pin holds:
   `gg replay run|check|report` refuse any manifest but `1dc48c30…` (`replay/inputs.py` `load_dataset`).
-- 2026-12-23 — F10b built on `f10b-simulator` (plan `docs/specs/F10b-plan.md`, H1–H20; D-028): `/simulator` clears the
+- 2026-12-23 — F10b built on `f10b-simulator` (plan `docs/specs/F10b-plan.md`, H1–H21; D-028): `/simulator` clears the
   four crosses of 2020-03-13 and 2025-04-04 with the visitor's bids; `/timeline` walks through testnet window 90000006,
   86 transactions in eleven steps, with a stepper; one link line on `/`. Both pages static, no chain code. Gate: the
   default simulation equals `observed.json` in 90 fields, 48 more over window 90000006, and W1–W8 exact. Chain evidence
   in `tx_times.json`: every clear, constant and the refused borrow equals the committed value. A9 also accepts the
   committed transaction hashes of three runs (D-028). Two older `/cross` layout faults fixed (H14). Tests: forge 301,
-  bun 235, py 951, web 313 unit + 57 test:out. Awaiting owner review; PR text in `/tmp/pr-f10b.md` (not committed).
+  bun 235, py 951, web 315 unit + 57 test:out. Awaiting owner review; PR text in `/tmp/pr-f10b.md` (not committed).
   Owner: Vercel preview + PageSpeed Insights (mobile) on three pages, env-leak check on the final build.

@@ -23,3 +23,13 @@ describe("H20: the footnote marker stays inside its own line", () => {
     expect(rule).toContain("line-height: 0");
   });
 });
+
+describe("H21: /weekend and /method do not call the frozen price a close", () => {
+  for (const [file, says] of [["weekend/WeekendView.tsx", "<dt>Frozen price (replayed USD)</dt>"], ["method/page.tsx", "frozen price to the BandRegistry"]]) {
+    it(file, () => {
+      const src = readFileSync(new URL(`../../src/app/${file}`, import.meta.url), "utf8").replace(/\s+/g, " ");
+      expect(src).not.toMatch(/last clos|closing price/i);
+      expect(src).toContain(says);
+    });
+  }
+});

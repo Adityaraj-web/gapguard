@@ -339,6 +339,7 @@ mobile against its own "before" (H7). Q6 the new pages stand second and third in
 | H18 | "Frozen price", not "last close" or "anchor", on `/timeline` and `/simulator`, screen-reader labels included: the anchor is the oracle's price frozen at 20:00 ET, not the 16:00 close | `lib/timeline.ts`, `PriceLanes.tsx` |
 | H19 | Plain words for a pro-rata clear on the two pages ("bids at the clearing price share what is left in proportion to their budgets"; with one bid at that price, it "buys what is left"); `/cross` keeps its wording; each page first names F08 as "the main backtest (F08)". The compared mode is unchanged | `lib/simulator.ts` `modeWords`, `Simulator.tsx` |
 | H20 | A footnote marker on a two-line heading touched the line above: every marker is now raised within its own line, line spacing unchanged; checked at 320, 375 and 1280 px | `globals.css` `.fn` |
+| H21 | The same correction as H18 on `/weekend` ("Anchor, last close") and `/method` ("last close"): both mean the oracle's frozen price. Wording only | `WeekendView.tsx`, `method/page.tsx` (after step 5) |
 
 **Stop rule.** If a constant read from the chain differs from the source, or any exactness check fails, stop and show both
 values; choose neither and adjust nothing.

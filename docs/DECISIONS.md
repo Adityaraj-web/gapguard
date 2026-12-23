@@ -428,7 +428,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   the runs these pages show, by exact match.
 - **Timing:** time box 2 days, merged before the Tue 29 Dec weekly run. If the timeline is late, the simulator ships
   alone (spec §10).
-- **Outcome (built 2026-12-23; plan `docs/specs/F10b-plan.md`, answers Q1–Q7 and amendments H1–H20 in §13):**
+- **Outcome (built 2026-12-23; plan `docs/specs/F10b-plan.md`, answers Q1–Q7 and amendments H1–H21 in §13):**
   - Both pages shipped, timeline and stepper included. The default simulation equals `observed.json` in 90 fields over
     the four crosses, plus 48 over window 90000006; W1–W8 exact. `/timeline` links the 86 transactions once each, in
     chain order, with their status and phase.
