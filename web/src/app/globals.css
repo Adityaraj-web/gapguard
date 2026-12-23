@@ -356,7 +356,7 @@ a.plain {
 .rn .note.neg { border-left-color: var(--neg); }
 .rn .note.warn { border-left-style: dashed; }
 .rn .neg:not(.pill):not(.note) { color: var(--neg); }
-.rn .skel { display: inline-block; vertical-align: middle; background: var(--raised); }
+.rn .skel { display: inline-block; vertical-align: middle; background: var(--raised); max-width: 100%; }
 /* controls: square, ruled, the type of the page */
 .rn .btn,
 .rn .copy {
@@ -399,6 +399,9 @@ a.plain {
 .rn label.lbl { display: block; margin-bottom: 6px; font-size: var(--fs-small); color: var(--ink-2); }
 /* /cross: a cleared bid's result on its own line under the bid */
 .rn .tbl tr.has-sub > td { padding-bottom: 2px; }
+@media (min-width: 640px) {
+  .rn .tbl tr.sub { display: table-row; } /* .tbl .sub is a block, meant for text inside a cell */
+}
 .rn .tbl tr.sub > td { border-top: 0; padding-top: 0; font-size: var(--fs-small); color: var(--ink-2); }
 @media (max-width: 639px) {
   .rn .tbl.stack tr.has-sub { padding-bottom: 2px; }
@@ -477,9 +480,6 @@ a.plain {
 .rn .two .tbl tr.sub > td { color: var(--ink); }
 @media (max-width: 639px) {
   .rn .tbl.stack.flat td { border-top: 0; } /* the stacked row already has its rule */
-}
-@media (min-width: 640px) {
-  .rn .two .tbl tr.sub { display: table-row; } /* .tbl .sub is a block, meant for text inside a cell */
 }
 .rn .bidlist { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
 .rn .bidlist li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--rule); min-height: 32px; }
