@@ -8,7 +8,7 @@ import { weekendStrip, type StripModel } from "@/lib/gapstrip";
 
 const p = (x: number) => `${x.toFixed(3)}%`;
 
-/** `id` keeps the hatch unique where a page draws a second strip; `current` names the mark drawn filled, with its name. */
+/** `id` keeps the hatch unique where a page draws a second strip; `current` names the mark drawn filled, over its circle, with its name. */
 export function GapStrip({ model = weekendStrip(), id = "gg-hatch-strip", current }: { model?: StripModel; id?: string; current?: string }) {
   const m = model;
   return (
@@ -27,9 +27,9 @@ export function GapStrip({ model = weekendStrip(), id = "gg-hatch-strip", curren
         {m.ticks.map((t) => (
           <rect key={t.name} x={p(t.at)} y="0" width="1.5" height="22" fill="var(--ink)" transform="translate(-0.75 0)" />
         ))}
-        {m.marks?.filter((k) => k.name !== current).map((k) => <circle key={k.name} cx={p(k.at)} cy="16" r="4" fill="var(--ground)" stroke="var(--ink)" strokeWidth="1.5" />)}
+        {m.marks?.map((k) => <circle key={k.name} cx={p(k.at)} cy="16" r="4" fill="var(--ground)" stroke="var(--ink)" strokeWidth="1.5" />)}
         {m.marks?.filter((k) => k.name === current).map((k) => (
-          <g key={k.name}>
+          <g key={k.name} className="strip-current">
             <circle cx={p(k.at)} cy="16" r="10" fill="var(--ink)" stroke="var(--ground)" strokeWidth="1.5" />
             <text x={p(k.at)} y="20" textAnchor="middle" fill="var(--ground)" className="strip-n">
               {k.name}

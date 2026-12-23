@@ -433,7 +433,7 @@ a.plain {
 .rn .stepper-nav { margin: 14px 0 24px; }
 .rn .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--ink-2); border-color: var(--ui); border-style: dashed; background: transparent; }
 .rn #stepper .when { color: var(--ink-2); font-size: var(--fs-small); }
-.rn #stepper noscript .note { margin-bottom: 24px; }
+.rn .jump { margin-top: 14px; }
 .rn #stepper h3 { margin: 6px 0 8px; }
 .rn #stepper .two { gap: 28px 56px; }
 .rn #state caption { text-align: left; font-weight: 600; padding-bottom: 8px; }

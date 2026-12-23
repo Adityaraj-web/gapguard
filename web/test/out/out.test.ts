@@ -187,13 +187,15 @@ describe("/timeline is complete without JavaScript", () => {
     expect([...html.matchAll(/<li id="step-(\d+)">/g)].map((m) => Number(m[1]))).toEqual([...Array(11).keys()]);
     expect([...html.matchAll(/phase <b>([a-z]+)<\/b>/g)].map((m) => m[1])).toEqual(["open", ...Array(4).fill("frozen"), ...Array(6).fill("reopening")]);
   });
-  it("the stepper shows the final state, and says its buttons need JavaScript", () => {
+  it("H15: the stepper starts at step 0 with Previous disabled, and is hidden without JavaScript", () => {
     const at = html.indexOf('id="stepper"');
     const panel = textOf(html.slice(at, html.indexOf("</section>", at)));
     expect(at).toBeGreaterThan(-1);
-    expect(panel).toContain("Step 10 of 10");
-    expect(panel).toContain("The buttons need JavaScript. This is the final state; every step is in the list below.");
-    expect(panel).toContain("b1, 16.88 test USDC paid out");
+    expect(panel).toContain("Step 0 of 10");
+    expect(panel).not.toContain("First step");
+    expect(html.slice(at)).toMatch(/aria-disabled="true"[^>]*>Previous</);
+    expect(html.slice(at)).toMatch(/aria-disabled="false"[^>]*>Next</);
+    expect(html).toContain("<noscript><style>#stepper-panel,.strip-current,.js-only{display:none}</style></noscript>");
   });
   it("the labels and the closing check, from the run's files", () => {
     expect(text).toContain("This is a historical replay on testnet time; testnet values are not mainnet evidence.");
@@ -202,8 +204,14 @@ describe("/timeline is complete without JavaScript", () => {
     const inv = json("invariants") as { ok: boolean }[];
     expect([json("compare").exact, json("compare").fields_compared, inv.length, inv.every((x) => x.ok)]).toEqual([true, 136, 28, true]);
     expect(textOf(html.match(/<p[^>]*id="closing"[^>]*>([\s\S]*?)<\/p>/)![1])).toBe(
-      "Exact: the chain's results equal the model's prediction, compared over 136 fields. 28 of 28 accounting checks held after the run. No outside bid was in this window.",
+      "EXACT means that the contracts did what our own model predicted, to the last unit: 136 fields compared, none different. It checks the implementation; it is not outside proof. 28 of 28 accounting checks held after the run. No outside bid was in this window.",
     );
+  });
+  it("H17: a plain link near the top jumps to the result", () => {
+    const at = html.indexOf('<a href="#check">Jump to the result at the end</a>');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(html.indexOf('id="stepper"'));
+    expect(html).toMatch(/<h2 id="check">/);
   });
   it("'replay' appears only in the testnet label", () => {
     expect(text.replaceAll(/historical replay on testnet time/g, "")).not.toMatch(/replay/i);

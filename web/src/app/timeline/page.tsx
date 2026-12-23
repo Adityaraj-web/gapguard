@@ -88,6 +88,7 @@ export default function Page() {
     <>
       <Masthead current="/timeline/" />
       <main className="column wide">
+        <noscript dangerouslySetInnerHTML={{ __html: "<style>#stepper-panel,.strip-current,.js-only{display:none}</style>" }} />
         <div className="page-title">
           <h1>One testnet window, step by step</h1>
           <p className="sub">
@@ -95,6 +96,9 @@ export default function Page() {
             {TL_TXS.length} transactions of window {w.closureId}, in chain order.
           </p>
         </div>
+        <p className="jump">
+          <a href="#check">Jump to the result at the end</a>
+        </p>
         <div className="honest">
           <p className="lead">This is a historical replay on testnet time; testnet values are not mainnet evidence.</p>
           <p>
@@ -113,7 +117,7 @@ export default function Page() {
           <Stepper views={viewsOf(TL, steps)} strip={strip} />
           <p className="after">
             Frozen at {hms(w.freezeStart)}, prices reopen from {hms(w.resumeAt)}, bidding closes at {hms(clearAt)}, the cross window ends at{" "}
-            {hms(w.crossEndsAt)}. A circle marks the start of each step; the filled one is the step shown. All times are block times in UTC.
+            {hms(w.crossEndsAt)}. A circle marks the start of each step<span className="js-only">; the filled one is the step shown</span>. All times are block times in UTC.
           </p>
         </section>
 
@@ -147,8 +151,13 @@ export default function Page() {
             <Fn n={SRC.check} />
           </h2>
           <p className="note" id="closing">
-            {c.exact ? "Exact" : "Not exact"}: the chain&apos;s results {c.exact ? "equal" : "differ from"} the model&apos;s prediction, compared over{" "}
-            {c.fields} fields. {c.held} of {c.invariants} accounting checks held after the run. No outside bid was in this window.
+            {c.exact ? (
+              <>EXACT means that the contracts did what our own model predicted, to the last unit: {c.fields} fields compared, none different.</>
+            ) : (
+              <>Not exact: the contracts did not do what our own model predicted, over {c.fields} fields compared.</>
+            )}{" "}
+            It checks the implementation; it is not outside proof. {c.held} of {c.invariants} accounting checks held after the run. No outside bid was
+            in this window.
           </p>
         </section>
 

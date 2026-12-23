@@ -333,6 +333,9 @@ mobile against its own "before" (H7). Q6 the new pages stand second and third in
 | H12 | Two quick picks at the same price become one button naming both reasons | `quickPicks()` (before step 3) |
 | H13 | Rows that differ: normal weight, "differs" in small text, never colour alone; the sentence with the count stays | `Simulator.tsx` (before step 3) |
 | H14 | `/cross`: the loading placeholder's overflow and the bid table's outcome row, each reproduced first, markup and CSS only; no fault, no change; dropped first if time is short | own commit, step 5 |
+| H15 | The stepper opens at step 0 with "Previous" disabled; "First step" removed; without JavaScript the panel and its controls are hidden (a `<noscript>` style, so nothing moves when the script loads) and the list is the page; the time axis stays | `Stepper.tsx`, `timeline/page.tsx` (step 5a) |
+| H16 | The closing check says that EXACT means the contracts did what our own model predicted, to the last unit; it checks the implementation and is not outside proof | `timeline/page.tsx` (step 5a) |
+| H17 | A plain link near the top of `/timeline` jumps to the result | `timeline/page.tsx` (step 5a) |
 
 **Stop rule.** If a constant read from the chain differs from the source, or any exactness check fails, stop and show both
 values; choose neither and adjust nothing.
