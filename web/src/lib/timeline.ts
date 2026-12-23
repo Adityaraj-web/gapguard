@@ -2,8 +2,8 @@
 // what happened, its numbers and its phase. Pure; every number comes from generated/timeline.ts. Text is built once, here,
 // so the page and the stepper cannot disagree.
 import { cut, fixed, hf4, pct2, tokenExact, usd8, usd8Exact } from "./format";
-import { MODE_WORDS } from "./crossview";
 import { clearAtOf, phaseAt, type Phase, type Window } from "./schedule";
+import { modeWords } from "./simulator";
 import type { Asset, Checkpoint, Tl, TlTx } from "./simtypes";
 
 /** txs.json's step labels, exactly, to the spec's steps. */
@@ -67,7 +67,7 @@ export function whatOf(t: TlTx): string {
   if (t.label === "over-borrow (expected revert)") return "borrow above the limit";
   if (t.label === "frozen bid + withdraw") return "bid while frozen";
   if (t.label === "schedule-demo") return "schedule the window";
-  if (t.label.startsWith("anchor ")) return `last close, ${t.label.slice(7)}`;
+  if (t.label.startsWith("anchor ")) return `frozen price, ${t.label.slice(7)}`;
   if (t.label.startsWith("claims ")) return "bidder's claim";
   if (t.label === "reset") return "clear the previous run";
   if (t.label === "seed") return "test positions";
@@ -87,7 +87,7 @@ function body(d: Tl): { title: string; text: string; tables: Table[] }[] {
     {
       title: "Set-up",
       text:
-        `The test wallets were cleared of the previous run and the last closing prices were set. Then ${d.seed.length} test borrowers took loans ` +
+        `The test wallets were cleared of the previous run and each stock's frozen price was set. Then ${d.seed.length} test borrowers took loans ` +
         "against TSLA or AMZN, and the window was put on the schedule.",
       tables: [{
         head: ["Borrower", "Collateral", "Debt", "Health factor"],
@@ -100,7 +100,7 @@ function body(d: Tl): { title: string; text: string; tables: Table[] }[] {
         `The oracle froze at ${hms(w.freezeStart)}. The workflow then wrote a price band for each stock. From here on, new borrowing is ` +
         "valued at the low end of the band, and this first band sets the floor of the opening cross.",
       tables: [{
-        head: ["Asset", "Last close", "Band", "Low end if reports stop"],
+        head: ["Asset", "Frozen price", "Band", "Low end if reports stop"],
         rows: ASSETS.map((a) => [say(a), price(d.bands[a].freeze.anchor), range(d.bands[a].freeze), price(d.bands[a].freeze.fallbackLo)]),
       }],
     },
@@ -134,7 +134,7 @@ function body(d: Tl): { title: string; text: string; tables: Table[] }[] {
             ? ` ${under.join(", ")} reopened below the low end of its band.`
             : " Both stocks reopened no lower than the low end of their band."),
       tables: [{
-        head: ["Asset", "Last close", "Reopened at", "Change"],
+        head: ["Asset", "Frozen price", "Reopened at", "Change"],
         rows: ASSETS.map((a) => [say(a), price(d.bands[a].resume.anchor), price(X[a].resume), say(change(d.bands[a].resume.anchor, X[a].resume))]),
       }],
     },
@@ -150,7 +150,7 @@ function body(d: Tl): { title: string; text: string; tables: Table[] }[] {
     },
     {
       title: "The cross clears and settles",
-      text: `After bidding closed at ${hms(clearAtOf(windowOf(d), d.settleBuffer))}, each cross cleared once, at one price for everyone (${[...new Set(ASSETS.map((a) => MODE_WORDS[X[a].mode]))].join("; ")}). The proceeds repaid the debt first; the rest belongs to the borrower.`,
+      text: `After bidding closed at ${hms(clearAtOf(windowOf(d), d.settleBuffer))}, each cross cleared once, at one price for everyone (${[...new Set(ASSETS.map((a) => modeWords(X[a].mode, X[a].bids.filter((b) => b.price === X[a].price).length)))].join("; ")}). The proceeds repaid the debt first; the rest belongs to the borrower.`,
       tables: [{
         head: ["Cross", "Clearing price", "Sold", "Raised"],
         rows: ASSETS.map((a) => [say(a), price(X[a].price), token(X[a].sold, a), usdc(X[a].raised)]),

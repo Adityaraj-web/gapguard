@@ -60,7 +60,7 @@ export function PriceLanes({ lanes, floor, label }: { lanes: readonly Lane[]; fl
       <figcaption>
         Prices in USD per token, one shared axis. The vertical line through every row is the floor, {" "}
         <span title={usd8Exact(floor)}>{usd8(floor)}</span>; the cross never sells in the shaded part to its left. The tick
-        inside the band is the anchor.
+        inside the band is the frozen price.
       </figcaption>
     </figure>
   );

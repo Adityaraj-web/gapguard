@@ -146,7 +146,7 @@ describe("/simulator is complete without JavaScript", () => {
   it("the default is the testnet's own book: 2025-04-04, TSLA, equal in every compared integer", () => {
     expect(byId("equality")).toContain("Equal to the testnet result in all 24 integers.");
     expect(byId("equality")).toContain("window 90000002");
-    expect(byId("verdict")).toBe("The cross clears at $327.32. It sells 1.0649 TSLA of 1.0649 TSLA and raises 348.58 test USDC; the marginal tick fills pro rata.");
+    expect(byId("verdict")).toBe("The cross clears at $327.32. It sells 1.0649 TSLA of 1.0649 TSLA and raises 348.58 test USDC; the one bid at the clearing price buys what is left.");
     expect(html).toContain("<noscript>");
   });
   it("the labels: a simulation, a replay on testnet time, the prices' day, a closure chosen by rule, a different book", () => {
@@ -154,8 +154,25 @@ describe("/simulator is complete without JavaScript", () => {
     expect(text).toContain("The set-up is a historical replay on testnet time; testnet values are not mainnet evidence.");
     expect(text).toContain("its gap is applied to prices of 12 December 2026.");
     expect(byId("closure-label")).toBe("This closure was chosen by a stated rule to show the clearing path, not as evidence.");
-    expect(text).toContain("A different book: the same closure in the F08 replay");
+    expect(text).toContain("A different book: the same closure in the main backtest (F08)");
     expect(text).toContain("The collateral of AMZN and TSLA was worth only $0.23 in total, less than the smallest bid the contract takes (10 USDC).");
+  });
+});
+
+describe("H18-H19: wording of /simulator and /timeline", () => {
+  for (const p of ["simulator", "timeline"]) {
+    const html = page(p).replace(/<script[\s\S]*?<\/script>/g, "");
+    it(`/${p}: the frozen price is never called a close or an anchor, in text or labels`, () => {
+      expect(html).not.toMatch(/last clos|closing price|anchor(?!\w*=)/i);
+    });
+    it(`/${p}: no "pro rata" or "marginal tick", and F08 is first named as the main backtest`, () => {
+      expect(html).not.toMatch(/pro rata|marginal/i);
+      const t = textOf(html.slice(html.indexOf("<main")));
+      if (t.includes("F08")) expect(t.indexOf("main backtest (F08)")).toBe(t.indexOf("F08") - "main backtest (".length);
+    });
+  }
+  it("/timeline says Frozen price", () => {
+    expect(textOf(page("timeline"))).toContain("Frozen price");
   });
 });
 

@@ -336,6 +336,9 @@ mobile against its own "before" (H7). Q6 the new pages stand second and third in
 | H15 | The stepper opens at step 0 with "Previous" disabled; "First step" removed; without JavaScript the panel and its controls are hidden (a `<noscript>` style, so nothing moves when the script loads) and the list is the page; the time axis stays | `Stepper.tsx`, `timeline/page.tsx` (step 5a) |
 | H16 | The closing check says that EXACT means the contracts did what our own model predicted, to the last unit; it checks the implementation and is not outside proof | `timeline/page.tsx` (step 5a) |
 | H17 | A plain link near the top of `/timeline` jumps to the result | `timeline/page.tsx` (step 5a) |
+| H18 | "Frozen price", not "last close" or "anchor", on `/timeline` and `/simulator`, screen-reader labels included: the anchor is the oracle's price frozen at 20:00 ET, not the 16:00 close | `lib/timeline.ts`, `PriceLanes.tsx` |
+| H19 | Plain words for a pro-rata clear on the two pages ("bids at the clearing price share what is left in proportion to their budgets"; with one bid at that price, it "buys what is left"); `/cross` keeps its wording; each page first names F08 as "the main backtest (F08)". The compared mode is unchanged | `lib/simulator.ts` `modeWords`, `Simulator.tsx` |
+| H20 | A footnote marker on a two-line heading touched the line above: every marker is now raised within its own line, line spacing unchanged; checked at 320, 375 and 1280 px | `globals.css` `.fn` |
 
 **Stop rule.** If a constant read from the chain differs from the source, or any exactness check fails, stop and show both
 values; choose neither and adjust nothing.

@@ -5,10 +5,9 @@
 import { useReducer, useState, type FormEvent } from "react";
 import { SIM_CONST as K, SIM_CROSSES, SIM_F08 } from "@/generated/simulator";
 import { MODE, MODE_NAME } from "@/lib/cross";
-import { MODE_WORDS } from "@/lib/crossview";
 import { cut, fixed, intGroup, pct2, plain, tokenExact, usd8, usd8Exact } from "@/lib/format";
 import {
-  bookOf, checkBudget, checkPrice, compare, keyOf, outcome, premium, priceAt, quickPicks, reduce, runCross, START, TOP_TICK, USDC,
+  bookOf, checkBudget, checkPrice, compare, keyOf, modeWords, outcome, premium, priceAt, quickPicks, reduce, runCross, START, TOP_TICK, USDC,
   type Action, type Book, type Field, type Sim,
 } from "@/lib/simulator";
 import type { BidResult, Scenario, SimCross } from "@/lib/simtypes";
@@ -191,7 +190,7 @@ function ModelBids({ c, on, send }: { c: SimCross; on: boolean; send: (a: Action
         <input type="checkbox" checked={on} onChange={(e) => send({ type: "model", on: e.target.checked })} />
         Include the model&apos;s bids
       </label>
-      <p className="hint">A pool-arbitrage bidder from the F08 model. Its bid is fixed and does not react to yours.</p>
+      <p className="hint">A pool-arbitrage bidder from the model in the main backtest (F08). Its bid is fixed and does not react to yours.</p>
     </>
   );
 }
@@ -323,11 +322,11 @@ function Result({ c, sim, blocked }: { c: SimCross; sim: Sim; blocked: boolean }
         {sells ? (
           <>
             The cross clears at <Price v={sim.price} />. It sells <Tok v={sim.sold} t={c.asset} /> of <Tok v={sim.supply} t={c.asset} /> and raises{" "}
-            <Usdc v={sim.raised} />; {MODE_WORDS[sim.mode]}.
+            <Usdc v={sim.raised} />; {modeWords(sim.mode, [...sim.model, ...sim.visitor].filter((b) => b.price === sim.price).length)}.
           </>
         ) : (
           <>
-            Nothing sells: {MODE_WORDS[sim.mode]}. All <Tok v={sim.supply} t={c.asset} /> go back to the borrowers.
+            Nothing sells: {modeWords(sim.mode, 0)}. All <Tok v={sim.supply} t={c.asset} /> go back to the borrowers.
           </>
         )}
       </p>
@@ -434,9 +433,10 @@ const MAIN = new Set(["cross mode", "cross price", "cross sold", "cross raised",
 const nameOf = (f: Field) =>
   f.group === "cross" ? NAME[f.key] : f.group === "bid" ? `Model's bid, ${BID_NAME[f.key]}` : `Borrower ${f.role}, ${LOT_NAME[f.key]}`;
 
-function Shown({ f, v, asset }: { f: Field; v: bigint; asset: string }) {
+/** `atPrice`: the bids at the clearing price in this column's book (only the mode's words need it). */
+function Shown({ f, v, asset, atPrice }: { f: Field; v: bigint; asset: string; atPrice: number }) {
   const k = `${f.group} ${f.key}`;
-  if (k === "cross mode") return <span title={MODE_NAME[Number(v)]}>{MODE_WORDS[Number(v)]}</span>;
+  if (k === "cross mode") return <span className="words" title={MODE_NAME[Number(v)]}>{modeWords(Number(v), atPrice)}</span>;
   if (k === "cross price") return v === 0n ? <>none</> : <Price v={v} />;
   if (["cross sold", "bid collateral", "lot returned"].includes(k)) return <Tok v={v} t={asset} />;
   return <Usdc v={v} />;
@@ -445,6 +445,9 @@ function Shown({ f, v, asset }: { f: Field; v: bigint; asset: string }) {
 function Comparison({ c, sim, book }: { c: SimCross; sim: Sim; book: Book }) {
   const { fields, differ, equal } = compare(c, sim, book);
   const none = <span className="muted">not in this simulation</span>;
+  const chainPrice = fields.find((f) => f.group === "cross" && f.key === "price")!.chain;
+  const atSim = [...sim.model, ...sim.visitor].filter((b) => b.price === sim.price).length;
+  const atChain = c.modelBids.filter((b) => priceAt(c, b.tick) === chainPrice).length;
   return (
     <section className="panel" aria-labelledby="compare" data-fn={SRC.testnet}>
       <h2 id="compare">
@@ -482,10 +485,10 @@ function Comparison({ c, sim, book }: { c: SimCross; sim: Sim; book: Book }) {
                   {f.equal ? null : <span className="differs"> differs</span>}
                 </td>
                 <td className="r" data-label="Simulation">
-                  {f.sim === null ? none : <Shown f={f} v={f.sim} asset={c.asset} />}
+                  {f.sim === null ? none : <Shown f={f} v={f.sim} asset={c.asset} atPrice={atSim} />}
                 </td>
                 <td className="r" data-label="Testnet">
-                  <Shown f={f} v={f.chain} asset={c.asset} />
+                  <Shown f={f} v={f.chain} asset={c.asset} atPrice={atChain} />
                 </td>
               </tr>
             ))}
@@ -536,7 +539,7 @@ function F08({ scenario }: { scenario: Scenario }) {
   return (
     <section className="panel" aria-labelledby="f08" data-fn={SRC.f08}>
       <h2 id="f08">
-        A different book: the same closure in the F08 replay
+        A different book: the same closure in the main backtest (F08)
         <Fn n={SRC.f08} />
       </h2>
       <p className="prose">

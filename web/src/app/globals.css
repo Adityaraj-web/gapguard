@@ -163,7 +163,7 @@ a.plain {
 .rn main > section { margin-top: var(--gap); }
 .rn main > section.score-s { margin-top: 28px; }
 .rn main > section.verified { margin-top: 48px; }
-.rn .fn { font-family: var(--sans); font-size: var(--fs-micro); font-weight: 400; letter-spacing: 0; line-height: 0; vertical-align: super; margin-left: 2px; }
+.rn .fn { font-family: var(--sans); font-size: var(--fs-micro); font-weight: 400; letter-spacing: 0; line-height: 0; vertical-align: baseline; position: relative; top: -0.25em; margin-left: 2px; }
 .rn .fn a { color: var(--ink-2); padding: 0 1px; text-decoration: none; }
 .rn .fn a:hover { color: var(--ink); text-decoration: underline; }
 
@@ -245,6 +245,7 @@ a.plain {
 .rn .tbl th:last-child,
 .rn .tbl td:last-child { padding-right: 0; }
 .rn .tbl .r { text-align: right; white-space: nowrap; }
+.rn .tbl .r .words { white-space: normal; } /* a sentence in a number column */
 .rn .tbl .m { max-width: 24rem; }
 .rn .m-name { display: block; font-weight: 600; }
 .rn .m-def { display: block; font-size: var(--fs-small); color: var(--ink-2); line-height: 1.45; margin-top: 2px; }

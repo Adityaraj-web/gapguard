@@ -1,6 +1,7 @@
 // /simulator's maths and rules (F10b, docs/specs/F10b-plan.md §2, §5). Pure. A simulated cross is lib/cross.ts's clear
 // and fills on a committed closure's inputs, then the settlement of each lot as GapguardMarket.settleFromCross does it.
-import { CrossMathError, fill, lotShare, MAX_TICKS, minTickFor, priceToTick, solve, tickPrice, type Solved } from "./cross";
+import { CrossMathError, fill, lotShare, MAX_TICKS, MODE, minTickFor, priceToTick, solve, tickPrice, type Solved } from "./cross";
+import { MODE_WORDS } from "./crossview";
 import { cut, fixed, pct2, usd8 } from "./format";
 import type { Asset, BidResult, CrossFields, Scenario, SimConst, SimCross, Settlement } from "./simtypes";
 
@@ -60,6 +61,12 @@ export function runCross(c: SimCross, k: SimConst, book: Book): Sim {
     usdcDust: all.reduce((a, b) => a + b.spent, 0n) - r.raised,
     collateralDust: r.sold - all.reduce((a, b) => a + b.collateral, 0n),
   };
+}
+
+/** The clearing mode in plain words for /simulator and /timeline (H19); `atPrice` = the bids at the clearing price. */
+export function modeWords(mode: number, atPrice: number): string {
+  if (mode !== MODE.PRO_RATA) return MODE_WORDS[mode];
+  return atPrice === 1 ? "the one bid at the clearing price buys what is left" : "bids at the clearing price share what is left in proportion to their budgets";
 }
 
 // ---------------------------------------------------------------- the comparison with the testnet result (H3)
