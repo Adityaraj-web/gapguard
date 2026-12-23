@@ -64,6 +64,12 @@ describe("/ numbers equal headline.json", () => {
     expect(textOf(m![1])).toBe(`Historical replay of ${J.n_closures} weekend and holiday closures, 2015–2026 · a model, not live evidence · run ${J.primary_run_id}`);
     expect(rendered.indexOf('class="label"')).toBeLessThan(rendered.indexOf('id="statement"'));
   });
+  it("one line after the replay label links to the simulator and the timeline, with plain links", () => {
+    const m = rendered.match(/<p class="label">[\s\S]*?<\/p><p class="try">([\s\S]*?)<\/p>/);
+    expect(m).not.toBeNull();
+    expect(textOf(m![1])).toBe("Try it: clear a real closure's cross with your own bids in the simulator, or follow one testnet window in the timeline.");
+    expect([...m![1].matchAll(/<a href="([^"]+)">/g)].map((x) => x[1])).toEqual(["/simulator/", "/timeline/"]);
+  });
   it("the scorecard's verdicts are the JSON's: M3 better, M4 and M2b equal, M2a not better, M5 a cost", () => {
     const v = Object.fromEntries([...rendered.matchAll(/data-verdict="([^"]+)">([\s\S]*?)<\/td>/g)].map(([, id, t]) => [id, textOf(t)]));
     expect(v).toEqual({ M3: "better", M4: "equal", M2b: "equal", M2a: "not better", M5: "cost" });

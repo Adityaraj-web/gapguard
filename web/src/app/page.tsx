@@ -135,6 +135,10 @@ export default function Page() {
               <Hash v={pv.runId} />
             </a>
           </p>
+          <p className="try">
+            Try it: clear a real closure&apos;s cross with your own bids in the <a href="/simulator/">simulator</a>, or follow one testnet
+            window in the <a href="/timeline/">timeline</a>.
+          </p>
         </section>
 
         <section className="verified" aria-labelledby="verified">

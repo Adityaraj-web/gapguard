@@ -194,6 +194,7 @@ a.plain {
 .rn table.score .v { width: 7.5rem; }
 .rn .label { margin-top: 14px; font-weight: 600; }
 .rn .label .hash { font-weight: 400; }
+.rn .try { margin-top: 10px; max-width: 74ch; }
 .rn .verified h2 { font-family: var(--sans); font-size: var(--fs-body); letter-spacing: 0; margin-bottom: 8px; }
 .rn .verified ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 32px; }
 @media (min-width: 900px) {
