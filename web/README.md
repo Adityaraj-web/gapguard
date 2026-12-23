@@ -1,16 +1,22 @@
-# Gapguard dashboard (`web/`, F10)
+# Gapguard dashboard (`web/`, F10 and F10b)
 
 A static Next.js site: no backend, no secrets, no environment variables, no analytics, no cookies.
 
 | Page | What it shows | Data |
 |---|---|---|
 | `/` | The F08 headline: summary, M1–M5, the full REPORT statement, M3 per closure, provenance | `py/results/f08/headline.json` and the primary run CSV, copied at sync time (build-time, static) |
+| `/simulator` | Clear a real closure's opening cross (2025-04-04 or 2020-03-13) with your own bids, beside the testnet result | committed run files, at sync time; runs in the browser, reads no chain (F10b) |
+| `/timeline` | Testnet window 90000006 in eleven steps, all 86 transactions linked, with a stepper | committed run files and `tx_times.json` (F10b) |
 | `/weekend` | The demo window, bands, band history, the shadow registry | Robinhood Chain testnet (46630), public RPC, read in the browser |
 | `/market` | Borrowers, health factors, totals, collateral settings | same |
 | `/cross` | The opening cross per asset, the book, lots, bids, and a test-bid form | same; the form writes only to 46630, through the visitor's own wallet |
 | `/method` | How the parts fit, with the architecture figure (`public/architecture.svg`) | static |
 
-Every testnet value is labelled with the block it was read at. Testnet pages are a historical replay on testnet time;
+`/simulator` and `/timeline` import no chain, wallet or viem code (`test/unit/boundaries.test.ts`) and are readable
+without JavaScript. Before any bid of yours, the simulation equals the testnet result in every integer
+(`test/unit/simulator-exact.test.ts`).
+
+Every live testnet value is labelled with the block it was read at. Testnet pages are a historical replay on testnet time;
 their values are not mainnet evidence.
 
 ## Commands
@@ -21,7 +27,8 @@ npm run typecheck
 npm test                 # unit tests, offline
 npm run build            # next build → out/
 npm run test:out         # post-build: headline numbers = headline.json, full statement = REPORT.md line 7,
-                         # secret scan, 32-byte hex allowlist (test/out/hex-allowlist.json)
+                         # /simulator and /timeline without JavaScript, secret scan, 32-byte hex (allowlist
+                         # test/out/hex-allowlist.json, plus the transaction hashes of three committed runs, D-028)
 npm run serve            # serves out/ on http://127.0.0.1:3000
 npm run sync -- --check  # after `forge build` in contracts/: generated files match their sources
 node scripts/figures.ts  # rewrites public/architecture.svg from src/lib/architecture.ts
@@ -48,7 +55,10 @@ npm run rehearse:anvil   # the outside bid of the option-A rehearsal, beside gg 
 ```
 
 `src/generated/` is written by `npm run sync` from files outside `web/` (Foundry ABIs, `deployments/`, F08 results)
-and committed, because the hosting build reads only `web/`.
+and committed, because the hosting build reads only `web/`. F10b's `simulator.ts` and `timeline.ts` come from
+`py/demo/runs/testnet/`, the demo scenarios, `OpeningCross.sol`, `market.json` and F08's pinned run: none of them is a
+file the weekly data run changes. JSON integers are read as text (`scripts/ints.ts`), so amounts above 2^53 keep every
+digit.
 
 ## Deploy on Vercel (free Hobby plan)
 
