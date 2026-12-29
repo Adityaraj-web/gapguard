@@ -122,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     rr.add_argument("--m", default="1", help="comma list, e.g. 1,2,4")
     rp.add_parser("report")
     rp.add_parser("check")
+    dc = sub.add_parser("docs").add_subparsers(dest="sub").add_parser("check")
+    dc.add_argument("--external", action="store_true", help="also request each outside URL once")
     from gapguard.demo import cli as demo_cli
     demo_cli.register(sub)
     args = ap.parse_args(argv)
@@ -135,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_build(args)
     if args.cmd == "data" and args.sub == "check":
         return cmd_check(args)
+    if args.cmd == "docs" and args.sub:
+        from gapguard.docscheck import run as docs_run
+        return docs_run.cmd(args.external)
     if args.cmd == "schedule":
         return cmd_schedule(args)
     ap.print_help()

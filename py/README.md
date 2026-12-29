@@ -7,13 +7,14 @@ modules). It builds one versioned dataset for F03 and F08, and the upcoming-clos
 All commands run from `py/`. Env vars come from the repo-root `.env`: `BASE_RPC_URL` (Alchemy, archive).
 
 - `uv sync`: install.
-- `uv run pytest`: unit tests. They are offline; the conftest blocks the network.
+- `uv run pytest`: unit tests. Run `forge build` in `contracts/` first; four tests read its output. They are offline; the conftest blocks the network.
 - `uv run gg data build [--offline] [--only P2,P4,...]`: builds in dependency order P2 → P4 → P3 → P5 → P6 → P7 → P8.
   - Files are written only when their bytes change, so a second build changes nothing.
   - Archive reads go through a layered cache. The spike's `data/raw` is read-only, and the cache is written to `py/data/raw` (gitignored). Only cache misses cost Alchemy CU.
   - A cold run cost about 263k CU (P4 29k, P5 112k, P6 122k). A warm run costs about 30 CU.
 - `uv run gg data check`: offline. Checks schemas, manifest hashes, block and timestamp on every on-chain row, the P2 calendar/holiday agreement, the P3 F01 regression (408/408), and that every address used is recorded.
 - `uv run gg schedule [--now ISO] [-n 5]`: the next closures, with UTC and ET times.
+- `uv run gg docs check [--external]`: offline. Compares every number in the repo's README, ARCHITECTURE, INTEGRATIONS and LIMITATIONS with its source in `docs/numbers.json`, and checks their links. `--external` also requests each outside URL once.
 - Diagnostics, one per new external read, written to `data/raw/diag/`:
   - `uv run python scripts/diag_{calendar,signal_coverage,oracle_reopen,pool_slot0,depth_grid}.py`
   - `scripts/diag_path_independence.sh`, which runs on a local Anvil fork only.

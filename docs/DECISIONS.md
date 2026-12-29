@@ -405,6 +405,7 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
     mobile behind a gzip server, performance 75 / 82 / 91 over three runs (spread follows total blocking time), the
     other three categories 100. Criterion 3 is met on the desktop preset; the owner adds PageSpeed Insights on the
     Vercel preview.
+- **PageSpeed Insights (owner's run, 2026-12-19):** mobile, 100 in all four categories.
 - **Follow-up:** O-17.
 
 ### D-028 · 2026-12-23 · F10b cross simulator and window timeline, before F11 (amends D-018)
@@ -441,10 +442,40 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   4. The diagnostic ran in build step 1, not step 3: only the `Cleared` log says which clear is which asset.
   5. `windowStrip` gained an optional label and step marks; the mode wording moved to `lib/crossview.ts`.
   6. **Criterion 6 (Lighthouse ≥ 90):** judged on desktop, and on mobile against `/`'s own "before"; the owner runs
-     PageSpeed Insights on the preview (H7).
+     PageSpeed Insights on the preview (H7). *Result: live site, owner's run, all 100, confirmed 29 Dec 2026.*
   7. The stepper opens at step 0 and is hidden without JavaScript; the list is then the page (H15).
 - **Also changed:** two `/cross` faults that predate F10b (the loading placeholder on phones, the bid outcome row),
   CSS only (H14).
+
+### D-029 · 2026-12-29 · F11 launch documents (plan answers, scope change, corrections)
+- **Plan:** `docs/specs/F11-plan.md`, approved 2026-12-29 with answers Q1–Q9 and amendments K1–K9; README accepted the
+  same day with amendments L1–L9.
+- **F11 closes with:** `README.md`, `docs/ARCHITECTURE.md`, `docs/INTEGRATIONS.md`, `docs/LIMITATIONS.md`, `LICENSE` and
+  `NOTICE.md`, plus `gg docs check` and `docs/numbers.json`.
+- **Scope change (owner):** the demo-video script and the X thread are postponed (O-19). The unreviewed drafts stay in
+  F11-plan §11 and §12; `docs/launch/` does not exist. Acceptance criterion 4 (owner review of both) moves with them.
+- **License:** MIT, except eight files derived from Aave V4 (Business Source License), listed in `NOTICE.md`. Their wrong
+  headers are O-18.
+- **Feed correction (L6).** Earlier entries said that the c-token price sources are not feeds labelled Chainlink, and that
+  their update rule is only observed. Both are superseded (sources read 2026-12-29, CONTEXT): they are Chainlink data
+  feeds, and the rule is published. During market hours they update on a 0.5% price move or at least every 24 hours; off-hours
+  they stop. No bound on the price's age is given for the time off-hours. Old text stays where it is dated: F01's
+  `REPORT.md` and `deviations.md`, `contracts/README.md` (F04 Deviations 7), F11's spec and plan.
+- **Correction to D-009:** "cushion ≥ 21% at HF 1.05" was rounded up. F01's table gives 20.62% (MSFT) at HF 1.05, and
+  16.65% (MSFT) at HF 1.00. No closure reached either line. The README uses the HF 1.00 row.
+- **On D-009's "the real risk is execution at the reopen":** F08 does not show it. With today's positions, nothing got
+  stuck in the status quo. The documents call it the reason for the design, not a finding.
+- **How results are told (K1, K2):** the dollar figures are totals over all 653 closures, and the better and the worse
+  result always stand together.
+- **Number check:** every number in the documents has one entry in `docs/numbers.json` that names its file and field.
+  Files that the weekly run changes can be cited only at a named commit. The two launch files may be absent and are checked
+  as soon as they exist (L8).
+- **Fresh clone (L1):** `forge build` must run first; without `contracts/out`, 4 py tests and 1 bun test fail. The README's
+  commands were run as written on a clean clone of the branch, with an empty home folder and no `.env`: all exit 0. One
+  py test is skipped there, because it reads the spike's gitignored download cache.
+- **Deviations from `docs/specs/F11.md`:** (1) no video script or thread; (2) the architecture figure is the site's
+  `architecture.svg`, not Mermaid; (3) the check is stricter than criterion 1: an explicit map instead of a search, and it
+  also covers the three other documents; (4) the F11 row reads "built", because F11 cannot be merged on its own branch.
 
 ## Rejected
 - R-001 · 2026-12-04 · A GitHub Actions scheduler and a `data` branch for snapshots. Snapshots come from the local, idempotent `uv run spike snapshot`, committed to `main` as `data(spike): …`.
@@ -462,9 +493,9 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
 | 3. Automation | F07 CRE workflow | Band and keeper handlers, `demo` and `shadow` targets | merged (PR #8); fix `fix-snapshot-calendar` merged (PR #9) |
 | 4. Evaluation | F08 Replay backtest | Headline numbers, status quo vs Gapguard | merged (PR #10) |
 | 5. Product | F09 Testnet deployment | Deployed contracts and a scripted demo weekend | merged (PR #11) |
-| | F10 Dashboard | Static site on Vercel's free tier | built (D-027), awaiting review |
-| | F10b Simulator and timeline | Clear a real closure's cross with your own bids; step through window 90000006 | built (D-028), awaiting review |
-| | F11 Launch docs | README, architecture, integrations, launch drafts | spec |
+| | F10 Dashboard | Static site on Vercel's free tier | merged (PR #12); fix `fix-test-latest-closure` merged (PR #13) |
+| | F10b Simulator and timeline | Clear a real closure's cross with your own bids; step through window 90000006 | merged (PR #14) |
+| | F11 Launch docs | README, architecture, integrations, limitations, license; video script and thread postponed (O-19) | built (D-029), awaiting review |
 
 ## Open
 - O-12 · 2026-12-16 · Floor-blocked opening crosses in tail crashes (from D-025, handled for now by D-026 option A:
@@ -489,4 +520,14 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   fund round. Options, undecided: resume an existing window from the chain's state (the bands and steps already
   landed); retry CRE calls with backoff up to the next checkpoint's deadline; or accept abandoning and document the
   cost. Any change needs its own tests against the Anvil dry run.
+- O-18 · 2026-12-29 · Wrong license headers on files derived from Aave V4 (from F11). `LiquidationMath.sol`,
+  `LiquidationPath.sol`, `AaveLiquidationParity.fork.t.sol` and `AaveV4.sol` say `SPDX: MIT`, but contain material from
+  Aave V4 (Business Source License); `aavemath.py` and `position.ts` carry no license note. F11 leaves the files as they
+  are: `gg demo verify` compares bytecode, and a changed comment changes the metadata hash in it. `NOTICE.md` states the
+  correct license until then. The fix gets its own branch soon after F11.
+- F-001 · 2026-12-29 · The spike snapshot should store the on-chain collateral-enabled flag (the follow-up noted under
+  D-025). Without it, F08 had to infer the disabled token for 62 positions.
+- O-19 · 2026-12-29 · Demo-video script and X thread, postponed by the owner (from F11, D-029). Drafts: F11-plan §11 and
+  §12, not reviewed. They must follow the README's final wording and K1, K3, K7, and the owner reviews both before use
+  (F11's acceptance criterion 4). `gg docs check` covers them once they exist in `docs/launch/`.
 - New questions get a new O-number here and are settled before the spec that needs them.
