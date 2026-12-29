@@ -20,7 +20,7 @@ Aave's liquidation formulas, with links to each source line, are in [aave-v4-liq
 
 ## Morpho Blue
 
-Morpho lists several stock tokens as collateral for USDG loans on Robinhood Chain, with loan-to-value limits of 62.5% or 77% ([Morpho's public API](https://api.morpho.org/graphql), listed markets).
+Morpho lists several stock tokens as collateral for USDG loans on Robinhood Chain, with loan-to-value limits of 62.5% or 77% (from Morpho's public API, listed markets only; recorded in [CONTEXT.md](CONTEXT.md#markets-at-risk)).
 
 A Morpho market's settings, including its oracle, [can't be changed after it is created][mo-create]. So nothing here can be added to an existing market.
 

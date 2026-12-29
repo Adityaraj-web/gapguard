@@ -6,39 +6,277 @@
  "entries": [
   {
    "file": "README.md",
-   "context": "Since September 2026",
-   "number": "2026",
+   "context": "applies 653 past",
+   "number": "653",
+   "source": "py/results/f08/headline.json",
+   "field": "n_closures",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "closures, from 2015 to 2026, to",
+   "number": "2015 to 2026",
+   "plain": "the years the replay's closures span"
+  },
+  {
+   "file": "README.md",
+   "context": "open on 12 December 2026",
+   "number": "12 December 2026",
    "plain": "date"
   },
   {
    "file": "README.md",
-   "context": "run 24/5",
-   "number": "24/5",
-   "plain": "name of the feed schedule"
+   "context": "over all 653 closures, it cut",
+   "number": "653",
+   "source": "py/results/f08/headline.json",
+   "field": "n_closures",
+   "format": "int"
   },
   {
    "file": "README.md",
-   "context": "from Friday 8pm to Sunday 8pm ET",
-   "number": "Friday 8pm to Sunday 8pm",
-   "plain": "clock times"
+   "context": "cost from $8.0k",
+   "number": "$8.0k",
+   "source": "py/results/f08/headline.json",
+   "field": "G_sq_borrower_cost_usd",
+   "format": "usd_k1"
   },
   {
    "file": "README.md",
-   "context": "asks three questions",
-   "number": "three",
-   "plain": "counts the list below it"
+   "context": "to $5.3k. It",
+   "number": "$5.3k",
+   "source": "py/results/f08/headline.json",
+   "field": "H_gg_borrower_cost_usd",
+   "format": "usd_k1"
   },
   {
    "file": "README.md",
-   "context": "Can 24/7 weekend",
-   "number": "24/7",
-   "plain": "name"
+   "context": "left $101.2k of debt",
+   "number": "$101.2k",
+   "source": "py/results/f08/headline.json",
+   "field": "B_gg_stuck_at_resume_usd",
+   "format": "usd_k1"
   },
   {
    "file": "README.md",
-   "context": "Phase 0:",
-   "number": "0",
-   "plain": "phase name"
+   "context": "Lenders lost $0 either way",
+   "number": "$0",
+   "source": "py/results/f08/headline.json",
+   "field": "J_gg_bad_debt_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "in 651 closures",
+   "number": "651",
+   "source": "research/spike/REPORT.md",
+   "match": "^- Gaps 2015–2026 \\((\\d+) closures\\)",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "since 2015 was",
+   "number": "2015",
+   "plain": "date"
+  },
+  {
+   "file": "README.md",
+   "context": "was 14.9% (Tesla)",
+   "number": "14.9%",
+   "source": "research/spike/REPORT.md",
+   "match": "worst single-name reopen drop was -([\\d.]+)% \\(TSLA\\)",
+   "format": "pct1"
+  },
+  {
+   "file": "README.md",
+   "context": "is 16.65% (Microsoft)",
+   "number": "16.65%",
+   "source": "research/spike/REPORT.md",
+   "match": "^\\| MSFT \\| 1\\.00 \\| 0\\.79 \\| 0\\.055 \\| 0\\.00% \\| ([\\d.]+)%",
+   "format": "pct2"
+  },
+  {
+   "file": "README.md",
+   "context": "the first four rows",
+   "number": "four",
+   "plain": "counts the table rows below"
+  },
+  {
+   "file": "README.md",
+   "context": "is a total over all 653 closures",
+   "number": "653",
+   "source": "py/results/f08/headline.json",
+   "field": "n_closures",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "liquidation cost | $8.0k",
+   "number": "$8.0k",
+   "source": "py/results/f08/headline.json",
+   "field": "G_sq_borrower_cost_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "| $5.3k | better",
+   "number": "$5.3k",
+   "source": "py/results/f08/headline.json",
+   "field": "H_gg_borrower_cost_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "at the reopen | $0",
+   "number": "$0",
+   "source": "py/results/f08/headline.json",
+   "field": "A_sq_stuck_at_resume_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "| $101.2k | **worse**",
+   "number": "$101.2k",
+   "source": "py/results/f08/headline.json",
+   "field": "B_gg_stuck_at_resume_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "market opens | $0 | $0 | same",
+   "number": "$0",
+   "nth": 1,
+   "source": "py/results/f08/headline.json",
+   "field": "C_sq_unresolved_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "market opens | $0 | $0 | same",
+   "number": "$0",
+   "nth": 2,
+   "source": "py/results/f08/headline.json",
+   "field": "D_gg_unresolved_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "losses | $0 | $0 | same",
+   "number": "$0",
+   "nth": 1,
+   "source": "py/results/f08/headline.json",
+   "field": "I_sq_bad_debt_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "losses | $0 | $0 | same",
+   "number": "$0",
+   "nth": 2,
+   "source": "py/results/f08/headline.json",
+   "field": "J_gg_bad_debt_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "none | $448.2k",
+   "number": "$448.2k",
+   "source": "py/results/f08/headline.json",
+   "field": "K_capacity_removed_usd_per_weekend.mean",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "scale, $157.0k",
+   "number": "$157.0k",
+   "source": "py/results/f08/headline.json",
+   "field": "M1_liquidatable_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "left $34.3k stuck",
+   "number": "$34.3k",
+   "source": "py/results/f08/headline.json",
+   "field": "F_gg_worst_closure_stuck.1",
+   "format": "usd_k1"
+  },
+  {
+   "file": "README.md",
+   "context": "In 19 auctions",
+   "number": "19",
+   "source": "py/results/f08/headline.json",
+   "field": "floor_blocked.crosses",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "across 7 closures",
+   "number": "7",
+   "source": "py/results/f08/headline.json",
+   "field": "floor_blocked.closures",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "Of 51 real",
+   "number": "51",
+   "source": "py/results/f08/REPORT.md",
+   "match": "model: \\d+ of (\\d+) real liquidations",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "up to 4 December 2026, 48",
+   "number": "4 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "README.md",
+   "context": "2026, 48 happened",
+   "number": "48",
+   "source": "py/results/f08/REPORT.md",
+   "match": "model: (\\d+) of \\d+ real liquidations",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "Three replayed weekends",
+   "number": "Three",
+   "plain": "counts the scenario runs in docs/DEMO.md"
+  },
+  {
+   "file": "README.md",
+   "context": "closures from 2015 to 2026. In",
+   "number": "2015 to 2026",
+   "plain": "the years the replay's closures span"
+  },
+  {
+   "file": "README.md",
+   "context": "In the 13 real",
+   "number": "13",
+   "source": "py/results/f08/headline.json",
+   "field": "real_weekends.n",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "to 14 December 2026, only",
+   "number": "14 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "README.md",
+   "context": "only 2 had loans",
+   "number": "2",
+   "source": "py/results/f08/headline.json",
+   "field": "real_weekends.closures_with_eligible",
+   "format": "int"
+  },
+  {
+   "file": "README.md",
+   "context": "for eight files",
+   "number": "eight",
+   "plain": "counts the table rows in NOTICE.md"
   },
   {
    "file": "docs/LIMITATIONS.md",
