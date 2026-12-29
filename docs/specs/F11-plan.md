@@ -161,7 +161,7 @@ Opens with: "Proposals. Nothing here is built, and neither team has reviewed it.
 Grouped, plain words, most important first:
 1. **Results:** stuck debt is worse with Gapguard. O-12: in large crashes the auction's minimum price is above the market, so nothing sells. Undecided, and a fix needs a new labelled run.
 2. **Model:** daily gaps stand in for oracle gaps; positions don't react; one pool per token; bidders are modelled (`m`); no gas or MEV; about one year of perp history; the positions are small against pool depth.
-3. **Oracle:** the update policy is observed, not documented. Example: AMZN's price was already 19.0 h old at the 24 Dec freeze (link at `df11487`).
+3. **Oracle:** the update policy is observed, not documented. *(Corrected 2026-12-29: it is published, see L6.)* Example: AMZN's price was already 19.0 h old at the 24 Dec freeze (link at `df11487`).
 4. **Trust:** the testnet forwarder checks no signatures, so anyone can submit reports there. No audit, no DON deployment, one owner key, and no protection without a loaded schedule. CRE runs only in simulation, started by hand.
 5. **Testnet:** replayed prices, faucet tokens, freely mintable USDC. No exact-match testnet run includes an outside bid; that was shown on a local fork only.
 6. **Operations:** O-13 (CRE writes can exceed the gas limit when L1 is expensive), O-14 (one gas check mixes two kinds of gas), O-15 (seven verify lines look identical), O-16 (CRE CLI one version behind), O-17 (a run can't resume after a CRE outage).
@@ -176,7 +176,7 @@ Nothing is deleted. Old text is struck through or gets a dated note.
 | 10 | "Chainlink 24/5 feeds" | Superseded by line 12: "Coinbase \<TICKER\>" |
 | 30 | Morpho listings, from news only | Date it, "reported", or replace after the fresh check |
 | 41 | "Verify on-chain" | Answered by line 42 |
-| 42 | "are deviation-triggered" | "consistent with"; no published rule |
+| 42 | "are deviation-triggered" | "consistent with"; no published rule *(corrected 2026-12-29: published, see L6)* |
 | 45–46 | Longest pre-freeze age 10.3 h; 12 closures | New entry: 15 closures, 19.0 h, at `df11487` |
 | 47–49 | Fit and correlations from 11 closures | "As of 2026-12-06"; link the current report |
 | 53, 55, 61 | Market shares from third parties, undated | Add date and source, or "reported" |
@@ -194,6 +194,8 @@ Nothing is deleted. Old text is struck through or gets a dated note.
 - **LICENSE:** MIT, "2026 Adityaraj Paul", plus `NOTICE.md` and `LICENSES/aave-v4-BUSL.txt` (Q1).
 
 ## 11. Video script (draft; 120 s)
+
+> **Postponed, not reviewed** (owner, 2026-12-29, L7; O-19). It must follow the README's final wording and K1, K3, K7.
 Spoken count treats `$101.2k` as six words. The normal limit is 150 words a minute.
 
 | Time | Shot | On screen | Spoken |
@@ -207,6 +209,8 @@ Spoken count treats `$101.2k` as six words. The normal limit is 150 words a minu
 211 words as written, 236 as spoken. The fastest section runs at about 138 words a minute.
 
 ## 12. X thread (draft; counted by script, longest 275)
+
+> **Postponed, not reviewed** (owner, 2026-12-29, L7; O-19). It must follow the README's final wording and K1, K3, K7.
 1. I'm a student and I spent this month building Gapguard: a risk layer for lending markets that take tokenized US stocks as collateral. The stock price feeds freeze every weekend. The loans don't. Here is what I built, what I measured, and what didn't work.
 2. First check: could a weekend price gap alone leave lenders with bad debt? Worst gap in 651 market closures since 2015: -14.9% (TSLA). At Aave's current settings, none of the 7 stocks gapped far enough.
 3. So I built three parts: a price band while the feed is frozen, a borrowing limit that uses the band's low end, and one auction at the reopen that sells liquidated collateral at a single price.
@@ -305,3 +309,28 @@ All suites run before every commit, independent ones in parallel.
 - **K9. External facts:** record the page, the date and what it says. If a page can't be read or doesn't settle it, write
   "reported" or "not found as of <date>". No gaps filled from memory.
 - **Build:** steps 0 to 6, then stop and report before the video script and thread.
+
+## Amendments L1–L9 (owner, 2026-12-29, after step 6; they override the plan and K1–K9)
+README accepted with these changes. Accepted as reported: the published feed rule, "2015 to 2026" instead of "eleven
+years", and F01's health factor 1.00 row (16.65%). Section 4 of Aave's licence stays with the owner; `NOTICE.md` does not
+comment on it.
+
+- **Scope.** The video script and the X thread are postponed. F11 closes with the README and the other documents. Step 7
+  is skipped.
+- **L1. "Run it" works on a fresh clone.** On a clean clone of `main`, py's tests give 4 failures because `contracts/out`
+  is missing. State the order: submodules, `forge build`, then the others. Test it on a clone of this branch in a temporary
+  folder, with no `.env` and none of our environment variables: run every README command as written, report each result,
+  delete the folder. The README names any key or file that is needed and not in the repo.
+- **L2. The limit also covers withdrawals.** "Existing loans are not affected" is wrong: withdrawing collateral while in
+  debt uses the same limit. Say that the band never triggers a liquidation, and that new borrowing and withdrawing
+  collateral both use the limit. Checked against the code.
+- **L3.** The range comes from past gaps; an on-chain pool price can make the band wider, never narrower.
+- **L4.** Last line: "Its data, hosting and testnet use only free tiers. Built by Adityaraj Paul with Claude Code."
+- **L5.** "Large drops", not "large crashes": the seven closures are not all market crashes.
+- **L6. Feed correction.** Search docs/, CLAUDE.md, py/, cre/ and web/ for text saying the feeds are not Chainlink's or
+  that their update rule is undocumented. Fix docs/ and CLAUDE.md; dated logs get a dated correction and keep the old text.
+  List what is found under py/, cre/ or web/ instead of editing it. The correction goes in D-029.
+- **L7.** `docs/launch/` is not created. The two drafts stay in this plan (§11, §12), marked postponed.
+- **L8.** `gg docs check` passes while the two launch files are absent, and checks them as soon as they exist. Both tested.
+- **L9.** D-029 records what F11 closes with, the postponement (Open: O-19), and that acceptance criterion 4 moves with
+  the two files. CLAUDE.md's phase is "Phase 2: built, launch pending".

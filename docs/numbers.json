@@ -1,8 +1,4 @@
 {
- "pending": [
-  "docs/launch/demo-video-script.md",
-  "docs/launch/x-thread.md"
- ],
  "entries": [
   {
    "file": "README.md",

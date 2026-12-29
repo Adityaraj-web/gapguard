@@ -1,4 +1,4 @@
-"""`gg docs check`: the six launch documents against docs/numbers.json. Every number needs exactly one entry."""
+"""`gg docs check`: the launch documents against docs/numbers.json. Every number needs exactly one entry."""
 from __future__ import annotations
 
 import json
@@ -13,6 +13,8 @@ from gapguard.docscheck import launch, links, sources, tokens
 MAP = "docs/numbers.json"
 SCRIPT, THREAD = "docs/launch/demo-video-script.md", "docs/launch/x-thread.md"
 FILES = ["README.md", "docs/ARCHITECTURE.md", "docs/INTEGRATIONS.md", "docs/LIMITATIONS.md", SCRIPT, THREAD]
+# May be absent (D-029, O-19); checked like the others as soon as they exist.
+POSTPONED = (SCRIPT, THREAD)
 KEYS = {"file", "context", "number", "nth", "source", "field", "match", "row", "commit", "format", "plain"}
 
 
@@ -92,15 +94,13 @@ def check_numbers(repo: Path, files: list[str], entries: list[dict]) -> list[str
     return problems
 
 
-def load(repo: Path) -> tuple[list[dict], list[str]]:
-    m = json.loads((repo / MAP).read_text())
-    return m["entries"], m.get("pending", [])
+def load(repo: Path) -> list[dict]:
+    return json.loads((repo / MAP).read_text())["entries"]
 
 
 def check_all(repo: Path) -> list[str]:
-    entries, pending = load(repo)
-    problems = [f"{f}: listed as pending but it exists; check it" for f in pending if (repo / f).exists()]
-    problems += [f"{f}: missing" for f in FILES if f not in pending and not (repo / f).exists()]
+    entries = load(repo)
+    problems = [f"{f}: missing" for f in FILES if f not in POSTPONED and not (repo / f).exists()]
     files = [f for f in FILES if (repo / f).exists()]
     problems += check_numbers(repo, files, entries) + links.check(repo, files)
     if THREAD in files:
@@ -126,13 +126,13 @@ def cmd(external: bool) -> int:
     from gapguard import paths
     repo = paths.REPO
     problems = check_all(repo)
-    entries, pending = load(repo)
+    entries = load(repo)
     for f in FILES:
         if (repo / f).exists():
             md = (repo / f).read_text()
             print(f"{f}: {len(tokens.scan(md))} numbers, {len(links.targets(md))} links")
         else:
-            print(f"{f}: not written yet" if f in pending else f"{f}: MISSING")
+            print(f"{f}: postponed, not written" if f in POSTPONED else f"{f}: MISSING")
     n_plain = sum("plain" in e for e in entries)
     print(f"map: {len(entries) - n_plain} entries read from a source, {n_plain} plain (dates, names)")
     if external:

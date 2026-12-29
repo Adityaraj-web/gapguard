@@ -1,7 +1,7 @@
 """Finds every number in a Markdown text. Skipped regions are blanked in place, so token positions stay true.
 
-Skipped: URLs and link targets, HTML tags, IDs (F08, D-022, ERC-20, #12), hashes, list markers. In code only amounts ($ or %) count,
-so putting a result in backticks does not hide it. "one" is not a number here (it reads as an article)."""
+Skipped: URLs and link targets, HTML tags, IDs (F08, D-022, ERC-20, #12), hashes, list markers, and the
+launch files' post numbers and time codes. In code only amounts ($ or %) count, so backticks do not hide a result. "one" is not a number here (it reads as an article)."""
 from __future__ import annotations
 
 import re
@@ -21,6 +21,7 @@ SKIP = [re.compile(p) for p in (
     r"\b0x[0-9a-fA-F…]+", r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,64}\b",
     r"\b(?:[A-Z]|ERC|EIP)-?\d+[a-z]?\b", r"(?<!\w)#\d+\b",
     r"(?m)^ *\d{1,2}\. ",
+    r"(?m)^## (?:Post \d+|\d+:\d\d–\d+:\d\d)",
 )]
 
 

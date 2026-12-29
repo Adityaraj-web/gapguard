@@ -33,10 +33,14 @@ def test_tokens(md, want):
 
 @pytest.mark.parametrize("md", [
     "see [the report](https://x.org/a/123) now", "F08 and D-022, O-12, F-001, PR #12, A1", "`uv run 5`",
-    "```\nrun 42\n```", "https://x.org/42", "commit `c1856d5` 0xabc123", "1. first\n2. second", "<img src=\"a12.svg\" width=\"900\">",
+    "```\nrun 42\n```", "https://x.org/42", "commit `c1856d5` 0xabc123", "1. first\n2. second", "## Post 3", "## 0:00–0:20 Intro", "<img src=\"a12.svg\" width=\"900\">",
 ])
 def test_tokens_skipped(md):
     assert nums(md) == []
+
+
+def test_only_the_structure_of_a_launch_heading_is_skipped():
+    assert nums("## 0:00–0:20 All 653\n## Post 3: $8.0k\nPost 4") == ["653", "$8.0k", "4"]
 
 
 def test_amount_in_inline_code_is_not_an_escape_hatch():
@@ -281,17 +285,35 @@ def test_committed_documents():
     assert run.check_all(paths.REPO) == []
 
 
-def test_a_missing_document_is_not_silent(repo):
-    (repo / "docs").mkdir()
-    for f in run.FILES[:5]:
-        (repo / f).parent.mkdir(parents=True, exist_ok=True)
-        (repo / f).write_text("x")
-    (repo / run.SCRIPT).write_text("## 0:00–2:00 All\n\n> hi\n")
-    m = repo / run.MAP
-    m.write_text('{"entries": []}')
-    missing = f"{run.THREAD}: missing"
-    assert missing in run.check_all(repo)
-    m.write_text(json.dumps({"entries": [], "pending": [run.THREAD]}))
-    assert missing not in run.check_all(repo) and not any("pending" in p for p in run.check_all(repo))
-    m.write_text(json.dumps({"entries": [], "pending": [run.THREAD, "README.md"]}))
-    assert any("README.md" in p and "pending" in p for p in run.check_all(repo))
+@pytest.fixture
+def docs(tmp_path):
+    for f in run.FILES:
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        if f not in run.POSTPONED:
+            (tmp_path / f).write_text("no figures here")
+    (tmp_path / run.MAP).write_text('{"entries": []}')
+    return tmp_path
+
+
+def test_postponed_launch_files_may_be_absent(docs):
+    assert run.POSTPONED == (run.SCRIPT, run.THREAD)
+    assert run.check_all(docs) == []
+
+
+@pytest.mark.parametrize("f", [f for f in run.FILES if f not in run.POSTPONED])
+def test_any_other_missing_document_fails(docs, f):
+    (docs / f).unlink()
+    assert run.check_all(docs) == [f"{f}: missing"]
+
+
+def test_launch_files_are_checked_as_soon_as_they_exist(docs):
+    (docs / run.THREAD).write_text(thread(*["hello"] * 5, "cost $8.0k [x](gone.md)"))
+    p = run.check_all(docs)
+    assert any("$8.0k has no map entry" in x for x in p)
+    assert any("gone.md" in x for x in p)
+    assert any("historical replay" in x for x in p)
+    (docs / run.THREAD).write_text(thread(*["hello"] * 6))
+    assert run.check_all(docs) == []
+    (docs / run.SCRIPT).write_text("## 0:00–1:00 Intro\n\n> 653 closures\n")
+    p = run.check_all(docs)
+    assert any("script ends at 60 s" in x for x in p) and any("no map entry" in x for x in p)
