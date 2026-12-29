@@ -275,6 +275,12 @@
    "plain": "counts the table rows in NOTICE.md"
   },
   {
+   "file": "README.md",
+   "context": "and Node 22.",
+   "number": "22",
+   "plain": "version, from web/package.json engines"
+  },
+  {
    "file": "docs/LIMITATIONS.md",
    "context": "total over all 653 closures",
    "number": "653",

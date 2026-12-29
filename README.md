@@ -22,7 +22,7 @@ Tokenized US stocks now back stablecoin loans, but their price feeds stop from F
 
 For scale, $157.0k of debt could be liquidated across all the closures. The worst single closure left $34.3k stuck with Gapguard. All the stuck debt was resolved after the stock market opened.
 
-**Why debt gets stuck.** The auction has a minimum price, set early in the weekend. In 19 auctions, across 7 closures, the stock reopened below it, so nobody had a reason to bid. That is an open problem, and it shows up in large crashes, when the auction matters most.
+**Why debt gets stuck.** The auction has a minimum price, set early in the weekend. In 19 auctions, across 7 closures, the stock reopened below it, so nobody had a reason to bid. That is an open problem, and it shows up in large drops, when the auction matters most.
 
 **Read this with care.** Of 51 real liquidations on Aave's stock market up to 4 December 2026, 48 happened on weekdays, which the replay does not cover. The full method and results are in the [F08 report](py/results/f08/REPORT.md).
 
@@ -30,8 +30,8 @@ For scale, $157.0k of debt could be liquidated across all the closures. The wors
 
 ![Gapguard architecture: a CRE workflow writes weekend bands on chain, the oracle combines them with the stock price feed for the lending market, and an auction clears liquidations at the reopen](web/public/architecture.svg)
 
-1. **Price band.** While the feed is frozen, a [Chainlink CRE](https://docs.chain.link/cre) workflow publishes a range for where each stock could reopen. The range comes from past gaps. I also tried weekend perpetual-futures prices, but they failed a test I had fixed in advance, so the band does not use them.
-2. **Borrowing limit.** New loans use the low end of the band instead of the frozen price. Existing loans are not affected.
+1. **Price band.** While the feed is frozen, a [Chainlink CRE](https://docs.chain.link/cre) workflow publishes a range for where each stock could reopen. The range comes from past gaps. The stock token's price in an on-chain trading pool can make it wider, never narrower. I also tried weekend perpetual-futures prices, but they failed a test I had fixed in advance, so the band does not use them.
+2. **Borrowing limit.** While the band is in force, new borrowing and withdrawing collateral from a loan both use the low end of the band if it is below the feed's price. The band never triggers a liquidation: those still use the feed's price.
 3. **Opening auction.** At the reopen, collateral from all the liquidations in one stock is sold together at a single price. If the sale raises more than the debt, the borrower gets the rest.
 
 More detail: [architecture](docs/ARCHITECTURE.md), and [what Aave or Morpho would need to change](docs/INTEGRATIONS.md) to use it.
@@ -55,25 +55,32 @@ The full list is in [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Run it
 
-Each part has its own README with setup and commands.
-
-| Folder | What is in it | Run the tests |
-|---|---|---|
-| [`contracts/`](contracts/README.md) | Solidity contracts (Foundry) | `forge test` |
-| [`py/`](py/README.md) | Data, band model, replay, testnet runner | `uv run pytest` |
-| [`cre/`](cre/README.md) | CRE workflow (TypeScript, Bun) | `bun install && bun test` in `gapguard-workflow/` |
-| [`web/`](web/README.md) | Website (static Next.js) | `npm ci && npm test` |
-| [`research/spike/`](research/spike/README.md) | First study: is the gap a real problem? | `uv run pytest` |
-
-The tests need no keys and no paid services. To clone and run the contract tests:
+You need [Foundry](https://getfoundry.sh), [uv](https://docs.astral.sh/uv/), [Bun](https://bun.sh) and Node 22. The order matters: the Python and Bun tests read files that `forge build` creates. These commands need no keys, no `.env` file and no paid services.
 
 ```bash
 git clone https://github.com/Adityaraj-web/gapguard && cd gapguard
 git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-contracts
-cd contracts && forge test
+(cd contracts && forge build)
+
+(cd contracts && forge test)
+(cd py && uv run pytest)
+(cd cre/gapguard-workflow && bun install && bun test)
+(cd web && npm ci && npm test)
+(cd research/spike && uv run pytest)
+(cd py && uv run gg docs check)
 ```
 
-`cd py && uv run gg docs check` compares every number on this page with the file it comes from.
+The last command compares the results on this page with the files they come from.
+
+| Folder | What is in it |
+|---|---|
+| [`contracts/`](contracts/README.md) | Solidity contracts (Foundry) |
+| [`py/`](py/README.md) | Data, band model, replay, testnet runner |
+| [`cre/`](cre/README.md) | CRE workflow (TypeScript, Bun) |
+| [`web/`](web/README.md) | Website (static Next.js) |
+| [`research/spike/`](research/spike/README.md) | First study: is the gap a real problem? |
+
+Some other commands in those folders do need more: rebuilding the data needs a free Base RPC key, and simulating the CRE workflow needs a free Chainlink account. `.env.example` lists the settings.
 
 ## Read more
 
@@ -84,4 +91,4 @@ cd contracts && forge test
 
 MIT, except for eight files derived from Aave V4, which are under Aave's Business Source License. [NOTICE.md](NOTICE.md) lists them.
 
-Built by Adityaraj Paul with Claude Code, using only free tools and services.
+Its data, hosting and testnet use only free tiers. Built by Adityaraj Paul with Claude Code.

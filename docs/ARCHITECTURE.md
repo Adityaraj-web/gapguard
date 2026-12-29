@@ -12,7 +12,7 @@ The figure shows 24/7 venues as an input. The workflow reads them, but the shipp
 |---|---|
 | [CRE workflow](../cre/README.md) | Calculates a price band for each stock and sends it on chain. At the reopen, it tells the auction which loans to include and when to clear. |
 | `BandRegistry` | Stores the closure schedule and the bands. The schedule alone decides whether the market is open, frozen or resuming. |
-| `GapguardOracle` | Combines the stock price feed with the band. Returns a price for liquidations, a lower price for new borrowing, and a risk level. |
+| `GapguardOracle` | Combines the stock price feed with the band. Returns a price for liquidations, a price for new borrowing that is never higher, and a risk level. |
 | `GapguardMarket` | A small USDC lending market. Its liquidation maths is ported from Aave V4 (see [NOTICE.md](../NOTICE.md)). |
 | `OpeningCross` | The auction at the reopen. It sells all the collateral of one stock at a single price. |
 | `CrossKeeper` | Receives the workflow's auction instructions. |
@@ -22,7 +22,7 @@ The byte layout of the reports is in [contracts/README.md](../contracts/README.m
 ## One weekend, step by step
 
 1. **Open.** The price feed is live. New borrowing and liquidations both use its price.
-2. **Frozen**, from Friday 20:00 to Sunday 20:00 New York time. The feed holds its last price. New borrowing uses the low end of the band if that is lower. Existing loans are still judged at the frozen price, so the band alone never triggers a liquidation. Traders can place and withdraw auction bids.
+2. **Frozen**, from Friday 20:00 to Sunday 20:00 New York time. The feed holds its last price. New borrowing, and withdrawing collateral while in debt, use the low end of the band if that is lower. Existing loans are still judged at the frozen price, so the band alone never triggers a liquidation. Traders can place and withdraw auction bids.
 3. **Resuming**, for one hour from the reopen. Direct liquidation is switched off. Once the feed has published a new price, loans that can be liquidated join the auction, which clears near the end of the hour.
 4. **Open again.** Whatever the auction did not sell goes back to the borrower's position, and direct liquidation works as before.
 
@@ -50,8 +50,8 @@ On testnet, the second row protects nothing: the forwarder there checks no signa
 
 ## If CRE does not run
 
-- **No band arrives at all.** New borrowing stops. The auction can't open, because [it needs the first band][x-noband], and [direct liquidation is switched off][mk-usecross] during the auction window. Liquidations wait until the window ends, one hour after the reopen on the live schedule.
-- **Bands stop partway through.** After 2 hours the last band counts as outdated and new borrowing pauses. The auction still works, because anyone can add loans to it and clear it.
+- **No band arrives at all.** New borrowing stops, and so does withdrawing collateral while in debt. The auction can't open, because [it needs the first band][x-noband], and [direct liquidation is switched off][mk-usecross] during the auction window. Liquidations wait until the window ends, one hour after the reopen on the live schedule.
+- **Bands stop partway through.** After 2 hours the last band counts as outdated, and new borrowing and withdrawals while in debt pause. The auction still works, because anyone can add loans to it and clear it.
 - **The owner never loaded the closure.** The contracts treat the weekend as a normal day. There is no band, no borrowing limit and no auction.
 
 ## The rest of the repo

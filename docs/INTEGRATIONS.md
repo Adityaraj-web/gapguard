@@ -2,7 +2,7 @@
 
 **These are proposals. Nothing on this page is built, and neither the Aave nor the Morpho team has reviewed it.** Facts about other projects were read on 29 December 2026 from the pages and source code linked here.
 
-Gapguard has three parts that a lending market could adopt separately: a price band while the stock feed is frozen, a borrowing limit based on that band, and one auction for the liquidations at the reopen. The auction has an unsolved problem in large crashes (O-12, see [LIMITATIONS.md](LIMITATIONS.md)), so the first two are closer to usable.
+Gapguard has three parts that a lending market could adopt separately: a price band while the stock feed is frozen, a borrowing limit based on that band, and one auction for the liquidations at the reopen. The auction has an unsolved problem in large drops (O-12, see [LIMITATIONS.md](LIMITATIONS.md)), so the first two are closer to usable.
 
 ## Aave V4
 
