@@ -1,8 +1,6 @@
 {
  "pending": [
-  "docs/ARCHITECTURE.md",
   "docs/INTEGRATIONS.md",
-  "docs/LIMITATIONS.md",
   "docs/launch/demo-video-script.md",
   "docs/launch/x-thread.md"
  ],
@@ -42,6 +40,247 @@
    "context": "Phase 0:",
    "number": "0",
    "plain": "phase name"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "total over all 653 closures",
+   "number": "653",
+   "source": "py/results/f08/headline.json",
+   "field": "n_closures",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "replay, $101.2k of debt",
+   "number": "$101.2k",
+   "source": "py/results/f08/headline.json",
+   "field": "B_gg_stuck_at_resume_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "against $0 without Gapguard",
+   "number": "$0",
+   "source": "py/results/f08/headline.json",
+   "field": "A_sq_stuck_at_resume_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "closure left $34.3k",
+   "number": "$34.3k",
+   "source": "py/results/f08/headline.json",
+   "field": "F_gg_worst_closure_stuck.1",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "In 19 auctions",
+   "number": "19",
+   "source": "py/results/f08/headline.json",
+   "field": "floor_blocked.crosses",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "across 7 closures",
+   "number": "7",
+   "source": "py/results/f08/headline.json",
+   "field": "floor_blocked.closures",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "from $8.0k to",
+   "number": "$8.0k",
+   "source": "py/results/f08/headline.json",
+   "field": "G_sq_borrower_cost_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "to $5.3k, summed",
+   "number": "$5.3k",
+   "source": "py/results/f08/headline.json",
+   "field": "H_gg_borrower_cost_usd",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "closures from 2015 to 2026",
+   "number": "2015 to 2026",
+   "plain": "the years the replay's closures span"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "Of the 13 real closures",
+   "number": "13",
+   "source": "py/results/f08/headline.json",
+   "field": "real_weekends.n",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "14 December 2026",
+   "number": "14 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "only 2 had positions",
+   "number": "2",
+   "source": "py/results/f08/headline.json",
+   "field": "real_weekends.closures_with_eligible",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "worth $693 in total",
+   "number": "$693",
+   "source": "py/results/f08/headline.json",
+   "field": "real_weekends.sq_m1_usd",
+   "format": "usd0"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "withholds $448.2k",
+   "number": "$448.2k",
+   "source": "py/results/f08/headline.json",
+   "field": "K_capacity_removed_usd_per_weekend.mean",
+   "format": "usd_k1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "positions of 12 December 2026",
+   "number": "12 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "lists two other days",
+   "number": "two",
+   "plain": "counts the other position dates in the F08 report"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "Of the 51 real liquidations",
+   "number": "51",
+   "source": "py/results/f08/REPORT.md",
+   "match": "model: \\d+ of (\\d+) real liquidations",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "up to 4 December 2026, 48",
+   "number": "4 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "2026, 48 happened",
+   "number": "48",
+   "source": "py/results/f08/REPORT.md",
+   "match": "model: (\\d+) of \\d+ real liquidations",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "for 62 positions",
+   "number": "62",
+   "source": "docs/CONTEXT.md",
+   "match": "Inferred from `hf` and `avg_cf`: (\\d+) positions with",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "on a 0.5% move",
+   "number": "0.5%",
+   "source": "docs/CONTEXT.md",
+   "match": "the feed updates on a ([\\d.]+)%\\n +price deviation",
+   "format": "pct1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "every 24 hours",
+   "number": "24",
+   "source": "docs/CONTEXT.md",
+   "match": "price deviation or at least every (\\d+) hours",
+   "format": "int"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "read 29 December 2026",
+   "number": "29 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "Christmas 2026 closure",
+   "number": "2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "was 19.0 hours old",
+   "number": "19.0",
+   "source": "py/data/oracle_reopen.csv",
+   "commit": "df114875607fc3d4d0624e0dc1207c9b00cb45db",
+   "row": {
+    "closure_id": "2026-12-24_2026-12-28",
+    "token": "AMZNc"
+   },
+   "field": "pre_hours_before_freeze",
+   "format": "dec1"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "requested on 4 December 2026",
+   "number": "4 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "granted by 29 December 2026",
+   "number": "29 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "mixes two kinds",
+   "number": "two",
+   "plain": "execution gas and L1 gas"
+  },
+  {
+   "file": "docs/LIMITATIONS.md",
+   "context": "Seven lines",
+   "number": "Seven",
+   "plain": "counts the shadow-asset lines of gg demo verify (O-15)"
+  },
+  {
+   "file": "docs/ARCHITECTURE.md",
+   "context": "shows 24/7 venues",
+   "number": "24/7",
+   "plain": "name"
+  },
+  {
+   "file": "docs/ARCHITECTURE.md",
+   "context": "from Friday 20:00 to Sunday 20:00 New York",
+   "number": "Friday 20:00 to Sunday 20:00",
+   "plain": "clock times"
+  },
+  {
+   "file": "docs/ARCHITECTURE.md",
+   "context": "borrowing is zero",
+   "number": "zero",
+   "plain": "the contract returns 0, see the linked line"
+  },
+  {
+   "file": "docs/ARCHITECTURE.md",
+   "context": "After 2 hours",
+   "number": "2",
+   "source": "contracts/src/BandRegistry.sol",
+   "match": "maxBandAge = (\\d+) hours",
+   "format": "int"
   }
  ]
 }
