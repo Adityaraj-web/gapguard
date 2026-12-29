@@ -489,4 +489,11 @@ Each entry has an ID, a date, the decision and the reason. A locked decision cha
   fund round. Options, undecided: resume an existing window from the chain's state (the bands and steps already
   landed); retry CRE calls with backoff up to the next checkpoint's deadline; or accept abandoning and document the
   cost. Any change needs its own tests against the Anvil dry run.
+- O-18 · 2026-12-29 · Wrong license headers on files derived from Aave V4 (from F11). `LiquidationMath.sol`,
+  `LiquidationPath.sol`, `AaveLiquidationParity.fork.t.sol` and `AaveV4.sol` say `SPDX: MIT`, but contain material from
+  Aave V4 (Business Source License); `aavemath.py` and `position.ts` carry no license note. F11 leaves the files as they
+  are: `gg demo verify` compares bytecode, and a changed comment changes the metadata hash in it. `NOTICE.md` states the
+  correct license until then. The fix gets its own branch soon after F11.
+- F-001 · 2026-12-29 · The spike snapshot should store the on-chain collateral-enabled flag (the follow-up noted under
+  D-025). Without it, F08 had to infer the disabled token for 62 positions.
 - New questions get a new O-number here and are settled before the spec that needs them.
