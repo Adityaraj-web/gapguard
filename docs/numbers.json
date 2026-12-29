@@ -1,0 +1,47 @@
+{
+ "pending": [
+  "docs/ARCHITECTURE.md",
+  "docs/INTEGRATIONS.md",
+  "docs/LIMITATIONS.md",
+  "docs/launch/demo-video-script.md",
+  "docs/launch/x-thread.md"
+ ],
+ "entries": [
+  {
+   "file": "README.md",
+   "context": "Since September 2026",
+   "number": "2026",
+   "plain": "date"
+  },
+  {
+   "file": "README.md",
+   "context": "run 24/5",
+   "number": "24/5",
+   "plain": "name of the feed schedule"
+  },
+  {
+   "file": "README.md",
+   "context": "from Friday 8pm to Sunday 8pm ET",
+   "number": "Friday 8pm to Sunday 8pm",
+   "plain": "clock times"
+  },
+  {
+   "file": "README.md",
+   "context": "asks three questions",
+   "number": "three",
+   "plain": "counts the list below it"
+  },
+  {
+   "file": "README.md",
+   "context": "Can 24/7 weekend",
+   "number": "24/7",
+   "plain": "name"
+  },
+  {
+   "file": "README.md",
+   "context": "Phase 0:",
+   "number": "0",
+   "plain": "phase name"
+  }
+ ]
+}
