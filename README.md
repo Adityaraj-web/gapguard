@@ -70,7 +70,7 @@ git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-c
 (cd py && uv run gg docs check)
 ```
 
-The last command compares the results on this page with the files they come from.
+One Python test is skipped on a fresh clone, because it reads a download cache that is not in the repo. The last command compares the results on this page with the files they come from.
 
 | Folder | What is in it |
 |---|---|

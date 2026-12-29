@@ -3,9 +3,10 @@
 ## What this project is
 Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk layer for lending markets that accept tokenized US stocks as collateral (Aave V4 Equities Hub on Base, Morpho on Robinhood Chain). The equity oracles freeze from Friday 20:00 to Sunday 20:00 ET while lending stays open. Gapguard turns 24/7 weekend signals into an honest uncertainty band, a risk policy for new borrowing, and an orderly way to handle the liquidations that all trigger at reopen.
 
-## Current phase: Phase 1 — Build (F02–F11)
-- F00 and F01 are done (F01 verdict DISCUSS, settled by D-008 to D-019 on 2026-12-05).
+## Current phase: Phase 2: built, launch pending
+- F00 to F11 are built (F11: D-029). The owner launches. The demo-video script and X thread are postponed (O-19).
 - The roadmap and every open decision are locked in `docs/DECISIONS.md`. Specs F02–F11 are in `docs/specs/`.
+- Work left: the open items in `docs/DECISIONS.md` and the weekly routine. New work gets its own branch.
 - Build one feature at a time, in order. Only the feature whose branch is checked out is approved for implementation. Do not scaffold folders or code that belong to a later feature.
 
 ## Read before any task
@@ -42,11 +43,14 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
 ## Repo map (keep updated)
     gapguard/
     ├── CLAUDE.md            this file
-    ├── README.md            public-facing; leads with the problem
+    ├── README.md            public-facing: both sides of the F08 result, how it works, run order for a fresh clone
+    ├── LICENSE, NOTICE.md   MIT; NOTICE lists the eight files derived from Aave V4 (text in LICENSES/aave-v4-BUSL.txt)
     ├── .env.example         required env vars (copy to .env)
     ├── deployments/         F09: robinhood-testnet.json + wallets.robinhood-testnet.json (owner-written, public only);
     │                        local*/test-*/*.seed.json gitignored
     ├── docs/
+    │   ├── ARCHITECTURE.md, INTEGRATIONS.md, LIMITATIONS.md   F11, public-facing
+    │   ├── numbers.json     F11: source file and field of every number in README and the three documents above
     │   ├── DEMO.md          F09 demo: scenarios, selection rule, dry-run results, budget, owner testnet runbook
     │   ├── notes/           aave-v4-liquidation.md (F05: formulas with source lines, D1–D3, parity result),
     │   │                    opening-cross.md (F06: mechanism, timeline, Lesson 2, reopen gate, caps)
@@ -67,6 +71,7 @@ Gapguard is a solo, open-source project by Adityaraj Paul: a weekend-gap risk la
     │   │                    demo/{scenario, book, bids (18-dec F08 pool bids), predict, select, build, summary, params,
     │   │                    chain (guards, RPC, ABI), steps (forge/CRE/sends, hash accounting), wconfig, observe,
     │   │                    compare, invariants, gas, l1 (L1 posting gas), budget, runner, cli}  (F09, `gg demo`)
+    │   │                    docscheck/{tokens, sources, links, launch, run}  (F11, `gg docs check`)
     │   ├── demo/            scenarios/{2020-03-13, 2025-04-04, 2026-11-20}.json + selection.csv; runs/anvil/<scenario>/
     │   │                    (prediction, observed, compare, invariants, gas, txs, window, summary.md), runs/anvil/deploy,
     │   │                    budget.json, calldata.json; runs/testnet/ (budget.json from `budget --live`; deploy/, fund/ and <scenario>/ transcripts of the owner's runs)  (F09);
@@ -156,6 +161,9 @@ From `py/` (env vars come from the repo-root `.env`):
   [--depth median|worst|qty] [--order random] [--m 1,2,4]` (no flags = the full pre-registered grid, ~75 s, offline,
   byte-identical reruns; refuses unless the manifest sha equals the F08 pin) · `uv run gg replay report`
   (REPORT.md, headline.json, charts) · `uv run python scripts/diag_f08_timing.py` (synthetic full-size timing)
+- `uv run gg docs check [--external]` (F11, offline): numbers of README, ARCHITECTURE, INTEGRATIONS and LIMITATIONS against
+  `docs/numbers.json`, plus their links; rewording a sentence with a number means updating its entry. `--external` also
+  requests each outside URL once (by hand only)
 - F09 demo (`docs/DEMO.md`): `uv run gg demo params [--check]` · `gg demo select` · `gg demo predict --scenario <id>`
   (offline) · `gg demo summary --dry-run --scenario <id>` (re-render offline) · `gg demo budget` (offline → runs/anvil)
   · Anvil only (needs
@@ -272,3 +280,8 @@ F08's results stay pinned to manifest `1dc48c30…`; a later manifest needs a la
   committed transaction hashes of three runs (D-028). Two older `/cross` layout faults fixed (H14). Tests: forge 301,
   bun 235, py 951, web 315 unit + 57 test:out. Awaiting owner review; PR text in `/tmp/pr-f10b.md` (not committed).
   Owner: Vercel preview + PageSpeed Insights (mobile) on three pages, env-leak check on the final build.
+- 2026-12-29 — F11 built on `f11-launch-docs` (plan `docs/specs/F11-plan.md`, K1–K9, L1–L9; D-029): README, ARCHITECTURE,
+  INTEGRATIONS, LIMITATIONS, LICENSE, NOTICE, and `gg docs check`. External facts re-checked and dated in CONTEXT; feed
+  correction: the c-token sources are Chainlink feeds with a published update rule. A fresh clone needs `forge build`
+  before the py and bun tests. Video script and thread postponed (O-19); wrong license headers are O-18. Tests: forge 301,
+  bun 235, py 1020, spike 84, web 315 unit + 57 test:out. Awaiting owner review; PR text in `/tmp/pr-f11.md` (not committed).
