@@ -1,6 +1,5 @@
 {
  "pending": [
-  "docs/INTEGRATIONS.md",
   "docs/launch/demo-video-script.md",
   "docs/launch/x-thread.md"
  ],
@@ -281,6 +280,46 @@
    "source": "contracts/src/BandRegistry.sol",
    "match": "maxBandAge = (\\d+) hours",
    "format": "int"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "read on 29 December 2026",
+   "number": "29 December 2026",
+   "plain": "date"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "has three parts",
+   "number": "three",
+   "plain": "counts the parts named after it"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "the first two are",
+   "number": "two",
+   "plain": "refers to the first of those parts"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "limits of 62.5%",
+   "number": "62.5%",
+   "source": "docs/CONTEXT.md",
+   "match": "META and SPCX at ([\\d.]+)%, and",
+   "format": "pct1"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "or 77%",
+   "number": "77%",
+   "source": "docs/CONTEXT.md",
+   "match": "MSFT and GOOGL at ([\\d.]+)% \\(GOOGL",
+   "format": "pct0"
+  },
+  {
+   "file": "docs/INTEGRATIONS.md",
+   "context": "Chainlink 24/7",
+   "number": "24/7",
+   "plain": "product name"
   }
  ]
 }
